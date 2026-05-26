@@ -1,0 +1,6 @@
+<a href="{{ logo_href|default(url_for('dashboard.landing')) }}" class="brand-logo {{ logo_class|default('') }}" aria-label="EcoTrack Home">
+  <img src="{{ url_for('static', filename='img/logo.png', v=static_version) }}" alt="EcoTrack logo" class="brand-logo-image">
+  {% if show_logo_text is not defined or show_logo_text %}
+  <span class="brand-logo-text">EcoTrack AI</span>
+  {% endif %}
+</a>

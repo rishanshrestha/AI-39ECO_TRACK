@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of Service{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+{% endblock %}
+
+{% block content %}
+<div id="legalPage" class="min-h-screen bg-fixed bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)] px-4 py-8 text-gray-100 md:px-8 lg:px-12">
+  <div class="mx-auto max-w-6xl space-y-8">
+    <section class="space-y-3">
+      <span class="inline-flex items-center gap-2 rounded-full border border-[#1a5c2e] bg-[#0f1a0f] px-3 py-1 text-sm font-medium text-[#4ade80]"><i class="ti ti-scale"></i>Legal</span>
+      <h1 class="text-3xl font-bold md:text-4xl">Terms of Service</h1>
+      <p class="text-sm text-gray-400">Last updated: May 2026</p>
+    </section>
+
+    <section class="grid gap-6 md:grid-cols-4">
+      <aside class="md:col-span-1">
+        <nav class="sticky top-6 rounded-lg border-l-4 border-[#16a34a] border border-[#1a5c2e] bg-[#0f1a0f] p-4">
+          <ul class="space-y-2 text-sm">
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#acceptance-of-terms">Acceptance of terms</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#use-of-the-service">Use of the service</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#user-accounts">User accounts</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#intellectual-property">Intellectual property</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#prohibited-conduct">Prohibited conduct</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#disclaimers">Disclaimers</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#limitation-of-liability">Limitation of liability</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#termination">Termination</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#changes-to-terms">Changes to terms</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#governing-law">Governing law</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <div class="space-y-8 md:col-span-3">
+        <section id="acceptance-of-terms" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Acceptance of terms</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">By accessing or using EcoTrack, you agree to these Terms of Service and our Privacy Policy. If you do not agree, you should not use the platform.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">These terms apply to individual, household, and business users unless a separate written agreement says otherwise.</p></section>
+        <section id="use-of-the-service" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Use of the service</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">EcoTrack provides carbon footprint tracking, AI-generated insights, and sustainability recommendations for informational and planning purposes.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You agree to use the service in accordance with applicable laws and not to misuse the platform, APIs, or analytics outputs.</p></section>
+        <section id="user-accounts" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">User accounts</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You are responsible for maintaining the confidentiality of your account credentials and for all activity that occurs under your account.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You must provide accurate account information and update it when needed. We may suspend accounts that contain false or misleading identity information.</p></section>
+        <section id="intellectual-property" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Intellectual property</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">EcoTrack, including its software, branding, models, and interface content, is owned by EcoTrack or its licensors and protected by intellectual property laws.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">We grant you a limited, non-exclusive, non-transferable license to use the service for lawful personal or internal business use.</p></section>
+        <section id="prohibited-conduct" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Prohibited conduct</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You may not reverse engineer, scrape at scale, exploit security vulnerabilities, distribute malware, or interfere with the service availability.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You may not upload data you do not have rights to use, or content that is unlawful, deceptive, or harmful to others.</p></section>
+        <section id="disclaimers" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Disclaimers</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">EcoTrack is provided on an "as is" and "as available" basis. While we strive for reliability, we do not guarantee uninterrupted access or error-free operation at all times.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">AI-generated estimates and recommendations are guidance tools and should not be treated as legal, financial, or scientific certification.</p></section>
+        <section id="limitation-of-liability" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Limitation of liability</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">To the fullest extent allowed by law, EcoTrack and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages arising from your use of the service.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">Our total liability for any claim related to the service is limited to the fees you paid us in the 12 months before the claim, or USD 100 if no fees were paid.</p></section>
+        <section id="termination" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Termination</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You may stop using EcoTrack at any time. You may request account deletion from Settings, subject to legal retention obligations.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">We may suspend or terminate access if you violate these terms, threaten platform security, or create legal risk for EcoTrack or other users.</p></section>
+        <section id="changes-to-terms" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Changes to terms</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">We may update these Terms from time to time. When changes are material, we will provide notice through the app or by email.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">Your continued use of EcoTrack after changes become effective means you accept the updated Terms.</p></section>
+        <section id="governing-law" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Governing law</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">These Terms are governed by applicable laws in the jurisdiction where EcoTrack is headquartered, without regard to conflict of law principles.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">Any disputes will be resolved in the competent courts of that jurisdiction unless otherwise required by mandatory consumer protection law.</p></section>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const id = entry.target.getAttribute('id');
+      document.querySelectorAll('.policy-link').forEach((link) => {
+        link.classList.remove('bg-[#16321d]', 'text-[#4ade80]');
+        if (link.getAttribute('href') === '#' + id) {
+          link.classList.add('bg-[#16321d]', 'text-[#4ade80]');
+        }
+      });
+    });
+  }, { rootMargin: '-40% 0px -45% 0px', threshold: 0.01 });
+
+  document.querySelectorAll('.policy-section').forEach((section) => observer.observe(section));
+
+  function syncLegalTheme() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light' || document.body.classList.contains('light-mode');
+    const page = document.getElementById('legalPage');
+    if (!page) return;
+    if (light) {
+      page.classList.remove('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+      page.classList.add('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+    } else {
+      page.classList.remove('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+      page.classList.add('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+    }
+  }
+  syncLegalTheme();
+  new MutationObserver(syncLegalTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncLegalTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+</script>
+{% endblock %}
