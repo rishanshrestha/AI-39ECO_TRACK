@@ -126,6 +126,7 @@ def create_app():
     from app.routes.environment import environment_bp
     from app.routes.footprint import footprint_bp
     from app.routes.industry import industry_bp
+    from app.routes.legal import legal_bp
     from app.routes.reports import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
@@ -136,6 +137,7 @@ def create_app():
     app.register_blueprint(footprint_bp)
     app.register_blueprint(ai_bp)
     app.register_blueprint(industry_bp)
+    app.register_blueprint(legal_bp)
     app.register_blueprint(environment_bp)
     app.register_blueprint(simulation_bp)
     app.register_blueprint(reports_bp)
