@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoTrack - Ultimate Carbon Calculator</title>
+
+    <!-- Chart JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/carbon_calculator.css') }}">
+
+</head>
+
+<body>
+
+<main>
+
+    <div class="container">
+
+        <div class="hero">
+
+            <div class="hero-badge">🌍</div>
+
+            <h1>Carbon Footprint Calculator</h1>
+
+            <p>
+                Calculate your travel emissions and save results instantly
+            </p>
+
+        </div>
+
+        <div class="main-box">
+
+            <div class="main-grid">
+
+                <!-- LEFT -->
+                <div>
+
+                    <div class="section-title">
+                        🚗 Calculate Emissions
+                    </div>
+
+                    <form id="carbonForm">
+
+                        <div class="vehicle-grid">
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="car" name="vehicle" value="car">
+
+                                <label for="car" class="vehicle-label">
+                                    <span class="icon">🚗</span>
+                                    <span class="name">Car</span>
+                                    <span class="emission">120 g/km</span>
+                                </label>
+                            </div>
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="bus" name="vehicle" value="bus">
+
+                                <label for="bus" class="vehicle-label">
+                                    <span class="icon">🚌</span>
+                                    <span class="name">Bus</span>
+                                    <span class="emission">80 g/km</span>
+                                </label>
+                            </div>
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="motorcycle" name="vehicle" value="motorcycle">
+
+                                <label for="motorcycle" class="vehicle-label">
+                                    <span class="icon">🏍️</span>
+                                    <span class="name">Motorcycle</span>
+                                    <span class="emission">90 g/km</span>
+                                </label>
+                            </div>
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="train" name="vehicle" value="train">
+
+                                <label for="train" class="vehicle-label">
+                                    <span class="icon">🚂</span>
+                                    <span class="name">Train</span>
+                                    <span class="emission">30 g/km</span>
+                                </label>
+                            </div>
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="bicycle" name="vehicle" value="bicycle">
+
+                                <label for="bicycle" class="vehicle-label">
+                                    <span class="icon">🚴</span>
+                                    <span class="name">Bicycle</span>
+                                    <span class="emission">0 g/km</span>
+                                </label>
+                            </div>
+
+                            <div class="vehicle-option">
+                                <input type="radio" id="electric_car" name="vehicle" value="electric_car">
+
+                                <label for="electric_car" class="vehicle-label">
+                                    <span class="icon">⚡</span>
+                                    <span class="name">E-Car</span>
+                                    <span class="emission">40 g/km</span>
+                                </label>
+                            </div>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label>Distance</label>
+
+                            <div class="range-value" id="distanceValue">
+                                10 km
+                            </div>
+
+                            <input type="range"
+                                   id="distance"
+                                   min="1"
+                                   max="500"
+                                   value="10">
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label>Manual Distance</label>
+
+                            <input type="number"
+                                   id="distanceManual"
+                                   class="form-control"
+                                   placeholder="Enter distance">
+
+                        </div>
+
+                        <div class="button-group">
+
+                            <button type="button"
+                                    class="btn-primary-custom"
+                                    onclick="calculateEmission()">
+
+                                Calculate Now
+
+                            </button>
+
+                            <button type="reset"
+                                    class="btn-secondary-custom">
+
+                                Clear
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+                <!-- RIGHT -->
+                <div>
+
+                    <div class="section-title">
+                        📊 Your Impact
+                    </div>
+
+                    <div class="result-placeholder"
+                         id="resultPlaceholder">
+
+                        <p>
+                            Select vehicle and distance
+                            to calculate emissions
+                        </p>
+
+                    </div>
+
+                    <div class="result-content"
+                         id="resultContent">
+
+                        <div class="emission-display">
+
+                            <div>Total CO₂</div>
+
+                            <div class="emission-value"
+                                 id="emissionValue">
+
+                                0
+
+                            </div>
+
+                            <div>kg CO₂</div>
+
+                        </div>
+
+                        <div class="metrics-grid">
+
+                            <div class="metric-card">
+
+                                <div class="metric-label">
+                                    Per KM
+                                </div>
+
+                                <div class="metric-value"
+                                     id="emissionPerKm">
+
+                                    0
+
+                                </div>
+
+                            </div>
+
+                            <div class="metric-card">
+
+                                <div class="metric-label">
+                                    Trees Needed
+                                </div>
+
+                                <div class="metric-value"
+                                     id="treesNeeded">
+
+                                    0
+
+                                </div>
+
+                            </div>
+
+                            <div class="metric-card">
+
+                                <div class="metric-label">
+                                    Car Equivalent
+                                </div>
+
+                                <div class="metric-value"
+                                     id="carEquivalent">
+
+                                    0
+
+                                </div>
+
+                            </div>
+
+                            <div class="metric-card">
+
+                                <div class="metric-label">
+                                    Electricity
+                                </div>
+
+                                <div class="metric-value"
+                                     id="electricityUsed">
+
+                                    0
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/carbon_calculator.js') }}"></script>
+
+</body>
+</html>

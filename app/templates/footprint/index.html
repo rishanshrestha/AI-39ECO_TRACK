@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Carbon Footprint Analytics</title>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/carbon_dashboard.css') }}">
+
+</head>
+
+<body>
+
+    <div class="container-carbon">
+
+        <div class="hero-section">
+
+            <h1 class="hero-title">
+                <i class="bi bi-globe-americas"></i>
+                Carbon Footprint Dashboard
+            </h1>
+
+            <p class="hero-text">
+                Carbon footprint represents the total amount of greenhouse gases, especially carbon dioxide (CO₂),
+                released into the atmosphere due to human activities. EcoTrack helps monitor transportation,
+                electricity usage, food consumption, and environmental impact through intelligent AI-powered analysis.
+            </p>
+
+        </div>
+
+
+        <div class="grid-cards">
+
+            <div class="card-box">
+                <div class="card-icon">
+                    <i class="bi bi-car-front-fill"></i>
+                </div>
+
+                <div class="card-title">Transportation Emission</div>
+
+                <div class="card-desc">
+                    Vehicles such as cars, buses, motorcycles, and airplanes release large amounts of carbon dioxide
+                    into the atmosphere. Eco-friendly transportation can reduce environmental pollution and global
+                    warming.
+                </div>
+            </div>
+
+
+            <div class="card-box">
+                <div class="card-icon">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                </div>
+
+                <div class="card-title">Electricity Consumption</div>
+
+                <div class="card-desc">
+                    Electricity generated from fossil fuels increases greenhouse gas emissions. Monitoring energy usage
+                    and switching to renewable sources like solar and wind can lower carbon impact.
+                </div>
+            </div>
+
+
+            <div class="card-box">
+                <div class="card-icon">
+                    <i class="bi bi-cup-hot-fill"></i>
+                </div>
+
+                <div class="card-title">Food & Lifestyle</div>
+
+                <div class="card-desc">
+                    Meat production, processed food, and food waste significantly contribute to carbon emissions.
+                    Sustainable eating habits and reducing waste help create a greener environment.
+                </div>
+            </div>
+
+
+            <div class="card-box">
+                <div class="card-icon">
+                    <i class="bi bi-tree-fill"></i>
+                </div>
+
+                <div class="card-title">Environmental Protection</div>
+
+                <div class="card-desc">
+                    Planting trees, recycling waste, using public transport, and conserving energy are effective ways
+                    to reduce global carbon emissions and protect ecosystems.
+                </div>
+            </div>
+
+        </div>
+
+
+        <div class="stats-section">
+
+            <h2 class="section-title">Carbon Statistics</h2>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-number">7.2T</div>
+                    <div class="stat-label">Global CO₂ Emissions Per Year</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-number">38%</div>
+                    <div class="stat-label">Emission From Electricity</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-number">24%</div>
+                    <div class="stat-label">Transportation Contribution</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-number">18%</div>
+                    <div class="stat-label">Food Industry Emission</div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="info-section">
+
+            <div class="info-box">
+
+                <h3>
+                    <i class="bi bi-info-circle-fill"></i>
+                    What Causes Carbon Emissions?
+                </h3>
+
+                <p>
+                    Carbon emissions are mainly caused by burning fossil fuels such as coal, oil, and natural gas.
+                    Industrial activities, transportation systems, electricity generation, and modern lifestyles
+                    contribute heavily to environmental pollution.
+                </p>
+
+                <ul class="info-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Fossil Fuel Combustion</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Transportation & Vehicles</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Deforestation</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Industrial Manufacturing</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Food Waste & Agriculture</li>
+                </ul>
+
+            </div>
+
+
+            <div class="info-box">
+
+                <h3>
+                    <i class="bi bi-shield-check"></i>
+                    How To Reduce Carbon Footprint?
+                </h3>
+
+                <p>
+                    Small daily changes can make a huge environmental impact. EcoTrack encourages sustainable practices
+                    that help reduce energy usage and greenhouse gas emissions.
+                </p>
+
+                <ul class="info-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Use Renewable Energy</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Walk or Cycle More</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Avoid Food Waste</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Plant More Trees</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Reduce Plastic Usage</li>
+                </ul>
+
+            </div>
+
+        </div>
+
+
+        <div class="chart-section">
+
+            <h2 class="section-title">
+                <i class="bi bi-bar-chart-fill"></i>
+                Carbon Emission Analytics
+            </h2>
+
+            <div class="chart-box">
+                Chart / AI Graph / ML Prediction Area
+            </div>
+
+        </div>
+
+
+        <div class="footer-tip">
+
+            <h2>
+                <i class="bi bi-lightbulb-fill"></i>
+                EcoTrack AI Recommendation
+            </h2>
+
+            <p>
+                According to AI analysis, reducing unnecessary electricity usage, switching to renewable energy,
+                minimizing transportation emissions, and improving sustainable food habits can significantly lower your
+                monthly carbon footprint.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/carbon_dashboard.js') }}"></script>
+
+</body>
+
+</html>
