@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Privacy Policy{% endblock %}`n{% block head_extra %}`n<script src="https://cdn.tailwindcss.com"></script>`n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">`n{% endblock %}
+{% block title %}Privacy Policy{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-[#0a0f0a] px-4 py-8 text-gray-100 md:px-8 lg:px-12">
+<div id="legalPage" class="min-h-screen bg-fixed bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)] px-4 py-8 text-gray-100 md:px-8 lg:px-12">
   <div class="mx-auto max-w-6xl space-y-8">
     <section class="space-y-3">
       <span class="inline-flex items-center gap-2 rounded-full border border-[#1a5c2e] bg-[#0f1a0f] px-3 py-1 text-sm font-medium text-[#4ade80]"><i class="ti ti-scale"></i>Legal</span>
@@ -56,5 +60,21 @@
   }, { rootMargin: '-40% 0px -45% 0px', threshold: 0.01 });
 
   document.querySelectorAll('.policy-section').forEach((section) => observer.observe(section));
+
+  function syncLegalTheme() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light' || document.body.classList.contains('light-mode');
+    const page = document.getElementById('legalPage');
+    if (!page) return;
+    if (light) {
+      page.classList.remove('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+      page.classList.add('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+    } else {
+      page.classList.remove('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+      page.classList.add('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+    }
+  }
+  syncLegalTheme();
+  new MutationObserver(syncLegalTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncLegalTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 </script>
 {% endblock %}
