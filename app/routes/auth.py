@@ -2,7 +2,6 @@
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
-import re
 import secrets
 
 import bcrypt
@@ -23,11 +22,27 @@ FORGOT_PASSWORD_WINDOW_SECONDS = 15 * 60
 FORGOT_PASSWORD_MAX_REQUESTS = 5
 RESET_TOKEN_EXPIRY_MINUTES = 30
 _forgot_password_attempts = defaultdict(list)
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def _normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+def _is_valid_email(email: str) -> bool:
+    if not email or " " in email:
+        return False
+    local_part, separator, domain_part = email.partition("@")
+    if not separator or not local_part or not domain_part:
+        return False
+    if "." not in domain_part:
+        return False
+    if local_part.startswith(".") or local_part.endswith("."):
+        return False
+    if domain_part.startswith(".") or domain_part.endswith("."):
+        return False
+    if ".." in local_part or ".." in domain_part:
+        return False
+    return True
 
 
 def _bcrypt_hash(password: str) -> str:
@@ -257,7 +272,7 @@ def register():
             flash("Please enter your full name.", "error")
             return render_template("signup.html", auth_layout=True)
 
-        if not _EMAIL_RE.match(email):
+        if not _is_valid_email(email):
             flash("Please enter a valid email address.", "error")
             return render_template("signup.html", auth_layout=True)
 
@@ -313,7 +328,7 @@ def login():
             flash("Email and password are required.", "error")
             return render_template("login.html", auth_layout=True)
 
-        if not _EMAIL_RE.match(email):
+        if not _is_valid_email(email):
             flash("Please enter a valid email address.", "error")
             return render_template("login.html", auth_layout=True)
 
