@@ -12,13 +12,13 @@
       <section class="eco-link-panel">
         <div class="eco-link-column">
           <h4>Support</h4>
-          <a href="{{ url_for('auth.login') }}">FAQ</a>
+          <a href="{{ url_for('legal.faq') }}">FAQ</a>
         </div>
         <div class="eco-link-column">
           <h4>Legal</h4>
-          <a href="#" aria-label="Privacy Policy (placeholder)">Privacy Policy</a>
-          <a href="#" aria-label="Terms of Service (placeholder)">Terms of Service</a>
-          <a href="#" aria-label="Cookie Policy (placeholder)">Cookie Policy</a>
+          <a href="{{ url_for('legal.privacy') }}">Privacy Policy</a>
+          <a href="{{ url_for('legal.terms') }}">Terms of Service</a>
+          <a href="{{ url_for('legal.cookies') }}">Cookie Policy</a>
         </div>
         <div class="eco-link-column">
           <h4>Social Links</h4>
