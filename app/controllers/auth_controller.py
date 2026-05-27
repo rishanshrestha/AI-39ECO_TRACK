@@ -16,6 +16,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import mail, oauth
 from app.models import auth_model
+from app.models import password_reset_token
 from app.models.user import User
 
 FORGOT_PASSWORD_WINDOW_SECONDS = 15 * 60
@@ -231,8 +232,8 @@ def forgot_password():
                     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
                     expires_at = datetime.utcnow() + timedelta(hours=1)
 
-                    auth_model.delete_password_tokens_for_user(user["id"])
-                    auth_model.create_password_reset_token(user["id"], token_hash, expires_at)
+                    password_reset_token.delete_for_user(user["id"])
+                    password_reset_token.create(user["id"], token_hash, expires_at)
 
                     reset_url = url_for("auth.reset_password", token=raw_token, _external=True)
                     html_body = f"""
@@ -283,7 +284,7 @@ def reset_password(token):
     token_hash = hashlib.sha256(token.encode()).hexdigest()
 
     try:
-        token_row = auth_model.find_password_reset_token(token_hash)
+        token_row = password_reset_token.find_by_hash(token_hash)
         if (
             not token_row
             or token_row.get("used_at") is not None
@@ -303,7 +304,7 @@ def reset_password(token):
 
             new_password_hash = generate_password_hash(password)
             auth_model.update_user_password(token_row["user_id"], new_password_hash)
-            auth_model.mark_password_reset_token_used(token_hash, datetime.utcnow())
+            password_reset_token.mark_used_by_hash(token_hash, datetime.utcnow())
             flash("Password reset successfully! Please sign in.", "success")
             return redirect(url_for("auth.login"))
     except Exception as exc:
@@ -327,13 +328,13 @@ def forgot_password_api():
     if not email:
         return jsonify({"message": generic_message})
 
-    auth_model.ensure_password_reset_table()
+    password_reset_token.ensure_table()
     user = auth_model.fetch_user_by_email(email)
     if user:
         raw_token = secrets.token_urlsafe(32)
         token_hash = _hash_reset_token(raw_token)
-        auth_model.invalidate_active_reset_tokens(user["id"])
-        auth_model.create_reset_token_with_ttl_minutes(user["id"], token_hash, RESET_TOKEN_EXPIRY_MINUTES)
+        password_reset_token.invalidate_active_for_user(user["id"])
+        password_reset_token.create_with_ttl_minutes(user["id"], token_hash, RESET_TOKEN_EXPIRY_MINUTES)
         reset_link = url_for("auth.reset_password", token=raw_token, _external=True)
         print(f"[EcoTrack AI] Password reset link generated for {email}: {reset_link}")
 
@@ -346,8 +347,8 @@ def validate_reset_token_api():
         return jsonify({"valid": False, "message": "Reset link is invalid or expired."}), 400
 
     token_hash = _hash_reset_token(token)
-    auth_model.ensure_password_reset_table()
-    token_row = auth_model.find_valid_password_reset_token(token_hash)
+    password_reset_token.ensure_table()
+    token_row = password_reset_token.find_valid_by_hash(token_hash)
 
     if not token_row:
         return jsonify({"valid": False, "message": "Reset link is invalid or expired."}), 400
@@ -370,15 +371,15 @@ def reset_password_api():
         return jsonify({"message": "Password does not meet security requirements."}), 400
 
     token_hash = _hash_reset_token(token)
-    auth_model.ensure_password_reset_table()
-    token_row = auth_model.find_valid_password_reset_token(token_hash)
+    password_reset_token.ensure_table()
+    token_row = password_reset_token.find_valid_by_hash(token_hash)
 
     if not token_row:
         return jsonify({"message": "Reset link is invalid or expired."}), 400
 
     auth_model.update_user_password(token_row["user_id"], _bcrypt_hash(password))
-    auth_model.mark_password_reset_token_used_by_id(token_row["id"])
-    auth_model.invalidate_active_reset_tokens(token_row["user_id"])
+    password_reset_token.mark_used_by_id(token_row["id"])
+    password_reset_token.invalidate_active_for_user(token_row["user_id"])
 
     return jsonify({"message": "Password updated successfully."})
 
