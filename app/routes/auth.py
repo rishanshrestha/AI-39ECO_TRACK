@@ -298,11 +298,15 @@ def register():
 
 @auth_bp.get("/signup")
 def signup():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     return render_template("signup.html", auth_layout=True)
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     if request.method == "POST":
         email = _normalize_email(request.form.get("email", ""))
         password = request.form.get("password", "")

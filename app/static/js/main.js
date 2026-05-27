@@ -125,6 +125,20 @@ function toggleTheme() {
   }, { passive: true });
 })();
 
+// Auto-dismiss flash messages on dashboard pages
+document.addEventListener("DOMContentLoaded", () => {
+  const flashes = Array.from(document.querySelectorAll(".flash-message"));
+  if (!flashes.length) return;
+
+  flashes.forEach((flash) => {
+    const timeout = Number(flash.dataset.timeout || 3500);
+    window.setTimeout(() => {
+      flash.classList.add("is-dismissing");
+      window.setTimeout(() => flash.remove(), 220);
+    }, timeout);
+  });
+});
+
 function toggleProfileMenu() {
   const popup = document.getElementById("profilePopup");
   if (!popup) return;

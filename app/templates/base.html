@@ -26,6 +26,18 @@
     <div class="mobile-backdrop" data-close-sidebar></div>
     <main class="main-shell">
       {% include "partials/topbar.html" %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="flash-message flash-{{ category|default('info') }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" aria-label="Dismiss alert" onclick="this.closest('.flash-message').remove()">×</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
       <section class="dashboard-content fade-in">
         {{ page_content | safe }}
       </section>
