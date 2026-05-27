@@ -220,6 +220,74 @@ body.auth-page {
   color: #0c4a6e;
 }
 
+.auth-flash-rich {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.7rem;
+  border-left: 4px solid #22c55e;
+  background: rgba(34, 197, 94, 0.16);
+  color: #166534;
+  animation: authFlashFadeIn 0.35s ease-out;
+}
+
+.auth-flash-rich.auth-flash-error {
+  border-left-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+  color: #991b1b;
+}
+
+.auth-flash-icon {
+  color: #22c55e;
+  font-size: 1rem;
+  line-height: 1.4;
+  margin-top: 0.05rem;
+}
+
+.auth-flash-rich.auth-flash-error .auth-flash-icon {
+  color: #ef4444;
+}
+
+.auth-flash-message {
+  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.auth-flash-close {
+  border: 0;
+  background: transparent;
+  color: rgba(22, 101, 52, 0.7);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.15rem;
+  cursor: pointer;
+}
+
+.auth-flash-close:hover {
+  color: #166534;
+}
+
+.auth-flash-rich.auth-flash-error .auth-flash-close {
+  color: rgba(153, 27, 27, 0.75);
+}
+
+.auth-flash-rich.auth-flash-error .auth-flash-close:hover {
+  color: #991b1b;
+}
+
+@keyframes authFlashFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .auth-form {
   margin-top: 18px;
   display: grid;
@@ -1031,6 +1099,32 @@ html[data-theme="dark"] .auth-flash-danger {
   color: #fca5a5;
 }
 
+html[data-theme="dark"] .auth-flash-rich {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+html[data-theme="dark"] .auth-flash-close {
+  color: rgba(134, 239, 172, 0.75);
+}
+
+html[data-theme="dark"] .auth-flash-close:hover {
+  color: #bbf7d0;
+}
+
+html[data-theme="dark"] .auth-flash-rich.auth-flash-error {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .auth-flash-rich.auth-flash-error .auth-flash-close {
+  color: rgba(252, 165, 165, 0.78);
+}
+
+html[data-theme="dark"] .auth-flash-rich.auth-flash-error .auth-flash-close:hover {
+  color: #fecaca;
+}
+
 html[data-theme="dark"] .auth-brand-logo {
   background: linear-gradient(180deg, rgba(215, 234, 244, 0.95), rgba(186, 211, 225, 0.9));
   border: 1px solid rgba(148, 188, 210, 0.78);
@@ -1780,6 +1874,11 @@ html[data-theme="light"] .auth-signup-card .auth-foot a {
   max-width: 500px;
   padding: 24px 26px 20px;
   border-radius: 24px;
+}
+
+.login-shell .forgot-card {
+  width: min(100%, 400px);
+  max-width: 400px;
 }
 
 .login-shell .reset-card .auth-brand-logo {
