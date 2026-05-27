@@ -281,17 +281,26 @@ body.light-mode .app-shell.sidebar-collapsed .sidebar .nav-item.active {
   color: #4b5563;
 }
 
-[data-theme="light"] .score-ring {
-  background: conic-gradient(#1f2937 87%, #d1d5db 0);
+[data-theme="light"] .ring-track,
+body.light-mode .ring-track {
+  stroke: rgba(15, 23, 42, 0.18);
 }
 
-[data-theme="light"] .score-ring::after {
-  background: #ffffff;
-  border-color: #e5e7eb;
+[data-theme="light"] .ring-fill,
+body.light-mode .ring-fill {
+  stroke: #00c853;
 }
 
-[data-theme="light"] .score-value {
-  color: #111827;
+[data-theme="light"] .ring-score,
+body.light-mode .ring-score {
+  color: #0f172a;
+}
+
+[data-theme="light"] .ring-denom,
+[data-theme="light"] .ring-caption,
+body.light-mode .ring-denom,
+body.light-mode .ring-caption {
+  color: #64748b;
 }
 
 .metric-card,
@@ -322,6 +331,18 @@ body.light-mode .app-shell.sidebar-collapsed .sidebar .nav-item.active {
 [data-theme="light"] .panel-head h3,
 [data-theme="light"] .donut-legend strong {
   color: #111827;
+}
+
+[data-theme="light"] .donut-legend,
+[data-theme="light"] .donut-legend li,
+body.light-mode .donut-legend,
+body.light-mode .donut-legend li {
+  color: #475569;
+}
+
+[data-theme="light"] .donut-legend strong,
+body.light-mode .donut-legend strong {
+  color: #0f172a;
 }
 
 [data-theme="light"] .line-chart,

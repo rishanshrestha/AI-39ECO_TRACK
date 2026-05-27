@@ -1,0 +1,217 @@
+<aside class="sidebar" aria-label="Primary navigation">
+  <div class="sidebar-inner">
+    {% set logo_class = "brand-logo--sidebar" %}
+    {% set logo_href = url_for('dashboard.dashboard') %}
+    {% set show_logo_text = false %}
+    {% include "components/logo.html" %}
+
+    {% set nav = [
+      ("Overview", [
+        ("Dashboard","/dashboard", "grid_view"),
+      ]),
+      ("Personal Footprint", [
+        ("Carbon Overview","/footprint/", "monitoring"),
+        ("Transport","/footprint/transport","commute"),
+        ("Electricity","/footprint/electricity","bolt"),
+        ("Food","/footprint/food","restaurant"),
+        ("Monthly Trends","/footprint/trends","show_chart"),
+      ]),
+      ("AI Intelligence", [
+        ("AI Insights","/ai/insights","neurology"),
+        ("Prediction","/ai/prediction","query_stats"),
+        ("Forecast (6 Month)","/ai/forecast","timeline"),
+        ("Anomaly Detection","/ai/anomaly","warning"),
+        ("Recommendations","/ai/recommendations","lightbulb"),
+      ]),
+      ("Industry", [
+        ("Industry Overview","/industry/","factory"),
+        ("Fuel Input","/industry/fuel","local_gas_station"),
+        ("Emission Intensity","/industry/intensity","speed"),
+        ("Risk Monitor","/industry/risk","shield"),
+        ("Compliance","/industry/compliance","task_alt"),
+      ]),
+      ("Environment", [
+        ("AQI (Live)","/environment/aqi","air"),
+        ("Alerts","/environment/alerts","notifications"),
+      ]),
+      ("Simulation & Goals", [
+        ("Scenario Simulator","/simulation/","experiment"),
+        ("Goals","/simulation/goals","my_location"),
+      ]),
+      ("Engagement", [
+        ("Leaderboard","/engagement/leaderboard","emoji_events"),
+        ("Achievements","/engagement/achievements","military_tech"),
+      ]),
+      ("Reporting", [
+        ("Reports","/reports/","description"),
+        ("PDF Export","/reports/export","download"),
+      ]),
+    ] %}
+
+    <div class="sidebar-nav">
+      <nav class="nav-list">
+        {% for group, items in nav %}
+          <section class="nav-group">
+            <h2 class="nav-group-title">{{ group }}</h2>
+            {% for label, url, icon in items %}
+              <a
+                class="nav-item {% if request.path == url %}active{% endif %}"
+                href="{{ url }}"
+                title="{{ label }}"
+                aria-label="{{ label }}"
+              >
+                <span class="nav-icon msr" aria-hidden="true">{{ icon }}</span>
+                <span class="nav-label">{{ label }}</span>
+                <span class="nav-tooltip">{{ label }}</span>
+              </a>
+            {% endfor %}
+          </section>
+        {% endfor %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="nav-item {% if request.path == '/chatbot/' %}active{% endif %}" href="/chatbot/" title="Chatbot" aria-label="Chatbot">
+          <span class="nav-icon msr" aria-hidden="true">forum</span>
+          <span class="nav-label">Chatbot</span>
+          <span class="nav-tooltip">Chatbot</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar-profile" id="sidebarProfile">
+      <div class="sidebar-profile-divider"></div>
+      <div class="sidebar-profile-trigger" id="profileTrigger" role="button" tabindex="0" aria-label="Profile" onclick="toggleProfileMenu()">
+        <div class="sidebar-avatar">
+          {% if current_user.is_authenticated and current_user.avatar_url %}
+            <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }} avatar">
+          {% elif current_user.is_authenticated %}
+            {{ current_user.username[:2].upper() }}
+          {% else %}
+            GU
+          {% endif %}
+        </div>
+        <div class="sidebar-profile-info">
+          <span class="sidebar-username">
+            {% if current_user.is_authenticated %}
+              {{ current_user.username }}
+            {% else %}
+              Guest User
+            {% endif %}
+          </span>
+          <span class="sidebar-plan">
+            {% if current_user.is_authenticated %}
+              {{ current_user.plan or 'Pro plan' }}
+            {% else %}
+              Guest mode
+            {% endif %}
+          </span>
+        </div>
+        <div class="sidebar-profile-dots" aria-hidden="true">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+            <circle cx="5" cy="12" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="19" cy="12" r="2"></circle>
+          </svg>
+        </div>
+      </div>
+
+      <div class="profile-popup" id="profilePopup" aria-hidden="true">
+        <div class="profile-popup-header">
+          <div class="popup-avatar">
+            {% if current_user.is_authenticated and current_user.avatar_url %}
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }} avatar">
+            {% elif current_user.is_authenticated %}
+              {{ current_user.username[:2].upper() }}
+            {% else %}
+              GU
+            {% endif %}
+          </div>
+          <div class="popup-user-info">
+            <span class="popup-username">
+              {% if current_user.is_authenticated %}
+                {{ current_user.username }}
+              {% else %}
+                Guest User
+              {% endif %}
+            </span>
+            <span class="popup-email">
+              {% if current_user.is_authenticated %}
+                {{ current_user.email or 'No email set' }}
+              {% else %}
+                guest@ecotrack.ai
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="profile-popup-divider"></div>
+
+        <div class="profile-popup-section">
+          <a href="/settings/" class="popup-item popup-item-upgrade">
+            <span class="popup-item-icon">✦</span>
+            <span>Upgrade Plan</span>
+          </a>
+        </div>
+
+        <div class="profile-popup-divider"></div>
+
+        <div class="profile-popup-section">
+          <button type="button" class="popup-item popup-item-button" onclick="openProfileEditor()">
+            <span class="popup-item-icon">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 21a8 8 0 10-16 0"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <span>Profile</span>
+          </button>
+
+          <a href="/settings/" class="popup-item">
+            <span class="popup-item-icon">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"></path>
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
+              </svg>
+            </span>
+            <span>Settings</span>
+          </a>
+
+          <a href="/settings/" class="popup-item">
+            <span class="popup-item-icon">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+              </svg>
+            </span>
+            <span>What's New</span>
+          </a>
+
+          <a href="/settings/" class="popup-item">
+            <span class="popup-item-icon">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </span>
+            <span>Help &amp; Support</span>
+          </a>
+        </div>
+
+        <div class="profile-popup-divider"></div>
+
+        <div class="profile-popup-section">
+          <a href="{{ url_for('auth.logout') }}" class="popup-item popup-item-logout">
+            <span class="popup-item-icon">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </span>
+            <span>Log Out</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
