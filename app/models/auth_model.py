@@ -24,7 +24,7 @@ def fetch_user_by_id(user_id: int | str) -> dict[str, Any] | None:
     cursor = create_cursor()
     try:
         cursor.execute(
-            "SELECT id, name, email, username, avatar_url FROM users WHERE id = %s LIMIT 1",
+            "SELECT id, name, display_name, email, username, avatar_url FROM users WHERE id = %s LIMIT 1",
             (user_id,),
         )
         return cursor.fetchone()
@@ -35,7 +35,10 @@ def fetch_user_by_id(user_id: int | str) -> dict[str, Any] | None:
 def fetch_user_by_email(email: str) -> dict[str, Any] | None:
     cursor = create_cursor()
     try:
-        cursor.execute("SELECT id, name, email, password FROM users WHERE email = %s", (email,))
+        cursor.execute(
+            "SELECT id, name, display_name, email, username, avatar_url, password FROM users WHERE email = %s",
+            (email,),
+        )
         return cursor.fetchone()
     finally:
         cursor.close()

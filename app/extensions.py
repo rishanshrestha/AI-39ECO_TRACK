@@ -4,8 +4,9 @@ from __future__ import annotations
 import pymysql
 from authlib.integrations.flask_client import OAuth
 from flask import g
-from flask_mail import Mail
 from flask_login import LoginManager
+from flask_mail import Mail
+from flask_wtf import CSRFProtect
 
 
 class PyMySQLCompat:
@@ -52,3 +53,4 @@ mysql = PyMySQLCompat()
 login_manager = LoginManager()
 oauth = OAuth()
 mail = Mail()
+csrf = CSRFProtect()

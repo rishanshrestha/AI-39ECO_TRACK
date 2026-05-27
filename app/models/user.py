@@ -26,7 +26,7 @@ class User(UserMixin):
     @classmethod
     def from_row(cls, row: dict) -> "User":
         username = row.get("username") or row.get("name") or "User"
-        display_name = row.get("name") or username
+        display_name = row.get("display_name") or row.get("name") or username
         return cls(
             user_id=row.get("id"),
             username=username,

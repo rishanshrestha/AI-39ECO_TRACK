@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v=static_version) }}">{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <h1 class="page-title">Settings</h1>
+  <p class="page-subtitle">Manage account, preferences, and privacy.</p>
+  <div class="settings-grid">
+    <section class="settings-card"><div class="card-head"><h3>Account</h3></div>
+      <form class="card-form" method="post" action="{{ url_for('account.settings_update') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="account">
+        <div class="row-2"><div class="field"><label>Display name</label><input name="display_name" value="{{ current_user.display_name or current_user.username }}"></div><div class="field"><label>Username</label><input name="username" value="{{ current_user.username }}"></div></div>
+        <div class="field"><label>Email</label><input value="{{ current_user.email }}" readonly></div><div class="actions"><button class="btn-green" type="submit">Save</button></div>
+      </form>
+      <form class="card-form" method="post" action="{{ url_for('account.settings_update') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="password">
+        <div class="row-2"><div class="field"><label>Current password</label><input type="password" name="current_password" required></div><div class="field"><label>New password</label><input type="password" name="new_password" required></div></div>
+        <div class="field"><label>Confirm password</label><input type="password" name="confirm_password" required></div><div class="actions"><button class="btn-green" type="submit">Change password</button></div>
+      </form>
+      <form class="card-form" method="post" action="{{ url_for('account.delete_account') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label>Type DELETE to confirm account deletion</label><input name="confirm_delete" required></div><div class="actions"><button class="btn-muted" type="submit">Delete account</button></div></form>
+    </section>
+    <section class="settings-card"><div class="card-head"><h3>Preferences</h3></div>
+      <form class="card-form" method="post" action="{{ url_for('account.settings_update') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="preferences">
+        <div class="field"><label>Default dashboard view</label><div class="radios"><label><input type="radio" name="default_view" value="personal" {% if prefs.default_view != 'industry' %}checked{% endif %}> Personal</label><label><input type="radio" name="default_view" value="industry" {% if prefs.default_view == 'industry' %}checked{% endif %}> Industry</label></div></div>
+        <div class="field"><label>CO₂ unit</label><div class="radios"><label><input type="radio" name="co2_unit" value="kg" {% if prefs.co2_unit != 'tonnes' %}checked{% endif %}> kg</label><label><input type="radio" name="co2_unit" value="tonnes" {% if prefs.co2_unit == 'tonnes' %}checked{% endif %}> tonnes</label></div></div>
+        <div class="field"><label>Date format</label><div class="radios"><label><input type="radio" name="date_format" value="DD/MM/YYYY" {% if prefs.date_format != 'MM/DD/YYYY' %}checked{% endif %}> DD/MM/YYYY</label><label><input type="radio" name="date_format" value="MM/DD/YYYY" {% if prefs.date_format == 'MM/DD/YYYY' %}checked{% endif %}> MM/DD/YYYY</label></div></div>
+        <div class="actions"><button class="btn-green" type="submit">Save Preferences</button></div>
+      </form>
+    </section>
+    <section class="settings-card"><div class="card-head"><h3>Notifications</h3></div>
+      <form class="card-form" method="post" action="{{ url_for('account.settings_update') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notifications">
+        <div class="toggles"><label><input type="checkbox" name="weekly_summary" {% if notif.weekly_summary != 0 %}checked{% endif %}> Weekly summary email</label><label><input type="checkbox" name="alert_notifications" {% if notif.alert_notifications != 0 %}checked{% endif %}> Alert notifications</label><label><input type="checkbox" name="goal_notifications" {% if notif.goal_notifications != 0 %}checked{% endif %}> Goal achievement notifications</label></div>
+        <div class="actions"><button class="btn-green" type="submit">Save Notifications</button></div>
+      </form>
+    </section>
+    <section class="settings-card"><div class="card-head"><h3>Privacy</h3></div>
+      <form class="card-form" method="post" action="{{ url_for('account.settings_update') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="privacy"><label><input type="checkbox" name="is_public" {% if prefs.is_public == 1 %}checked{% endif %}> Make my profile public</label><div class="actions"><button class="btn-green" type="submit">Save Privacy</button></div></form>
+      <div class="actions"><a class="btn-muted" href="{{ url_for('account.download_data') }}">Download my data (CSV)</a></div>
+      <form class="card-form" method="post" action="{{ url_for('account.clear_activity_data') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="field"><label>Type CLEAR to remove all activity data</label><input name="confirm_clear" required></div><div class="actions"><button class="btn-muted" type="submit">Clear activity data</button></div></form>
+    </section>
+  </div>
+</div>
+{% endblock %}
