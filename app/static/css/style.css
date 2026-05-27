@@ -914,12 +914,55 @@ body.light-mode .app-shell.sidebar-collapsed .sidebar .nav-item.active {
   gap: 12px;
 }
 
+.flash-stack {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 1200;
+  display: grid;
+  gap: 12px;
+  width: min(92vw, 380px);
+  pointer-events: none;
+}
+
 .flash-message {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  box-shadow: 0 16px 30px -20px rgba(15, 23, 42, 0.35);
   padding: 12px 24px;
   font-size: clamp(0.92rem, 0.9rem + 0.06vw, 0.98rem);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  transition: opacity 200ms ease, transform 200ms ease;
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  animation: toastEnter 220ms ease-out;
+}
+
+.flash-message.is-dismissing {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .flash-stack {
+    left: 16px;
+    right: 16px;
+    top: 12px;
+    width: auto;
+  }
 }
 
 .flash-info {
