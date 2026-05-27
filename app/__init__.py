@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from flask import Flask, Response
 from flask_login import current_user
 
-from app.extensions import login_manager, mail, mysql, oauth
+from app.extensions import csrf, login_manager, mail, mysql, oauth
 from app.models import auth_model
 from app.models.user import User
 
@@ -25,6 +25,7 @@ def create_app():
     app.config["STATIC_VERSION"] = str(int(time.time()))
 
     mysql.init_app(app)
+    csrf.init_app(app)
     login_manager.init_app(app)
     oauth.init_app(app)
     mail.init_app(app)
@@ -47,6 +48,10 @@ def create_app():
             has_username = cursor.fetchone() is not None
             if not has_username:
                 cursor.execute("ALTER TABLE users ADD COLUMN username VARCHAR(120) NULL")
+            cursor.execute("SHOW COLUMNS FROM users LIKE 'display_name'")
+            has_display_name = cursor.fetchone() is not None
+            if not has_display_name:
+                cursor.execute("ALTER TABLE users ADD COLUMN display_name VARCHAR(120) NULL")
 
             cursor.execute("SHOW COLUMNS FROM users LIKE 'avatar_url'")
             has_avatar = cursor.fetchone() is not None
@@ -72,12 +77,20 @@ def create_app():
 
             if (
                 (not has_username)
+                or (not has_display_name)
                 or (not has_avatar)
                 or (not has_google_id)
                 or (not has_oauth_provider)
                 or (not has_google_unique_idx)
             ):
                 mysql.connection.commit()
+            cursor.execute("UPDATE users SET username = LOWER(REPLACE(SUBSTRING_INDEX(email, '@', 1), '.', '_')) WHERE username IS NULL OR username = ''")
+            cursor.execute("UPDATE users SET display_name = COALESCE(display_name, name) WHERE display_name IS NULL OR display_name = ''")
+            cursor.execute("SHOW INDEX FROM users WHERE Key_name = 'uq_users_username'")
+            has_username_unique_idx = cursor.fetchone() is not None
+            if not has_username_unique_idx:
+                cursor.execute("CREATE UNIQUE INDEX uq_users_username ON users (username)")
+            mysql.connection.commit()
         finally:
             cursor.close()
 
@@ -104,9 +117,74 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_account_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_preferences (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    default_view VARCHAR(24) NOT NULL DEFAULT 'personal',
+                    co2_unit VARCHAR(24) NOT NULL DEFAULT 'kg',
+                    date_format VARCHAR(24) NOT NULL DEFAULT 'DD/MM/YYYY',
+                    is_public TINYINT(1) NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_user_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_notifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    weekly_summary TINYINT(1) NOT NULL DEFAULT 1,
+                    alert_notifications TINYINT(1) NOT NULL DEFAULT 1,
+                    goal_notifications TINYINT(1) NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_user_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS support_tickets (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    subject VARCHAR(120) NOT NULL,
+                    message TEXT NOT NULL,
+                    status VARCHAR(24) NOT NULL DEFAULT 'open',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_support_tickets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_activity (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    category VARCHAR(64) NOT NULL,
+                    co2_kg DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                    activity_date DATE NULL,
+                    notes TEXT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_user_activity_user_created (user_id, created_at),
+                    CONSTRAINT fk_user_activity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
+        ensure_account_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -114,6 +192,7 @@ def create_app():
         return User.from_row(row) if row else None
 
     from app.routes.ai import ai_bp
+    from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
     from app.routes.environment import environment_bp
@@ -129,6 +208,7 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(footprint_bp)
     app.register_blueprint(ai_bp)
+    app.register_blueprint(account_bp)
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(environment_bp)

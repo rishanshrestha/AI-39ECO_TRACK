@@ -49,7 +49,8 @@
       <div class="profile-editor-head">
         <h2 id="profileEditorTitle">Edit profile</h2>
       </div>
-      <form method="post" action="/settings/" enctype="multipart/form-data" class="profile-editor-form">
+      <form method="post" action="/profile/update" enctype="multipart/form-data" class="profile-editor-form" id="profileEditorForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="profile-editor-avatar-wrap">
           <div class="profile-editor-avatar-preview">
             {% if current_user.avatar_url %}
@@ -63,16 +64,19 @@
             <span class="msr" aria-hidden="true">photo_camera</span>
           </label>
           <input id="profilePhotoInput" type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp,.gif" hidden>
+          <small class="field-error" data-field-error="profile_photo"></small>
         </div>
 
         <label class="profile-editor-field">
           <span>Display name</span>
           <input type="text" name="display_name" value="{{ current_user.display_name or current_user.username }}" maxlength="120" required>
+          <small class="field-error" data-field-error="display_name"></small>
         </label>
 
         <label class="profile-editor-field">
           <span>Username</span>
           <input type="text" name="username" value="{{ current_user.username }}" maxlength="120" required>
+          <small class="field-error" data-field-error="username"></small>
         </label>
 
         <p class="profile-editor-note">

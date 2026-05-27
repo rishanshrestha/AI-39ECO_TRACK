@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}What's New{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v=static_version) }}">{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <h1 class="page-title">What's New</h1>
+  <p class="page-subtitle">Recent product updates and release notes.</p>
+  <div class="timeline">
+    {% for e in entries %}
+    <article class="timeline-card timeline-item">
+      <div class="card-head"><h3>{{ e.title }}</h3><div>{% if e.is_new %}<span class="latest-pill">New</span>{% endif %}</div></div>
+      <p><span class="badge badge-{{ e.badge|lower|replace(' ','-') }}">{{ e.badge }}</span><strong>{{ e.version }}</strong> · {{ e.date }}</p>
+      <ul>{% for c in e.changes %}<li>{{ c }}</li>{% endfor %}</ul>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -205,6 +205,61 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+function showInlineProfileErrors(errors) {
+  document.querySelectorAll("[data-field-error]").forEach((el) => {
+    const key = el.getAttribute("data-field-error");
+    el.textContent = (errors && errors[key]) || "";
+  });
+}
+
+function showToast(message, category = "success") {
+  const stack = document.querySelector(".flash-stack") || document.body.appendChild(Object.assign(document.createElement("div"), { className: "flash-stack" }));
+  const toast = document.createElement("div");
+  toast.className = `flash-message flash-${category}`;
+  toast.innerHTML = `<span>${message}</span><button type="button" aria-label="Dismiss alert">×</button>`;
+  toast.querySelector("button")?.addEventListener("click", () => toast.remove());
+  stack.appendChild(toast);
+  window.setTimeout(() => {
+    toast.classList.add("is-dismissing");
+    window.setTimeout(() => toast.remove(), 220);
+  }, 2600);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("profileEditorForm");
+  if (!form) return;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showInlineProfileErrors({});
+    const formData = new FormData(form);
+    const res = await fetch(form.action, {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showInlineProfileErrors(data.errors || {});
+      return;
+    }
+
+    const nameEl = document.querySelector(".sidebar-username");
+    const popupNameEl = document.querySelector(".popup-username");
+    const initialsEls = document.querySelectorAll(".sidebar-avatar, .popup-avatar, #profileEditorAvatarInitials");
+    if (nameEl) nameEl.textContent = data.user.display_name;
+    if (popupNameEl) popupNameEl.textContent = data.user.display_name;
+    initialsEls.forEach((el) => {
+      if (!el.querySelector("img")) {
+        el.textContent = data.user.initials;
+      }
+    });
+    closeProfileEditor();
+    showToast("Profile updated", "success");
+    window.setTimeout(() => window.location.reload(), 500);
+  });
+});
+
 (function () {
   const MOBILE_BREAKPOINT = 980;
   const root = document.querySelector(".app-shell");

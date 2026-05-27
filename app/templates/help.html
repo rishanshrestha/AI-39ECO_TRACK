@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Help & Support{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css', v=static_version) }}">{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <h1 class="page-title">Help & Support</h1>
+  <p class="page-subtitle">Find quick answers and contact support.</p>
+  <div class="help-grid">
+    <section class="help-card"><div class="card-head"><h3>FAQ</h3></div>
+      {% set faqs = [
+      ('How is my carbon score calculated?','Your score combines tracked emissions, consistency of logging, and progress against your goals to produce a weighted sustainability score.'),
+      ('What is AI Weighted Score?','AI Weighted Score adds context from behavior trends and anomaly detection so short-term spikes do not unfairly penalize long-term improvements.'),
+      ('How do I log an activity?','Open Personal Footprint modules like Transport, Electricity, or Food, submit your usage, and EcoTrack converts it to estimated CO₂.'),
+      ('How accurate are the forecasts?','Forecasts are model-based estimates that use your historical data and seasonal patterns; confidence bands show likely ranges.'),
+      ('How do I upgrade my plan?','Go to Settings from the sidebar profile menu and select plan options when available for your account.') ] %}
+      {% for q,a in faqs %}<div class="faq-item"><button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">{{ q }}</button><div class="faq-a">{{ a }}</div></div>{% endfor %}
+    </section>
+    <section class="help-card"><div class="card-head"><h3>Contact Support</h3></div>
+      <form class="card-form" method="post" action="{{ url_for('account.help_contact') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label>Subject</label><select name="subject"><option>General Question</option><option>Billing</option><option>Technical Issue</option><option>Feature Request</option></select></div>
+        <div class="field"><label>Message</label><textarea name="message" rows="5" required></textarea></div>
+        <div class="actions"><button class="btn-green" type="submit">Submit</button></div>
+      </form>
+    </section>
+    <section class="help-card"><div class="card-head"><h3>Quick Links</h3></div>
+      <div class="link-cards"><a class="link-card" href="#">📘 Docs</a><a class="link-card" href="#">💬 Community Forum</a><a class="link-card" href="#">🐞 Report a Bug</a></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

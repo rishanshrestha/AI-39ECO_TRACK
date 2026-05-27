@@ -506,8 +506,8 @@ body.light-mode .donut-legend strong {
   bottom: calc(100% + 8px);
   left: 12px;
   right: 12px;
-  background: #1a1a1a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -796,6 +796,12 @@ body.light-mode .donut-legend strong {
 .profile-editor-field input:focus {
   border-color: rgba(34, 197, 94, 0.45);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+}
+
+.field-error {
+  color: #f87171;
+  font-size: 12px;
+  min-height: 14px;
 }
 
 .profile-editor-note {
