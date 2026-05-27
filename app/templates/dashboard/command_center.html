@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% if guest_mode %}
+<section class="guest-banner" role="status" aria-live="polite">
+  <div class="guest-banner-text">
+    You are viewing demo data as a guest. Log in for full access.
+  </div>
+  <div class="guest-banner-actions">
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Log In</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-ghost">Create Account</a>
+  </div>
+</section>
+{% endif %}
+<section class="hero-panel">
+  <div class="hero-copy">
+    <span class="hero-badge">
+      <span class="badge-dot" aria-hidden="true"></span>
+      <span class="badge-text">Dashboard · <span class="badge-live">Live</span></span>
+    </span>
+    <h1 class="hero-title">Your carbon, <span class="hero-accent">intelligently tracked.</span></h1>
+    <p class="hero-subtitle">
+      EcoTrack AI calculates verified emissions, predicts your trajectory, flags anomalies, and
+      recommends actions across personal life and industry operations.
+    </p>
+    <div class="hero-actions">
+      <a href="/footprint/transport" class="hero-btn hero-primary">Log activity</a>
+      <a href="/ai/insights" class="hero-btn hero-ghost">See AI insights <span class="hero-arrow">→</span></a>
+    </div>
+  </div>
+
+  <div class="score-widget">
+    <div class="score-ring-wrap">
+      <svg class="score-ring" viewBox="0 0 120 120" width="130" height="130" aria-hidden="true" focusable="false">
+        <circle class="ring-track" cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="8"></circle>
+        <circle
+          class="ring-fill"
+          cx="60"
+          cy="60"
+          r="52"
+          fill="none"
+          stroke="#16a34a"
+          stroke-width="8"
+          stroke-linecap="round"
+          stroke-dasharray="326.73"
+          stroke-dashoffset="326.73"
+          transform="rotate(-90 60 60)"
+          data-score="{{ ai_score }}"
+        ></circle>
+      </svg>
+      <div class="ring-label">
+        <span class="ring-score">{{ ai_score }}</span>
+        <span class="ring-denom">/ 100</span>
+      </div>
+    </div>
+    <div class="ring-caption">AI WEIGHTED SCORE</div>
+  </div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Today <span class="mini-pill verified">VERIFIED</span></p>
+      <p class="metric-value">9.8 kg CO₂</p>
+      <p class="metric-delta positive">↓ 28.5% vs global avg</p>
+    </div>
+    <span class="metric-icon msr">eco</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">This month <span class="mini-pill verified">VERIFIED</span></p>
+      <p class="metric-value">312 kg CO₂</p>
+      <p class="metric-delta positive">↓ 4.2% vs last</p>
+    </div>
+    <span class="metric-icon msr">monitoring</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">6-mo forecast <span class="mini-pill estimate">AI ESTIMATE</span></p>
+      <p class="metric-value">1,742 kg</p>
+      <p class="metric-delta positive">↓ 8% trajectory</p>
+    </div>
+    <span class="metric-icon msr">show_chart</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Active alerts <span class="mini-pill estimate">AI ESTIMATE</span></p>
+      <p class="metric-value">3</p>
+      <p class="metric-delta negative">1 high severity</p>
+    </div>
+    <span class="metric-icon msr">warning</span>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="panel-card panel-wide">
+    <div class="trend-card">
+      <header class="trend-header">
+        <div class="trend-summary">
+          <span class="trend-label">Last 30 days</span>
+          <div class="trend-total">{{ monthly_total_display }} kg CO₂</div>
+          <span class="trend-pill {{ 'trend-pill-good' if pct_change_vs_last_month <= 0 else 'trend-pill-bad' }}">
+            {{ pct_change_label }}
+          </span>
+        </div>
+        <span class="chip">VERIFIED</span>
+      </header>
+
+      <div class="trend-legend" aria-hidden="true">
+        <div class="legend-item"><span class="legend-swatch swatch-actual"></span>Actual emissions</div>
+        <div class="legend-item"><span class="legend-swatch swatch-goal"></span>Daily goal</div>
+        <div class="legend-item"><span class="legend-swatch swatch-average"></span>Monthly average</div>
+      </div>
+
+      <div class="trend-chart-wrap">
+        <canvas id="emissionsTrendChart" aria-label="30 day emissions trend" role="img"></canvas>
+      </div>
+
+      <div class="trend-stats">
+        <div class="trend-stat">
+          <span class="trend-stat-label">Peak day</span>
+          <span class="trend-stat-value">{{ peak_day_value }} kg</span>
+          <span class="trend-stat-sub">{{ peak_day_label }}</span>
+        </div>
+        <div class="trend-stat">
+          <span class="trend-stat-label">Best day</span>
+          <span class="trend-stat-value">{{ best_day_value }} kg</span>
+          <span class="trend-stat-sub">{{ best_day_label }}</span>
+        </div>
+        <div class="trend-stat">
+          <span class="trend-stat-label">Days on target</span>
+          <span class="trend-stat-value">{{ days_on_target }} / 30</span>
+          <span class="trend-stat-sub">≤ {{ daily_goal }} kg goal</span>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel-card panel-side">
+    <header class="panel-head">
+      <h3>Category breakdown</h3>
+      <span class="chip">VERIFIED</span>
+    </header>
+    <div class="donut-wrap">
+      <div class="donut-stage">
+        <div class="donut-chart"></div>
+        <div class="donut-tooltip" data-donut-tooltip hidden>Transport : 42%</div>
+      </div>
+      <ul class="donut-legend" data-donut-legend>
+        <li data-donut-label="Transport" data-donut-value="42" data-donut-color="#22c55e"><span class="dot transport"></span>Transport <strong>42%</strong></li>
+        <li data-donut-label="Electricity" data-donut-value="31" data-donut-color="#38bdf8"><span class="dot electricity"></span>Electricity <strong>31%</strong></li>
+        <li data-donut-label="Food" data-donut-value="21" data-donut-color="#f59e0b"><span class="dot food"></span>Food <strong>21%</strong></li>
+        <li data-donut-label="Other" data-donut-value="6" data-donut-color="#a855f7"><span class="dot industry"></span>Other <strong>6%</strong></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="panel-card panel-wide">
+    <header class="panel-head">
+      <h3>6-month forecast</h3>
+      <span class="chip chip-ai">AI ESTIMATE</span>
+    </header>
+    <div class="forecast-stage" data-chart="forecast-6m">
+      <svg class="line-chart forecast-chart" viewBox="0 0 760 240" role="img" aria-label="Six month forecast chart">
+        <path class="grid-line" d="M0 40h760 M0 90h760 M0 140h760 M0 190h760"></path>
+        <path class="forecast-band" d="M0 64L120 66L240 70L360 82L480 94L600 102L760 108L760 122L600 116L480 108L360 96L240 86L120 82L0 82Z"></path>
+        <path class="forecast-line" d="M0 73L120 72L240 76L360 86L480 98L600 106L760 112"></path>
+        <circle class="forecast-point" cx="0" cy="73" r="4"></circle>
+        <circle class="forecast-point" cx="120" cy="72" r="4"></circle>
+        <circle class="forecast-point" cx="240" cy="76" r="4"></circle>
+        <circle class="forecast-point" cx="360" cy="86" r="4"></circle>
+        <circle class="forecast-point" cx="480" cy="98" r="4"></circle>
+        <circle class="forecast-point" cx="600" cy="106" r="4"></circle>
+        <circle class="forecast-point" cx="760" cy="112" r="4"></circle>
+      </svg>
+      <div class="forecast-overlay" aria-hidden="true">
+        <span class="forecast-axis-line"></span>
+        <span class="forecast-ring one"></span>
+        <span class="forecast-ring two"></span>
+        <span class="forecast-ring three"></span>
+        <div class="forecast-tooltip" data-forecast-tooltip>
+          <div class="fc-month" data-fc-month>May</div>
+          <div class="fc-row"><span>lower :</span> <span data-fc-lower>302</span></div>
+          <div class="fc-row emphasize"><span>predicted :</span> <span data-fc-predicted>320</span></div>
+          <div class="fc-row"><span>upper :</span> <span data-fc-upper>342</span></div>
+        </div>
+      </div>
+      <div class="forecast-y-axis" aria-hidden="true">
+        <span>360</span>
+        <span>270</span>
+        <span>180</span>
+        <span>90</span>
+        <span>0</span>
+      </div>
+      <div class="forecast-x-axis" aria-hidden="true">
+        <span>May</span>
+        <span>Jun</span>
+        <span>Jul</span>
+        <span>Aug</span>
+        <span>Sep</span>
+        <span>Oct</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel-card panel-side">
+    <header class="panel-head">
+      <h3>AI Insights</h3>
+      <span class="chip chip-ai">LIVE</span>
+    </header>
+    <div class="insight-list">
+      <article>
+        <h4><span class="insight-icon good msr">eco</span>Switch 2 car trips/week to metro <span class="insight-go msr">arrow_forward</span></h4>
+        <p>-18.4 kg/mo</p>
+      </article>
+      <article>
+        <h4><span class="insight-icon warn msr">warning</span>Electricity spike on Apr 12 (z=3.4) <span class="insight-go msr">arrow_forward</span></h4>
+        <p>Investigate</p>
+      </article>
+      <article>
+        <h4><span class="insight-icon info msr">trending_down</span>On track to beat target by 6% <span class="insight-go msr">arrow_forward</span></h4>
+        <p>Keep going</p>
+      </article>
+    </div>
+  </article>
+</section>
+
+<section class="quick-action-grid">
+  <a href="/footprint/transport" class="quick-action-card">
+    <h4><span class="quick-icon msr">commute</span>Log transport <span class="quick-go msr">arrow_forward</span></h4>
+    <p>km × factor</p>
+  </a>
+  <a href="/footprint/electricity" class="quick-action-card">
+    <h4><span class="quick-icon msr">bolt</span>Log electricity <span class="quick-go msr">arrow_forward</span></h4>
+    <p>kWh × factor</p>
+  </a>
+  <a href="/footprint/food" class="quick-action-card">
+    <h4><span class="quick-icon msr">restaurant</span>Log meal <span class="quick-go msr">arrow_forward</span></h4>
+    <p>Type × factor</p>
+  </a>
+  <a href="/industry/" class="quick-action-card">
+    <h4><span class="quick-icon msr">factory</span>Industry mode <span class="quick-go msr">arrow_forward</span></h4>
+    <p>Multi-fuel tracking</p>
+  </a>
+</section>
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    const actual = {{ daily_emissions | tojson }};
+    window.ecoTrendData = {
+      actual,
+      dailyGoal: {{ daily_goal | tojson }}
+    };
+    if (window.initEmissionsChart) {
+      window.initEmissionsChart();
+    }
+  </script>
+{% endblock %}
+{% endblock %}

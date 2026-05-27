@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-headline">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Personal and industry emissions overview with AI-assisted visibility.</p>
+  </div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Today</p>
+      <p class="metric-value">9.8 kg CO₂</p>
+      <p class="metric-delta positive">VERIFIED · -5.2%</p>
+    </div>
+    <span class="metric-icon">📅</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">This month</p>
+      <p class="metric-value">312 kg CO₂</p>
+      <p class="metric-delta positive">VERIFIED · -2.8%</p>
+    </div>
+    <span class="metric-icon">📉</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">6-mo forecast</p>
+      <p class="metric-value">1,742 kg</p>
+      <p class="metric-delta neutral">AI ESTIMATE · 89% confidence</p>
+    </div>
+    <span class="metric-icon">🔮</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Active alerts</p>
+      <p class="metric-value">3</p>
+      <p class="metric-delta negative">VERIFIED · 1 critical</p>
+    </div>
+    <span class="metric-icon">⚠️</span>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="panel-card panel-wide">
+    <header class="panel-head">
+      <h3>Last 30 days</h3>
+      <span class="chip">VERIFIED</span>
+    </header>
+    <svg class="line-chart" viewBox="0 0 760 240" role="img" aria-label="Last 30 days emissions chart">
+      <path class="grid-line" d="M0 40h760 M0 90h760 M0 140h760 M0 190h760"></path>
+      <path class="line-path" d="M0 172L60 160L120 153L180 149L240 130L300 136L360 118L420 107L480 101L540 93L600 85L660 76L720 70L760 66"></path>
+    </svg>
+  </article>
+
+  <article class="panel-card panel-side">
+    <header class="panel-head">
+      <h3>Category breakdown</h3>
+      <span class="chip chip-ai">AI ESTIMATE</span>
+    </header>
+    <div class="donut-wrap">
+      <div class="donut-chart"></div>
+      <ul class="donut-legend">
+        <li><span class="dot transport"></span>Transport · 38%</li>
+        <li><span class="dot electricity"></span>Electricity · 27%</li>
+        <li><span class="dot food"></span>Food · 21%</li>
+        <li><span class="dot industry"></span>Industry · 14%</li>
+      </ul>
+    </div>
+  </article>
+</section>
+{% endblock %}

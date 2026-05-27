@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | EcoTrack AI</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f8f6;
+    color: #17301f;
+    margin: 0;
+}
+
+.dashboard {
+    max-width: 760px;
+    margin: 64px auto;
+    padding: 32px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(23, 48, 31, 0.12);
+}
+
+.pill {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #dff3e7;
+    color: #1c7c54;
+    font-weight: 700;
+}
+
+a {
+    color: #1c7c54;
+    font-weight: 600;
+}
+</style>
+</head>
+<body>
+  <div class="dashboard">
+    <span class="pill">Protected Route</span>
+    <h1>EcoTrack Dashboard</h1>
+    <p>Hello, {{ user_name }}. Your authentication foundation is working.</p>
+    <p>This page is only available after login.</p>
+    <p><a href="{{ url_for('auth.logout') }}">Logout</a></p>
+  </div>
+</body>
+</html>
