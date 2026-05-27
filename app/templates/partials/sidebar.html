@@ -2,6 +2,7 @@
   <div class="sidebar-inner">
     {% set logo_class = "brand-logo--sidebar" %}
     {% set logo_href = url_for('dashboard.dashboard') %}
+    {% set show_logo_text = false %}
     {% include "components/logo.html" %}
 
     {% set nav = [

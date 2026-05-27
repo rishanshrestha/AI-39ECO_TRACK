@@ -92,7 +92,7 @@
 .brand-logo--sidebar {
   display: flex;
   width: 100%;
-  padding: 8px 10px 14px;
+  padding: 8px 4px 14px;
   margin-bottom: 8px;
 }
 
@@ -167,6 +167,12 @@ body.light-mode .brand-tag {
   width: 200px;
   max-width: 100%;
   height: auto;
+}
+.brand-logo--sidebar .brand-logo-image {
+  width: 100%;
+  max-width: 188px;
+  margin-inline: auto;
+  object-fit: contain;
 }
 
 .brand-logo--landing .brand-logo-image {

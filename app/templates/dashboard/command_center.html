@@ -30,22 +30,17 @@
   </div>
 
   <div class="score-widget">
-    <div class="score-ring-wrap">
+    <div class="score-ring-wrap" data-score-widget data-score="{{ ai_score }}">
       <svg class="score-ring" viewBox="0 0 120 120" width="130" height="130" aria-hidden="true" focusable="false">
-        <circle class="ring-track" cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="8"></circle>
+        <circle class="ring-track" cx="60" cy="60" r="52" fill="none"></circle>
         <circle
           class="ring-fill"
           cx="60"
           cy="60"
           r="52"
           fill="none"
-          stroke="#16a34a"
-          stroke-width="8"
-          stroke-linecap="round"
           stroke-dasharray="326.73"
           stroke-dashoffset="326.73"
-          transform="rotate(-90 60 60)"
-          data-score="{{ ai_score }}"
         ></circle>
       </svg>
       <div class="ring-label">
@@ -96,21 +91,17 @@
   <article class="panel-card panel-wide">
     <div class="trend-card">
       <header class="trend-header">
-        <div class="trend-summary">
-          <span class="trend-label">Last 30 days</span>
-          <div class="trend-total">{{ monthly_total_display }} kg CO₂</div>
-          <span class="trend-pill {{ 'trend-pill-good' if pct_change_vs_last_month <= 0 else 'trend-pill-bad' }}">
-            {{ pct_change_label }}
-          </span>
+        <div class="trend-chip trend-chip-main">
+          <span class="trend-chip-label">Last 30 days</span>
+          <strong>{{ monthly_total_display }} kg CO₂</strong>
         </div>
-        <span class="chip">VERIFIED</span>
+        <div class="trend-chip trend-chip-good">
+          <strong>{{ pct_change_label }}</strong>
+        </div>
+        <div class="trend-chip trend-chip-soft">
+          <strong>{{ days_on_target }}/30 days on target</strong>
+        </div>
       </header>
-
-      <div class="trend-legend" aria-hidden="true">
-        <div class="legend-item"><span class="legend-swatch swatch-actual"></span>Actual emissions</div>
-        <div class="legend-item"><span class="legend-swatch swatch-goal"></span>Daily goal</div>
-        <div class="legend-item"><span class="legend-swatch swatch-average"></span>Monthly average</div>
-      </div>
 
       <div class="trend-chart-wrap">
         <canvas id="emissionsTrendChart" aria-label="30 day emissions trend" role="img"></canvas>
@@ -118,21 +109,24 @@
 
       <div class="trend-stats">
         <div class="trend-stat">
-          <span class="trend-stat-label">Peak day</span>
-          <span class="trend-stat-value">{{ peak_day_value }} kg</span>
-          <span class="trend-stat-sub">{{ peak_day_label }}</span>
+          <span class="trend-stat-label">Actual emissions</span>
+          <span class="trend-stat-value">{{ monthly_total_display }} kg</span>
         </div>
         <div class="trend-stat">
-          <span class="trend-stat-label">Best day</span>
-          <span class="trend-stat-value">{{ best_day_value }} kg</span>
-          <span class="trend-stat-sub">{{ best_day_label }}</span>
+          <span class="trend-stat-label">Daily goal</span>
+          <span class="trend-stat-value">≤ {{ daily_goal }} kg</span>
         </div>
         <div class="trend-stat">
-          <span class="trend-stat-label">Days on target</span>
-          <span class="trend-stat-value">{{ days_on_target }} / 30</span>
-          <span class="trend-stat-sub">≤ {{ daily_goal }} kg goal</span>
+          <span class="trend-stat-label">Monthly average</span>
+          <span class="trend-stat-value">{{ "%.1f"|format(monthly_total_display / 30) }} kg</span>
         </div>
       </div>
+
+      <div class="trend-footer">
+        <div class="trend-footer-item"><span>Peak day</span><strong>{{ peak_day_value }} kg · {{ peak_day_label }}</strong></div>
+        <div class="trend-footer-item"><span>Best day</span><strong>{{ best_day_value }} kg · {{ best_day_label }}</strong></div>
+        <div class="trend-footer-item"><span>Days on target</span><strong>{{ days_on_target }} / 30</strong></div>
+        </div>
     </div>
   </article>
 
@@ -252,8 +246,115 @@
       actual,
       dailyGoal: {{ daily_goal | tojson }}
     };
-    if (window.initEmissionsChart) {
-      window.initEmissionsChart();
+
+    const scoreWidget = document.querySelector("[data-score-widget]");
+    if (scoreWidget) {
+      const ringFill = scoreWidget.querySelector(".ring-fill");
+      const score = Number(scoreWidget.dataset.score || 0);
+      const boundedScore = Math.max(0, Math.min(100, score));
+      const radius = Number(ringFill.getAttribute("r"));
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference * (1 - boundedScore / 100);
+      ringFill.style.strokeDasharray = `${circumference}`;
+      ringFill.style.strokeDashoffset = `${offset}`;
+    }
+
+    const trendCanvas = document.getElementById("emissionsTrendChart");
+    if (trendCanvas && window.Chart && actual.length) {
+      const labels = actual.map((_, index) => `Day ${index + 1}`);
+      const peakValue = Number({{ peak_day_value | tojson }});
+      const bestValue = Number({{ best_day_value | tojson }});
+      const peakIndex = actual.indexOf(peakValue);
+      const bestIndex = actual.indexOf(bestValue);
+
+      const peakPoints = actual.map((v, i) => (i === peakIndex ? v : null));
+      const bestPoints = actual.map((v, i) => (i === bestIndex ? v : null));
+
+      const ctx = trendCanvas.getContext("2d");
+      const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+      gradient.addColorStop(0, "rgba(74, 222, 128, 0.35)");
+      gradient.addColorStop(1, "rgba(74, 222, 128, 0.02)");
+
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Daily CO₂",
+              data: actual,
+              borderColor: "#4ade80",
+              backgroundColor: gradient,
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+            },
+            {
+              label: "Peak day",
+              data: peakPoints,
+              borderColor: "transparent",
+              backgroundColor: "#ef4444",
+              pointRadius: 5,
+              pointHoverRadius: 6,
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+              showLine: false,
+            },
+            {
+              label: "Best day",
+              data: bestPoints,
+              borderColor: "transparent",
+              backgroundColor: "#22c55e",
+              pointRadius: 5,
+              pointHoverRadius: 6,
+              pointBorderColor: "#ffffff",
+              pointBorderWidth: 2,
+              showLine: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "nearest", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title(items) {
+                  const i = items[0]?.dataIndex ?? 0;
+                  if (i === peakIndex) return `Peak day · {{ peak_day_label }}`;
+                  if (i === bestIndex) return `Best day · {{ best_day_label }}`;
+                  return labels[i];
+                },
+                label(item) {
+                  return `${item.raw} kg CO₂`;
+                },
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: "#97abc2",
+                maxRotation: 0,
+                autoSkip: false,
+                callback(value, index) {
+                  return index % 5 === 0 ? labels[index].replace("Day ", "") : "";
+                }
+              }
+            },
+            y: {
+              title: { display: true, text: "kg CO₂", color: "#8ea3bc" },
+              ticks: { color: "#97abc2" },
+              grid: { color: "rgba(255,255,255,0.08)" }
+            }
+          }
+        }
+      });
     }
   </script>
 {% endblock %}
