@@ -240,9 +240,6 @@ def _complete_login_session(user: dict) -> None:
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
-    if current_user.is_authenticated:
-        return redirect(url_for("dashboard.dashboard"))
-
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = _normalize_email(request.form.get("email", ""))
@@ -299,11 +296,13 @@ def register():
     return render_template("signup.html", auth_layout=True)
 
 
+@auth_bp.get("/signup")
+def signup():
+    return render_template("signup.html", auth_layout=True)
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if current_user.is_authenticated:
-        return redirect(url_for("dashboard.dashboard"))
-
     if request.method == "POST":
         email = _normalize_email(request.form.get("email", ""))
         password = request.form.get("password", "")
@@ -676,3 +675,4 @@ def logout():
     session.clear()
     flash("You have been logged out successfully.", "info")
     return redirect(url_for("dashboard.landing"))
+
