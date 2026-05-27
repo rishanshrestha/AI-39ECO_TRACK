@@ -1,8 +1,10 @@
-from flask import Blueprint, render_template
+from flask import Blueprint
+
+from app.controllers import environment_controller
 
 environment_bp = Blueprint("environment", __name__, url_prefix="/environment")
 
 
 @environment_bp.get("/")
 def aqi():
-    return render_template("environment/aqi.html")
+    return environment_controller.aqi()

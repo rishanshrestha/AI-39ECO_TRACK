@@ -1,28 +1,30 @@
-from flask import Blueprint, render_template
+from flask import Blueprint
+
+from app.controllers import ai_controller
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/ai")
 
 
 @ai_bp.get("/")
 def insights():
-    return render_template("ai/insights.html")
+    return ai_controller.insights()
 
 
 @ai_bp.get("/prediction")
 def prediction():
-    return render_template("ai/prediction.html")
+    return ai_controller.prediction()
 
 
 @ai_bp.get("/forecast")
 def forecast():
-    return render_template("ai/forecast.html")
+    return ai_controller.forecast()
 
 
 @ai_bp.get("/recommendations")
 def recommendations():
-    return render_template("ai/recommendations.html")
+    return ai_controller.recommendations()
 
 
 @ai_bp.get("/anomaly")
 def anomaly():
-    return render_template("ai/anomaly.html")
+    return ai_controller.anomaly()

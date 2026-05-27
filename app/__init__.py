@@ -7,6 +7,7 @@ from flask import Flask, Response
 from flask_login import current_user
 
 from app.extensions import login_manager, mail, mysql, oauth
+from app.models import auth_model
 from app.models.user import User
 
 pymysql.install_as_MySQLdb()
@@ -109,15 +110,7 @@ def create_app():
 
     @login_manager.user_loader
     def load_user(user_id: str):
-        cursor = mysql.connection.cursor()
-        try:
-            cursor.execute(
-                "SELECT id, name, email, username, avatar_url FROM users WHERE id = %s LIMIT 1",
-                (user_id,),
-            )
-            row = cursor.fetchone()
-        finally:
-            cursor.close()
+        row = auth_model.fetch_user_by_id(user_id)
         return User.from_row(row) if row else None
 
     from app.routes.ai import ai_bp
@@ -160,3 +153,4 @@ def create_app():
         return response
 
     return app
+
