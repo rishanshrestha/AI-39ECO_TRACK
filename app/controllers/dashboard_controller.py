@@ -1,4 +1,7 @@
 from flask import render_template
+from flask_login import current_user
+
+from app.models import account_model
 
 
 def landing():
@@ -6,8 +9,39 @@ def landing():
 
 
 def dashboard():
+    category_breakdown = {
+        "Transport": 0.0,
+        "Electricity": 0.0,
+        "Food": 0.0,
+        "Other": 0.0,
+    }
+    cursor = account_model.create_cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT category, SUM(co2_kg) AS total
+            FROM user_activity
+            WHERE user_id = %s
+              AND (activity_date = CURDATE() OR (activity_date IS NULL AND DATE(created_at) = CURDATE()))
+            GROUP BY category
+            """,
+            (current_user.id,),
+        )
+        rows = cursor.fetchall() or []
+    finally:
+        cursor.close()
+
+    for row in rows:
+        category = (row.get("category") or "").strip()
+        total = float(row.get("total") or 0)
+        if category in category_breakdown:
+            category_breakdown[category] += total
+        else:
+            category_breakdown["Other"] += total
+
+    category_total = sum(category_breakdown.values())
     return render_template(
-        "dashboard/command_center.html",
+        "dashboard/dashboard.html",
         guest_mode=False,
         ai_score=78,
         monthly_total_display=312,
@@ -24,4 +58,6 @@ def dashboard():
             8.8, 9.1, 8.9, 8.5, 8.7, 8.4, 8.2, 8.6, 8.1, 7.9,
             8.0, 7.8, 7.6, 7.9, 7.5, 7.4, 7.3, 7.2, 7.1, 7.0,
         ],
+        category_breakdown=category_breakdown,
+        category_total=category_total,
     )
