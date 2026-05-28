@@ -89,13 +89,16 @@ def _extract_google_user_fields(user_info: dict) -> dict:
 
 
 def _complete_login_session(user: dict) -> None:
-    login_user(User.from_row(user))
+    login_user(User.from_row(user), remember=True)
+    session.permanent = True
     session["user_id"] = user["id"]
     session["user_name"] = user.get("name") or "User"
     session["role"] = "user"
 
 
 def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = _normalize_email(request.form.get("email", ""))
@@ -127,7 +130,8 @@ def register():
             return render_template("signup.html", auth_layout=True)
 
         user_id = auth_model.create_local_user(name, email, _bcrypt_hash(password))
-        login_user(User(user_id=user_id, username=name, email=email))
+        login_user(User(user_id=user_id, username=name, email=email), remember=True)
+        session.permanent = True
         session["user_id"] = user_id
         session["user_name"] = name
         flash("Registration successful.", "success")
@@ -148,8 +152,6 @@ def login():
     if request.method == "POST":
         email = _normalize_email(request.form.get("email", ""))
         password = request.form.get("password", "")
-        remember = request.form.get("remember") == "1"
-
         if not email or not password:
             flash("Email and password are required.", "error")
             return render_template("login.html", auth_layout=True)
@@ -163,7 +165,8 @@ def login():
             flash("Invalid email or password.", "error")
             return render_template("login.html", auth_layout=True)
 
-        login_user(User.from_row(user), remember=remember)
+        login_user(User.from_row(user), remember=True)
+        session.permanent = True
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
         flash("Login successful.", "success")
@@ -220,6 +223,8 @@ def google_callback():
 
 
 def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     if request.method == "POST":
         email = _normalize_email(request.form.get("email", ""))
         generic_message = "If that email is registered, a reset link has been sent."
@@ -281,6 +286,8 @@ def forgot_password():
 
 
 def reset_password(token):
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     token_hash = hashlib.sha256(token.encode()).hexdigest()
 
     try:
@@ -385,8 +392,10 @@ def reset_password_api():
 
 
 def logout():
+    session.pop("user_id", None)
+    session.pop("user_name", None)
+    session.pop("role", None)
     logout_user()
-    session.clear()
     flash("You have been logged out successfully.", "info")
     return redirect(url_for("dashboard.landing"))
 

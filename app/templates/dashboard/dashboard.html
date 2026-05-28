@@ -55,58 +55,131 @@
     </svg>
   </article>
 
-  <article id="categoryBreakdownPanel" class="panel-card panel-side">
-    <header class="panel-head">
-      <h3>Category breakdown</h3>
-      <span class="chip chip-ai">AI ESTIMATE</span>
+  <article class="panel-card panel-side" id="cbPanel" style="position:relative;overflow:visible;">
+
+    <header class="panel-head" style="margin-bottom:24px;">
+      <h3 style="font-size:15px;font-weight:600;color:#e8f5ee;margin:0;letter-spacing:0.01em;">
+        Category breakdown
+      </h3>
+      <span class="chip" style="font-size:10px;letter-spacing:0.07em;padding:4px 10px;">VERIFIED</span>
     </header>
-    <div class="donut-wrap">
-      {% if category_total == 0 %}
-      <p style="text-align:center;color:#5a8a6a;font-size:13px;padding:24px 0;">
-        No emissions logged today yet.<br>
-        <a href="/footprint/transport" style="color:#34d17a;">Log your first activity →</a>
+
+    {% if category_total == 0 %}
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+                padding:32px 16px;text-align:center;gap:12px;">
+      <span style="font-size:32px;opacity:0.3;">🌿</span>
+      <p style="font-size:13px;color:#5a8a6a;margin:0;line-height:1.6;">
+        No emissions logged today yet.
       </p>
-      {% else %}
-      <div class="donut-stage">
-        <div class="donut-canvas">
-          <canvas id="categoryDonut" width="190" height="190" role="img" aria-label="Category breakdown of today's emissions."></canvas>
-          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;">
-            <span style="display:block;font-size:20px;font-weight:700;color:#e8f5ee;line-height:1.1;">{{ "%.1f"|format(category_total) }} kg</span>
-            <span style="display:block;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#5a8a6a;margin-top:3px;">Today's CO₂</span>
-          </div>
+      <a href="/footprint/transport"
+         style="font-size:12px;color:#34d17a;text-decoration:none;font-weight:600;
+                padding:6px 14px;border:0.5px solid rgba(52,209,122,0.35);border-radius:8px;">
+        Log your first activity →
+      </a>
+    </div>
+
+    {% else %}
+
+    <div style="display:flex;justify-content:center;margin-bottom:28px;">
+      <div style="position:relative;width:168px;height:168px;">
+        <canvas id="categoryDonut" width="168" height="168"
+          role="img"
+          aria-label="Emissions breakdown: {% for name, kg in category_breakdown.items() %}{{ name }} {{ (kg / category_total * 100)|round|int }}% {% endfor %}">
+        </canvas>
+        <div id="cbCenter"
+             style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+                    text-align:center;pointer-events:none;">
+          <span id="cbCenterVal"
+                style="display:block;font-size:21px;font-weight:700;color:#e8f5ee;
+                       line-height:1;font-variant-numeric:tabular-nums;
+                       transition:all 0.2s;">
+            {{ "%.1f"|format(category_total) }} kg
+          </span>
+          <span id="cbCenterLbl"
+                style="display:block;font-size:9px;letter-spacing:0.1em;
+                       text-transform:uppercase;color:#5a8a6a;margin-top:5px;
+                       transition:all 0.2s;">
+            Today's CO₂
+          </span>
         </div>
       </div>
-      <ul class="donut-legend" data-donut-legend>
-        {% set colors = {
-            "Transport": "#34d17a",
-            "Electricity": "#38b4e8",
-            "Food": "#f4a93b",
-            "Other": "#e8545a"
-        } %}
-        {% set total = category_total if category_total > 0 else 1 %}
-        {% set ns = namespace(running=0) %}
-        {% for name, kg in category_breakdown.items() %}
-        {% if loop.last %}
-        {% set pct = 100 - ns.running %}
-        {% else %}
-        {% set pct = (kg / total * 100) | round | int %}
-        {% set ns.running = ns.running + pct %}
-        {% endif %}
-        <li style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:0.5px solid rgba(255,255,255,0.07);background:rgba(255,255,255,0.03);cursor:default;transition:background 0.18s;" data-idx="{{ loop.index0 }}" onmouseenter="this.style.background='rgba(255,255,255,0.08)'; activateSegment({{ loop.index0 }});" onmouseleave="this.style.background='rgba(255,255,255,0.03)'; deactivateSegment();">
-          <span style="width:9px;height:9px;border-radius:50%;background:{{ colors[name] }};flex-shrink:0;"></span>
-          <span style="flex:1;font-size:13px;color:#8ab89a;">{{ name }}</span>
-          <span style="font-size:13px;font-weight:700;color:#e8f5ee;">{{ pct }}%</span>
-          <span style="font-size:11px;color:#5a8a6a;min-width:44px;text-align:right;">{{ "%.2f"|format(kg) }} kg</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% endif %}
     </div>
-    <div id="cbTooltip" style="position:fixed;opacity:0;transition:opacity 0.15s;background:#1a2e22;border:0.5px solid rgba(52,209,122,0.35);border-radius:10px;padding:10px 14px;pointer-events:none;z-index:999;min-width:110px;">
-      <div id="cbTtName" style="font-size:11px;color:#8ab89a;margin-bottom:4px;"></div>
-      <div id="cbTtPct" style="font-size:22px;font-weight:700;color:#34d17a;line-height:1;"></div>
-      <div id="cbTtKg" style="font-size:11px;color:#5a8a6a;margin-top:3px;"></div>
+
+    {% set cb_colors = {
+      "Transport":   "#34d17a",
+      "Electricity": "#38b4e8",
+      "Food":        "#f4a93b",
+      "Other":       "#e8545a"
+    } %}
+    {% set cb_icons = {
+      "Transport":   "commute",
+      "Electricity": "bolt",
+      "Food":        "restaurant",
+      "Other":       "category"
+    } %}
+    {% set total = category_total if category_total > 0 else 1 %}
+
+    <ul id="cbLegend"
+        style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;">
+      {% for name, kg in category_breakdown.items() %}
+      {% set pct = (kg / total * 100) | round | int %}
+      <li class="cb-row"
+          data-idx="{{ loop.index0 }}"
+          data-name="{{ name }}"
+          data-pct="{{ pct }}"
+          data-kg="{{ '%.2f'|format(kg) }}"
+          data-color="{{ cb_colors[name] }}"
+          style="display:flex;align-items:center;gap:11px;padding:11px 13px;
+                 border-radius:11px;
+                 border:0.5px solid rgba(255,255,255,0.06);
+                 background:rgba(255,255,255,0.025);
+                 cursor:default;transition:background 0.18s,border-color 0.18s;">
+
+        <span style="width:9px;height:9px;border-radius:50%;
+                     background:{{ cb_colors[name] }};flex-shrink:0;
+                     box-shadow:0 0 6px {{ cb_colors[name] }}55;"></span>
+
+        <span style="flex:1;font-size:13px;color:#a0c4b0;font-weight:500;">{{ name }}</span>
+
+        <div style="width:52px;height:3px;border-radius:999px;
+                    background:rgba(255,255,255,0.07);overflow:hidden;flex-shrink:0;">
+          <div style="height:100%;width:{{ pct }}%;
+                      background:{{ cb_colors[name] }};
+                      border-radius:999px;opacity:0.9;"></div>
+        </div>
+
+        <span style="font-size:13px;font-weight:700;color:#e8f5ee;
+                     min-width:32px;text-align:right;
+                     font-variant-numeric:tabular-nums;">{{ pct }}%</span>
+
+        <span style="font-size:11px;color:#4a7a5a;min-width:46px;text-align:right;
+                     font-variant-numeric:tabular-nums;">{{ '%.2f'|format(kg) }} kg</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div id="cbTooltip" aria-hidden="true"
+         style="position:fixed;opacity:0;pointer-events:none;z-index:9999;
+                transition:opacity 0.15s,transform 0.15s;transform:translateY(6px);
+                background:#0d1810;border:0.5px solid rgba(52,209,122,0.25);
+                border-radius:12px;padding:13px 16px;min-width:136px;">
+      <div id="cbTtName"
+           style="font-size:10px;color:#5a8a6a;letter-spacing:0.08em;
+                  text-transform:uppercase;margin-bottom:6px;"></div>
+      <div id="cbTtPct"
+           style="font-size:28px;font-weight:700;line-height:1;color:#34d17a;
+                  font-variant-numeric:tabular-nums;"></div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:7px;">
+        <div style="flex:1;height:3px;border-radius:999px;background:rgba(255,255,255,0.08);">
+          <div id="cbTtBarFill"
+               style="height:100%;border-radius:999px;transition:width 0.25s;"></div>
+        </div>
+        <span id="cbTtKg"
+              style="font-size:11px;color:#5a8a6a;font-variant-numeric:tabular-nums;"></span>
+      </div>
     </div>
+
+    {% endif %}
   </article>
 </section>
 {% endblock %}
@@ -223,107 +296,127 @@
   transition: opacity 0.15s ease;
   z-index: 10;
 }
+.cb-row:hover,
+.cb-row.cb-active {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.12) !important;
+}
+
 </style>
 <script>
 (function () {
-  const CATEGORY_KG = {{ category_breakdown | tojson }};
-  const CATEGORY_TOTAL = {{ category_total | tojson }};
+  const canvas    = document.getElementById("categoryDonut");
+  if (!canvas || !window.Chart) return;
 
-  const COLORS = {
-    Transport: "#34d17a",
-    Electricity: "#38b4e8",
-    Food: "#f4a93b",
-    Other: "#e8545a"
-  };
+  const tooltip   = document.getElementById("cbTooltip");
+  const ttName    = document.getElementById("cbTtName");
+  const ttPct     = document.getElementById("cbTtPct");
+  const ttKg      = document.getElementById("cbTtKg");
+  const ttBarFill = document.getElementById("cbTtBarFill");
+  const centerVal = document.getElementById("cbCenterVal");
+  const centerLbl = document.getElementById("cbCenterLbl");
+  const rows      = document.querySelectorAll(".cb-row");
 
-  const entries = Object.entries(CATEGORY_KG);
-  let pctRunning = 0;
-  const segments = entries.map(([name, kg], index) => {
-    const pctRaw = CATEGORY_TOTAL > 0 ? (kg / CATEGORY_TOTAL) * 100 : 0;
-    let pct = 0;
-    if (CATEGORY_TOTAL > 0) {
-      if (index < entries.length - 1) {
-        pct = Math.round(pctRaw);
-        pctRunning += pct;
-      } else {
-        pct = Math.max(0, 100 - pctRunning);
-      }
-    }
-    return {
-      name,
-      kg: kg.toFixed(2),
-      pct,
-      color: COLORS[name]
-    };
-  });
-  const panel = document.getElementById("categoryBreakdownPanel");
-  if (!panel || typeof Chart === "undefined") {
-    return;
+  const segments = Array.from(rows).map(r => ({
+    name:  r.dataset.name,
+    pct:   Number(r.dataset.pct),
+    kg:    r.dataset.kg,
+    color: r.dataset.color,
+  }));
+
+  const totalKgLabel = centerVal.textContent.trim();
+
+  function showTooltip(idx, chartRect, caretX, caretY) {
+    const seg = segments[idx];
+    ttName.textContent       = seg.name;
+    ttPct.textContent        = seg.pct + "%";
+    ttKg.textContent         = seg.kg + " kg";
+    ttBarFill.style.width    = seg.pct + "%";
+    ttBarFill.style.background = seg.color;
+    tooltip.style.left       = (chartRect.left + caretX + 16) + "px";
+    tooltip.style.top        = (chartRect.top + caretY + window.scrollY - 20) + "px";
+    tooltip.style.opacity    = "1";
+    tooltip.style.transform  = "translateY(0)";
   }
 
-  const canvas = panel.querySelector("#categoryDonut");
-  if (!canvas) {
-    return;
+  function hideTooltip() {
+    tooltip.style.opacity   = "0";
+    tooltip.style.transform = "translateY(6px)";
   }
-  const ctx = canvas.getContext("2d");
 
-  const donut = new Chart(ctx, {
+  function setCenter(val, lbl) {
+    centerVal.textContent = val;
+    centerLbl.textContent = lbl;
+  }
+
+  function activateRow(idx) {
+    rows.forEach((r, i) => r.classList.toggle("cb-active", i === idx));
+  }
+
+  function clearAll() {
+    hideTooltip();
+    setCenter(totalKgLabel, "Today's CO₂");
+    rows.forEach(r => r.classList.remove("cb-active"));
+  }
+
+  const donut = new Chart(canvas.getContext("2d"), {
     type: "doughnut",
     data: {
-      labels: segments.map((segment) => segment.name),
-      datasets: [
-        {
-          data: segments.map((segment) => segment.pct),
-          backgroundColor: segments.map((segment) => segment.color),
-          borderWidth: 0,
-          hoverOffset: 10
-        }
-      ]
+      labels: segments.map(s => s.name),
+      datasets: [{
+        data:            segments.map(s => s.pct),
+        backgroundColor: segments.map(s => s.color),
+        borderColor:     "#0d1810",
+        borderWidth:     3,
+        hoverOffset:     10,
+        hoverBorderColor:"rgba(255,255,255,0.18)",
+        hoverBorderWidth: 3,
+      }]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
+      responsive: false,
       cutout: "70%",
       animation: {
-        duration: 950,
-        easing: "easeInOutQuart"
+        animateRotate: true,
+        animateScale:  false,
+        duration:      950,
+        easing:        "easeInOutQuart",
       },
       plugins: {
         legend: { display: false },
         tooltip: {
           enabled: false,
           external({ chart, tooltip: tip }) {
-            const el = document.getElementById("cbTooltip");
-            if (tip.opacity === 0) {
-              el.style.opacity = 0;
-              return;
-            }
-            const idx = tip.dataPoints[0].dataIndex;
-            document.getElementById("cbTtName").textContent = segments[idx].name;
-            document.getElementById("cbTtPct").textContent = segments[idx].pct + "%";
-            document.getElementById("cbTtKg").textContent = segments[idx].kg + " kg CO₂";
+            if (tip.opacity === 0) { clearAll(); return; }
+            const idx  = tip.dataPoints[0].dataIndex;
             const rect = chart.canvas.getBoundingClientRect();
-            el.style.left = rect.left + tip.caretX + 14 + "px";
-            el.style.top = rect.top + tip.caretY + window.scrollY - 16 + "px";
-            el.style.opacity = 1;
+            showTooltip(idx, rect, tip.caretX, tip.caretY);
+            setCenter(segments[idx].kg + " kg", segments[idx].name);
+            activateRow(idx);
           }
         }
       }
     }
   });
 
-  window.activateSegment = function activateSegment(i) {
-    donut.tooltip.setActiveElements([{ datasetIndex: 0, index: i }], { x: 0, y: 0 });
-    donut.update();
-  };
-  window.deactivateSegment = function deactivateSegment() {
+  canvas.addEventListener("mouseleave", () => {
     donut.tooltip.setActiveElements([], {});
     donut.update();
-    document.getElementById("cbTooltip").style.opacity = 0;
-  };
+    clearAll();
+  });
 
-  canvas.addEventListener("mouseleave", () => {
-    document.getElementById("cbTooltip").style.opacity = 0;
+  rows.forEach((row, i) => {
+    row.addEventListener("mouseenter", () => {
+      donut.tooltip.setActiveElements([{ datasetIndex:0, index:i }], { x:0, y:0 });
+      donut.update();
+      setCenter(segments[i].kg + " kg", segments[i].name);
+      activateRow(i);
+    });
+    row.addEventListener("mouseleave", () => {
+      donut.tooltip.setActiveElements([], {});
+      donut.update();
+      clearAll();
+    });
   });
 })();
 </script>

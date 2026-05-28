@@ -1,10 +1,12 @@
-from flask import render_template
+from flask import redirect, render_template, url_for
 from flask_login import current_user
 
 from app.models import account_model
 
 
 def landing():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.dashboard"))
     return render_template("landing.html")
 
 
@@ -41,7 +43,7 @@ def dashboard():
 
     category_total = sum(category_breakdown.values())
     return render_template(
-        "dashboard/dashboard.html",
+        "dashboard/command_center.html",
         guest_mode=False,
         ai_score=78,
         monthly_total_display=312,
