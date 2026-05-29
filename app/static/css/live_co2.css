@@ -1,0 +1,16 @@
+@keyframes co2-bump {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.co2-bump {
+  animation: co2-bump 0.28s ease;
+}
+
+#co2-ring-arc {
+  transition: stroke-dashoffset 0.4s ease, stroke 0.3s;
+}
+
+.co2-bar-fill {
+  transition: width 0.4s cubic-bezier(.4, 0, .2, 1);
+}
