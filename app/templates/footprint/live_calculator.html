@@ -1,7 +1,71 @@
 {% extends "base.html" %}
 {% block title %}Live Calculator — EcoTrack{% endblock %}
+{% block head_extra %}
+<style>
+  [data-theme="dark"] #live-calc-root {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  [data-theme="dark"] #live-calc-root div[style*="color:#888"],
+  [data-theme="dark"] #live-calc-root span[style*="color:#888"] {
+    color: #a5adba !important;
+  }
+  [data-theme="dark"] #live-calc-root div[style*="color:#aaa"],
+  [data-theme="dark"] #live-calc-root span[style*="color:#aaa"] {
+    color: #b8c0cc !important;
+  }
+  [data-theme="dark"] #live-calc-root div[style*="color:#555"],
+  [data-theme="dark"] #live-calc-root span[style*="color:#555"] {
+    color: #8e98a8 !important;
+  }
+  [data-theme="dark"] #live-calc-root #co2-grid-fact,
+  [data-theme="dark"] #live-calc-root #co2-delta-lab,
+  [data-theme="dark"] #live-calc-root [id^="co2-bp-"] {
+    color: #aab4c2 !important;
+  }
+
+  [data-theme="light"] .dashboard-content {
+    background: #f3f4f6;
+  }
+  [data-theme="light"] #live-calc-root {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-theme="light"] #live-calc-root > div > div {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+  [data-theme="light"] #live-calc-root div[style*="background:#242424"] {
+    background: #ffffff !important;
+  }
+  [data-theme="light"] #live-calc-root div[style*="background:#2a2a2a"] {
+    background: #e5e7eb !important;
+  }
+  [data-theme="light"] #live-calc-root div[style*="color:#fff"],
+  [data-theme="light"] #live-calc-root span[style*="color:#fff"] {
+    color: #111827 !important;
+  }
+  [data-theme="light"] #live-calc-root div[style*="color:#888"],
+  [data-theme="light"] #live-calc-root span[style*="color:#888"],
+  [data-theme="light"] #live-calc-root div[style*="color:#aaa"],
+  [data-theme="light"] #live-calc-root span[style*="color:#555"] {
+    color: #6b7280 !important;
+  }
+  [data-theme="light"] #live-calc-root input[type="range"] {
+    filter: none;
+  }
+  [data-theme="light"] #live-calc-root #co2-total-num {
+    color: #111827 !important;
+  }
+  [data-theme="light"] #live-calc-root #co2-status-pill {
+    border: 1px solid #e5e7eb;
+  }
+</style>
+{% endblock %}
 {% block content %}
-<div style="background:#1a1a1a; border-radius:12px; padding:0;">
+<div id="live-calc-root" style="background:#1a1a1a; border-radius:12px; padding:0;">
   <div style="display:grid;gap:16px;">
     <div style="background:#242424;border-radius:12px;padding:20px;display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;">
       <div style="position:relative;width:130px;height:130px;">
@@ -175,4 +239,42 @@
     </div>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const sliderIds = [
+      "co2-car", "co2-moto", "co2-bus",
+      "co2-kwh", "co2-grid",
+      "co2-beef", "co2-chicken", "co2-veggies",
+      "co2-shopping", "co2-heating"
+    ];
+
+    function runCalc() {
+      if (typeof window.calcEmissions === "function") {
+        window.calcEmissions();
+      }
+    }
+
+    function bindSliders() {
+      sliderIds.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.dataset.co2PageBound) return;
+        el.addEventListener("input", runCalc);
+        el.addEventListener("change", runCalc);
+        el.dataset.co2PageBound = "1";
+      });
+      runCalc();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindSliders);
+    } else {
+      bindSliders();
+    }
+
+    window.addEventListener("pageshow", runCalc);
+  })();
+</script>
 {% endblock %}
