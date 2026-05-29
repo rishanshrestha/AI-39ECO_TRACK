@@ -1,0 +1,523 @@
+{% extends "base.html" %}
+
+{% block title %}Log meal{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  .meal-page {
+    display: grid;
+    gap: 22px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #eef2ff;
+  }
+  .meal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .meal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .meal-back {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    display: grid;
+    place-items: center;
+    color: #e2e8f0;
+  }
+  .meal-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .meal-badge {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(29, 158, 117, 0.2);
+    color: #7ef3cd;
+    font-weight: 600;
+    border: 1px solid rgba(29, 158, 117, 0.6);
+  }
+  .meal-section {
+    background: #151a2d;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 18px;
+  }
+  .meal-type-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .meal-type-btn {
+    padding: 10px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0f1424;
+    color: #cbd5f5;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .meal-type-btn.active {
+    border-color: #1d9e75;
+    color: #1d9e75;
+    background: rgba(29, 158, 117, 0.12);
+  }
+  .vegan-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: #161c34;
+  }
+  .vegan-left {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .vegan-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(29, 158, 117, 0.18);
+    border: 1px solid rgba(29, 158, 117, 0.45);
+    display: grid;
+    place-items: center;
+    color: #7ef3cd;
+    font-size: 22px;
+  }
+  .vegan-title {
+    font-weight: 700;
+  }
+  .vegan-sub {
+    font-size: 13px;
+    color: #a3b3d1;
+  }
+  .switch {
+    position: relative;
+    width: 54px;
+    height: 30px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .switch-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #202740;
+    border-radius: 999px;
+    transition: background 0.2s ease;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 4px;
+    top: 3px;
+    background: #dce7ff;
+    border-radius: 50%;
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .switch input:checked + .switch-slider {
+    background: #1d9e75;
+  }
+  .switch input:checked + .switch-slider::before {
+    transform: translateX(24px);
+    background: #ecfdf7;
+  }
+  .food-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .food-card {
+    position: relative;
+    background: #0f1426;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 16px;
+    display: grid;
+    gap: 8px;
+    cursor: pointer;
+    transition: border 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+  .food-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(29, 158, 117, 0.35);
+  }
+  .food-card.selected {
+    border: 1.5px solid #1d9e75;
+    background: rgba(29, 158, 117, 0.12);
+  }
+  .food-card.is-disabled {
+    opacity: 0.38;
+    pointer-events: none;
+  }
+  .food-check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    color: #1d9e75;
+    background: rgba(29, 158, 117, 0.12);
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .food-card.selected .food-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .food-emoji {
+    font-size: 24px;
+  }
+  .food-name {
+    font-weight: 700;
+  }
+  .food-factor {
+    font-size: 12px;
+    color: #9fb0d4;
+  }
+  .food-grams {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .food-grams input[type="range"] {
+    width: 100%;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    outline: none;
+  }
+  .food-grams input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #1d9e75;
+    box-shadow: 0 0 0 4px rgba(29, 158, 117, 0.2);
+    border: 2px solid #e8fff7;
+  }
+  .food-grams input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #1d9e75;
+    border: 2px solid #e8fff7;
+  }
+  .food-grams input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .grams-value {
+    min-width: 56px;
+    text-align: right;
+    font-size: 12px;
+    color: #cfe1ff;
+  }
+  .meal-summary {
+    display: grid;
+    gap: 16px;
+  }
+  .summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .summary-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: #7c90b9;
+  }
+  .summary-total {
+    font-size: 30px;
+    font-weight: 700;
+    color: #e6fff6;
+  }
+  .summary-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .summary-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1d9e75, #2ce6a6);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+  .summary-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #9fb0d4;
+  }
+  .summary-breakdown {
+    display: grid;
+    gap: 8px;
+  }
+  .summary-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #d8e3ff;
+  }
+  .save-btn {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: #1d9e75;
+    color: #ecfdf7;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .save-btn i {
+    font-size: 18px;
+  }
+  @media (max-width: 860px) {
+    .meal-type-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .food-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" action="/log/meal" class="meal-page" id="mealForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="meal_type" id="mealTypeInput" value="breakfast">
+  <input type="hidden" name="items" id="mealItems">
+
+  <header class="meal-header">
+    <div class="meal-header-left">
+      <a class="meal-back" href="{{ url_for('dashboard.dashboard') }}" aria-label="Back to dashboard">
+        <i class="ti ti-arrow-left"></i>
+      </a>
+      <div class="meal-title">Log meal</div>
+    </div>
+    <div class="meal-badge">Food CO₂</div>
+  </header>
+
+  <section class="meal-section">
+    <div class="meal-type-row" id="mealTypeRow">
+      <button type="button" class="meal-type-btn active" data-meal-type="breakfast">Breakfast</button>
+      <button type="button" class="meal-type-btn" data-meal-type="lunch">Lunch</button>
+      <button type="button" class="meal-type-btn" data-meal-type="dinner">Dinner</button>
+      <button type="button" class="meal-type-btn" data-meal-type="snack">Snack</button>
+    </div>
+  </section>
+
+  <section class="meal-section vegan-row">
+    <div class="vegan-left">
+      <div class="vegan-icon"><i class="ti ti-leaf"></i></div>
+      <div>
+        <div class="vegan-title">Vegan mode</div>
+        <div class="vegan-sub">Deselects all animal products instantly</div>
+      </div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="veganToggle">
+      <span class="switch-slider"></span>
+    </label>
+  </section>
+
+  <section class="meal-section">
+    <div class="food-grid" id="foodGrid">
+      {% for food in foods %}
+      <div class="food-card" data-food-id="{{ food.id }}" data-factor="{{ '%.4f'|format(food.emission_factor) }}" data-animal="{{ food.is_animal }}" data-name="{{ food.name }}">
+        <span class="food-check"><i class="ti ti-check"></i></span>
+        <div class="food-emoji">{{ food.emoji }}</div>
+        <div class="food-name">{{ food.name }}</div>
+        <div class="food-factor">{{ '%.4f'|format(food.emission_factor) }} kg CO₂/g</div>
+        <div class="food-grams" hidden>
+          <span class="food-factor">Grams</span>
+          <input type="range" min="10" max="500" step="10" value="100">
+          <span class="grams-value">100 g</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="meal-section meal-summary" data-daily-total="{{ '%.1f'|format(daily_total) }}">
+    <div class="summary-top">
+      <div>
+        <div class="summary-label">Meal CO₂</div>
+        <div class="summary-total" id="mealTotal">0.000 kg CO₂</div>
+      </div>
+    </div>
+    <div class="summary-bar">
+      <div class="summary-bar-fill" id="mealBar"></div>
+    </div>
+    <div class="summary-meta">
+      <span id="mealPct">0% of daily total</span>
+      <span>Daily: {{ '%.1f'|format(daily_total) }} kg</span>
+    </div>
+    <div class="summary-breakdown" id="mealBreakdown"></div>
+  </section>
+
+  <button type="submit" class="save-btn">
+    <i class="ti ti-device-floppy"></i>
+    Save to today's log
+  </button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const mealTypeRow = document.getElementById("mealTypeRow");
+  const mealTypeInput = document.getElementById("mealTypeInput");
+  const veganToggle = document.getElementById("veganToggle");
+  const foodGrid = document.getElementById("foodGrid");
+  const mealItemsInput = document.getElementById("mealItems");
+  const mealTotalEl = document.getElementById("mealTotal");
+  const mealPctEl = document.getElementById("mealPct");
+  const mealBarEl = document.getElementById("mealBar");
+  const breakdownEl = document.getElementById("mealBreakdown");
+  const dailyTotal = parseFloat(document.querySelector(".meal-summary").dataset.dailyTotal || "10.4");
+
+  const foodCards = Array.from(document.querySelectorAll(".food-card"));
+
+  mealTypeRow.addEventListener("click", (event) => {
+    const btn = event.target.closest(".meal-type-btn");
+    if (!btn) return;
+    mealTypeRow.querySelectorAll(".meal-type-btn").forEach((node) => node.classList.remove("active"));
+    btn.classList.add("active");
+    mealTypeInput.value = btn.dataset.mealType;
+  });
+
+  function setCardSelected(card, selected) {
+    card.classList.toggle("selected", selected);
+    const gramsRow = card.querySelector(".food-grams");
+    if (selected) {
+      gramsRow.hidden = false;
+      const input = gramsRow.querySelector("input");
+      if (!input.value) {
+        input.value = "100";
+      }
+      const label = gramsRow.querySelector(".grams-value");
+      if (label) {
+        label.textContent = `${input.value} g`;
+      }
+    } else {
+      gramsRow.hidden = true;
+    }
+  }
+
+  function syncGramLabel(card) {
+    const gramsRow = card.querySelector(".food-grams");
+    const input = gramsRow.querySelector("input");
+    const label = gramsRow.querySelector(".grams-value");
+    if (label) {
+      label.textContent = `${input.value} g`;
+    }
+  }
+
+  function updateSummary() {
+    let total = 0;
+    breakdownEl.innerHTML = "";
+
+    foodCards.forEach((card) => {
+      if (!card.classList.contains("selected")) return;
+      const factor = parseFloat(card.dataset.factor || "0");
+      const input = card.querySelector(".food-grams input");
+      const grams = Math.max(10, parseInt(input.value || "100", 10));
+      input.value = grams;
+      syncGramLabel(card);
+      const itemCo2 = grams * factor;
+      total += itemCo2;
+
+      const row = document.createElement("div");
+      row.className = "summary-item";
+      row.innerHTML = `<span>${card.dataset.name}</span><span>${itemCo2.toFixed(3)} kg</span>`;
+      breakdownEl.appendChild(row);
+    });
+
+    mealTotalEl.textContent = `${total.toFixed(3)} kg CO₂`;
+    const pct = dailyTotal > 0 ? Math.min(100, (total / dailyTotal) * 100) : 0;
+    mealBarEl.style.width = `${pct.toFixed(1)}%`;
+    mealPctEl.textContent = `${pct.toFixed(1)}% of daily total`;
+  }
+
+  foodCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      if (card.classList.contains("is-disabled")) return;
+      const isSelected = card.classList.contains("selected");
+      setCardSelected(card, !isSelected);
+      updateSummary();
+    });
+
+    const input = card.querySelector(".food-grams input");
+    input.addEventListener("input", () => {
+      syncGramLabel(card);
+      updateSummary();
+    });
+    input.addEventListener("click", (event) => event.stopPropagation());
+    card.querySelector(".food-grams").addEventListener("click", (event) => event.stopPropagation());
+  });
+
+  veganToggle.addEventListener("change", () => {
+    const enabled = veganToggle.checked;
+    foodCards.forEach((card) => {
+      const isAnimal = card.dataset.animal === "1";
+      if (!isAnimal) return;
+      card.classList.toggle("is-disabled", enabled);
+      if (enabled) {
+        setCardSelected(card, false);
+      }
+    });
+    updateSummary();
+  });
+
+  document.getElementById("mealForm").addEventListener("submit", (event) => {
+    const selected = foodCards
+      .filter((card) => card.classList.contains("selected"))
+      .map((card) => {
+        const input = card.querySelector(".food-grams input");
+        const grams = Math.max(10, parseInt(input.value || "100", 10));
+        return { food_id: card.dataset.foodId, grams };
+      });
+
+    if (!selected.length) {
+      event.preventDefault();
+      alert("Select at least one food item.");
+      return;
+    }
+
+    mealItemsInput.value = JSON.stringify(selected);
+  });
+
+  updateSummary();
+</script>
+{% endblock %}

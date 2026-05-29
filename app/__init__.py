@@ -181,10 +181,97 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_food_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS foods (
+                    id VARCHAR(20) PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL,
+                    emoji VARCHAR(10) NOT NULL,
+                    emission_factor DECIMAL(6,4) NOT NULL,
+                    is_animal TINYINT(1) NOT NULL DEFAULT 0
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meal_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    date DATE NOT NULL,
+                    meal_type ENUM('breakfast','lunch','dinner','snack') NOT NULL,
+                    items_json JSON,
+                    total_co2 DECIMAL(8,4) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_meal_user_date (user_id, date),
+                    CONSTRAINT fk_meal_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS emission_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    date DATE NOT NULL,
+                    food_co2 DECIMAL(8,4) NOT NULL DEFAULT 0.00,
+                    total_co2 DECIMAL(8,4) NOT NULL DEFAULT 0.00,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_emission_user_date (user_id, date),
+                    INDEX idx_emission_user_date (user_id, date),
+                    CONSTRAINT fk_emission_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+
+            cursor.execute("SHOW COLUMNS FROM emission_logs LIKE 'food_co2'")
+            if cursor.fetchone() is None:
+                cursor.execute("ALTER TABLE emission_logs ADD COLUMN food_co2 DECIMAL(8,4) NOT NULL DEFAULT 0.00")
+            cursor.execute("SHOW COLUMNS FROM emission_logs LIKE 'total_co2'")
+            if cursor.fetchone() is None:
+                cursor.execute("ALTER TABLE emission_logs ADD COLUMN total_co2 DECIMAL(8,4) NOT NULL DEFAULT 0.00")
+
+            cursor.execute("SHOW INDEX FROM emission_logs WHERE Key_name = 'uniq_emission_user_date'")
+            if cursor.fetchone() is None:
+                cursor.execute("CREATE UNIQUE INDEX uniq_emission_user_date ON emission_logs (user_id, date)")
+
+            foods = [
+                ("white_rice", "White rice", "🍚", 0.0016, 0),
+                ("beef", "Beef", "🥩", 0.0270, 1),
+                ("chicken", "Chicken", "🍗", 0.0069, 1),
+                ("eggs", "Eggs", "🥚", 0.0043, 1),
+                ("milk", "Milk", "🥛", 0.0031, 1),
+                ("bread", "Bread", "🍞", 0.0009, 0),
+                ("lentils", "Lentils", "🫘", 0.0009, 0),
+                ("tofu", "Tofu", "🍥", 0.0030, 0),
+                ("fish_tuna", "Fish (tuna)", "🐟", 0.0064, 1),
+                ("potato", "Potato", "🥔", 0.0003, 0),
+                ("cheese", "Cheese", "🧀", 0.0134, 1),
+                ("oats", "Oats", "🥣", 0.0014, 0),
+            ]
+            cursor.executemany(
+                """
+                INSERT INTO foods (id, name, emoji, emission_factor, is_animal)
+                VALUES (%s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    name = VALUES(name),
+                    emoji = VALUES(emoji),
+                    emission_factor = VALUES(emission_factor),
+                    is_animal = VALUES(is_animal)
+                """,
+                foods,
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
+        ensure_food_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -203,6 +290,7 @@ def create_app():
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
+    from app.routes.log import log_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -217,6 +305,7 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
+    app.register_blueprint(log_bp)
 
     @app.before_request
     def prevent_auth_pages_for_logged_in_users():
