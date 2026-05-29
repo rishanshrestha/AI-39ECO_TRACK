@@ -13,6 +13,7 @@
 {% else %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=static_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css', v=static_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/live_co2.css', v=static_version) }}">
 {% endif %}
 {% block head_extra %}{% endblock %}
 </head>
@@ -95,6 +96,7 @@
     {% include "partials/chatbot_fab.html" %}
   {% endif %}
   <script src="{{ url_for('static', filename='js/main.js', v=static_version) }}"></script>
+  <script src="{{ url_for('static', filename='js/live_co2.js', v=static_version) }}" defer></script>
   {% if current_user.is_authenticated %}
     <script src="{{ url_for('static', filename='js/chat.js', v=static_version) }}"></script>
   {% endif %}

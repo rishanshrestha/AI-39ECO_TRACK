@@ -1,4 +1,5 @@
-from flask import Blueprint
+from flask import Blueprint, render_template
+from flask_login import login_required
 
 from app.controllers import footprint_controller
 
@@ -28,3 +29,9 @@ def food():
 @footprint_bp.get("/trends")
 def trends():
     return footprint_controller.trends()
+
+
+@footprint_bp.route("/live-calculator")
+@login_required
+def live_calculator():
+    return render_template("footprint/live_calculator.html")

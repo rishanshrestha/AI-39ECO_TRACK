@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Live Calculator — EcoTrack{% endblock %}
+{% block content %}
+<div style="background:#1a1a1a; border-radius:12px; padding:0;">
+  <div style="display:grid;gap:16px;">
+    <div style="background:#242424;border-radius:12px;padding:20px;display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center;">
+      <div style="position:relative;width:130px;height:130px;">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle cx="65" cy="65" r="54" fill="none" stroke="#2a2a2a" stroke-width="10"></circle>
+          <circle cx="65" cy="65" r="54" fill="none" id="co2-ring-arc" stroke="#22c55e" stroke-width="10" stroke-linecap="round" stroke-dasharray="339" stroke-dashoffset="339" transform="rotate(-90 65 65)"></circle>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <span id="co2-total-num" style="font-size:32px;font-weight:700;color:#ffffff;line-height:1;">0.0</span>
+          <span style="font-size:12px;color:#22c55e;">kg CO₂</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;letter-spacing:0.1em;color:#888;text-transform:uppercase;">TODAY'S TOTAL EMISSIONS</div>
+        <div style="margin-top:10px;">
+          <div id="co2-status-pill" style="background:#3a2a00;border-radius:20px;padding:3px 12px;display:inline-flex;align-items:center;gap:6px;">
+            <span class="pill-dot" style="width:8px;height:8px;border-radius:50%;background:#EF9F27;"></span>
+            <span id="co2-status-text" style="font-size:13px;color:#EF9F27;">No data yet</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:28px;margin-top:12px;flex-wrap:wrap;">
+          <div>
+            <div style="color:#22c55e;font-size:16px;font-weight:600;">≤ 10 kg</div>
+            <div style="font-size:11px;color:#888;">Daily goal</div>
+          </div>
+          <div>
+            <div style="font-size:16px;font-weight:600;color:#fff;">15.0 kg</div>
+            <div style="font-size:11px;color:#888;">Global avg</div>
+          </div>
+          <div>
+            <div id="co2-delta-val" style="font-size:16px;font-weight:600;color:#E24B4A;">—</div>
+            <div id="co2-delta-lab" style="font-size:11px;color:#888;">vs goal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;letter-spacing:0.1em;color:#888;text-transform:uppercase;margin-bottom:-4px;">LOG YOUR ACTIVITIES</div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+      <div style="background:#242424;border-radius:12px;padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:8px;background:#1a3a1a;color:#22c55e;display:grid;place-items:center;font-size:14px;">🚗</div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:#fff;">Transport</div>
+              <div style="font-size:11px;color:#888;">km × emission factor</div>
+            </div>
+          </div>
+          <span id="co2-trans-kg" style="font-size:20px;font-weight:700;color:#fff;">0.0 kg</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🚘</span><span style="font-size:13px;color:#aaa;width:60px;">Car</span><input id="co2-car" type="range" min="0" max="200" step="1" value="0" style="flex:1;accent-color:#22c55e;"><span id="co2-car-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 km</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🏍</span><span style="font-size:13px;color:#aaa;width:60px;">Motorbike</span><input id="co2-moto" type="range" min="0" max="100" step="1" value="0" style="flex:1;accent-color:#22c55e;"><span id="co2-moto-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 km</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🚌</span><span style="font-size:13px;color:#aaa;width:60px;">Bus</span><input id="co2-bus" type="range" min="0" max="100" step="1" value="0" style="flex:1;accent-color:#22c55e;"><span id="co2-bus-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 km</span></div>
+        </div>
+        <div style="font-size:11px;color:#555;">Factors: car 0.21 · motorbike 0.11 · bus 0.089 kg/km</div>
+      </div>
+
+      <div style="background:#242424;border-radius:12px;padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:8px;background:#0a1f3a;color:#378ADD;display:grid;place-items:center;font-size:14px;">⚡</div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:#fff;">Electricity</div>
+              <div style="font-size:11px;color:#888;">kWh × grid factor</div>
+            </div>
+          </div>
+          <span id="co2-elec-kg" style="font-size:20px;font-weight:700;color:#fff;">0.0 kg</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">♨</span><span style="font-size:13px;color:#aaa;width:60px;">Usage</span><input id="co2-kwh" type="range" min="0" max="50" step="0.5" value="0" style="flex:1;accent-color:#378ADD;"><span id="co2-kwh-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0.0 kWh</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">⚙</span><span style="font-size:13px;color:#aaa;width:60px;">Grid</span><input id="co2-grid" type="range" min="0" max="9" step="1" value="1" style="flex:1;accent-color:#378ADD;"><span id="co2-grid-val" style="font-size:13px;color:#fff;min-width:72px;text-align:right;">Nepal avg</span></div>
+        </div>
+        <span id="co2-grid-fact" style="font-size:11px;color:#555;">Hydro grid: ~0.02 kg/kWh</span>
+      </div>
+
+      <div style="background:#242424;border-radius:12px;padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:8px;background:#3a2500;color:#EF9F27;display:grid;place-items:center;font-size:14px;">🍽</div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:#fff;">Food</div>
+              <div style="font-size:11px;color:#888;">grams × emission factor</div>
+            </div>
+          </div>
+          <span id="co2-food-kg" style="font-size:20px;font-weight:700;color:#fff;">0.0 kg</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🥩</span><span style="font-size:13px;color:#aaa;width:60px;">Beef</span><input id="co2-beef" type="range" min="0" max="400" step="10" value="0" style="flex:1;accent-color:#EF9F27;"><span id="co2-beef-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 g</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🍗</span><span style="font-size:13px;color:#aaa;width:60px;">Chicken</span><input id="co2-chicken" type="range" min="0" max="400" step="10" value="0" style="flex:1;accent-color:#EF9F27;"><span id="co2-chicken-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 g</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🥗</span><span style="font-size:13px;color:#aaa;width:60px;">Veggies</span><input id="co2-veggies" type="range" min="0" max="500" step="10" value="0" style="flex:1;accent-color:#EF9F27;"><span id="co2-veggies-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 g</span></div>
+        </div>
+        <div style="font-size:11px;color:#555;">Factors: beef 27 · chicken 6.9 · vegetables 2 kg/kg</div>
+      </div>
+
+      <div style="background:#242424;border-radius:12px;padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:8px;background:#3a0a0a;color:#E24B4A;display:grid;place-items:center;font-size:14px;">👜</div>
+            <div>
+              <div style="font-size:15px;font-weight:600;color:#fff;">Other</div>
+              <div style="font-size:11px;color:#888;">shopping &amp; heating</div>
+            </div>
+          </div>
+          <span id="co2-other-kg" style="font-size:20px;font-weight:700;color:#fff;">0.0 kg</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🛍</span><span style="font-size:13px;color:#aaa;width:60px;">Shopping</span><input id="co2-shopping" type="range" min="0" max="10" step="1" value="0" style="flex:1;accent-color:#E24B4A;"><span id="co2-shopping-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 items</span></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="font-size:14px;color:#888;">🔥</span><span style="font-size:13px;color:#aaa;width:60px;">Heating</span><input id="co2-heating" type="range" min="0" max="12" step="1" value="0" style="flex:1;accent-color:#E24B4A;"><span id="co2-heating-val" style="font-size:13px;color:#fff;min-width:50px;text-align:right;">0 hrs</span></div>
+        </div>
+        <div style="font-size:11px;color:#555;">Shopping: 3 kg/item · Heating: 0.9 kg/hr</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;letter-spacing:0.1em;color:#888;text-transform:uppercase;margin-bottom:-4px;">LIVE BREAKDOWN</div>
+
+    <div style="background:#242424;border-radius:12px;padding:16px 20px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div style="width:32px;height:32px;border-radius:8px;background:#1a3a1a;color:#22c55e;display:grid;place-items:center;font-size:13px;">🚗</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:500;color:#fff;margin-bottom:6px;">Transport</div>
+          <div style="background:#2a2a2a;border-radius:3px;height:6px;width:100%;overflow:hidden;"><div id="co2-bar-trans" class="co2-bar-fill" style="height:100%;width:0%;background:#22c55e;border-radius:3px;"></div></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="co2-bv-trans" style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;">0.0 kg</div>
+          <div id="co2-bp-trans" style="font-size:11px;color:#888;">0%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div style="width:32px;height:32px;border-radius:8px;background:#0a1f3a;color:#378ADD;display:grid;place-items:center;font-size:13px;">⚡</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:500;color:#fff;margin-bottom:6px;">Electricity</div>
+          <div style="background:#2a2a2a;border-radius:3px;height:6px;width:100%;overflow:hidden;"><div id="co2-bar-elec" class="co2-bar-fill" style="height:100%;width:0%;background:#378ADD;border-radius:3px;"></div></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="co2-bv-elec" style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;">0.0 kg</div>
+          <div id="co2-bp-elec" style="font-size:11px;color:#888;">0%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div style="width:32px;height:32px;border-radius:8px;background:#3a2500;color:#EF9F27;display:grid;place-items:center;font-size:13px;">🍽</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:500;color:#fff;margin-bottom:6px;">Food</div>
+          <div style="background:#2a2a2a;border-radius:3px;height:6px;width:100%;overflow:hidden;"><div id="co2-bar-food" class="co2-bar-fill" style="height:100%;width:0%;background:#EF9F27;border-radius:3px;"></div></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="co2-bv-food" style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;">0.0 kg</div>
+          <div id="co2-bp-food" style="font-size:11px;color:#888;">0%</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:32px;height:32px;border-radius:8px;background:#3a0a0a;color:#E24B4A;display:grid;place-items:center;font-size:13px;">👜</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:500;color:#fff;margin-bottom:6px;">Other</div>
+          <div style="background:#2a2a2a;border-radius:3px;height:6px;width:100%;overflow:hidden;"><div id="co2-bar-other" class="co2-bar-fill" style="height:100%;width:0%;background:#E24B4A;border-radius:3px;"></div></div>
+        </div>
+        <div style="text-align:right;">
+          <div id="co2-bv-other" style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;">0.0 kg</div>
+          <div id="co2-bp-other" style="font-size:11px;color:#888;">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:#242424;border-radius:12px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <span style="font-size:13px;color:#aaa;">Daily goal: <strong style="color:#fff;">≤ 10 kg CO₂</strong></span>
+      <span id="co2-footer-status" style="font-size:13px;font-weight:600;color:#888;">Move a slider to start</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
