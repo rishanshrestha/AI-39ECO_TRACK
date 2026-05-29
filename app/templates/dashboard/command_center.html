@@ -130,22 +130,51 @@
     </div>
   </article>
 
-  <article class="panel-card panel-side">
+  <article class="panel-card panel-side" id="emissionsCard" style="position:relative;overflow:visible;">
     <header class="panel-head">
-      <h3>Category breakdown</h3>
-      <span class="chip">VERIFIED</span>
+      <h3 style="font-size:15px;font-weight:500;">Emissions by source</h3>
+      <span class="chip" style="background:rgba(29,158,117,0.18);color:#7de2bc;">Today</span>
     </header>
-    <div class="donut-wrap">
-      <div class="donut-stage">
-        <div class="donut-chart"></div>
-        <div class="donut-tooltip" data-donut-tooltip hidden>Transport : 42%</div>
+    {% set categories = [
+      {"name":"Transport","kg":transport_kg,"pct":transport_pct,"color":"#1D9E75"},
+      {"name":"Electricity","kg":electricity_kg,"pct":electricity_pct,"color":"#378ADD"},
+      {"name":"Food","kg":food_kg,"pct":food_pct,"color":"#EF9F27"},
+      {"name":"Other","kg":other_kg,"pct":other_pct,"color":"#E24B4A"}
+    ] %}
+    <div style="display:flex;flex-direction:column;gap:18px;align-items:center;">
+      <div style="position:relative;width:200px;height:200px;margin:0 auto;">
+        <canvas id="emissionsDonut" width="200" height="200"></canvas>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none;text-align:center;">
+          {% if total_kg > 0 %}
+          <span id="emCenterValue" style="font-size:22px;font-weight:500;color:#e8f5ee;">{{ total_kg|round(1) }} kg</span>
+          <span id="emCenterLabel" style="font-size:11px;color:#6f8d7b;">total CO₂</span>
+          {% else %}
+          <span id="emCenterValue" style="font-size:22px;font-weight:500;color:#e8f5ee;">No data</span>
+          <span id="emCenterLabel" style="font-size:11px;color:#6f8d7b;">today</span>
+          {% endif %}
+        </div>
       </div>
-      <ul class="donut-legend" data-donut-legend>
-        <li data-donut-label="Transport" data-donut-value="42" data-donut-color="#22c55e"><span class="dot transport"></span>Transport <strong>42%</strong></li>
-        <li data-donut-label="Electricity" data-donut-value="31" data-donut-color="#38bdf8"><span class="dot electricity"></span>Electricity <strong>31%</strong></li>
-        <li data-donut-label="Food" data-donut-value="21" data-donut-color="#f59e0b"><span class="dot food"></span>Food <strong>21%</strong></li>
-        <li data-donut-label="Other" data-donut-value="6" data-donut-color="#a855f7"><span class="dot industry"></span>Other <strong>6%</strong></li>
+      <ul id="emissionsLegend" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;width:100%;">
+        {% for item in categories %}
+        <li class="em-row" data-index="{{ loop.index0 }}" data-name="{{ item.name }}" data-kg="{{ item.kg|round(1) }}" data-pct="{{ item.pct|round(1) }}" style="padding:8px 10px;border-radius:10px;border:0.5px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);transition:all .15s;cursor:pointer;">
+          <div style="display:grid;grid-template-columns:auto 1fr 60px 54px;gap:10px;align-items:center;">
+            <span style="width:12px;height:12px;border-radius:3px;background:{{ item.color }};"></span>
+            <span style="font-size:13px;color:#91ad9c;">{{ item.name }}</span>
+            <span style="font-size:13px;font-weight:500;color:#e8f5ee;min-width:46px;text-align:right;">{{ item.pct|round(1) }}%</span>
+            <span style="font-size:13px;color:#91ad9c;min-width:54px;text-align:right;">{{ item.kg|round(1) }} kg</span>
+          </div>
+          <div style="margin-top:8px;height:3px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+            <div style="height:100%;width:{{ item.pct|round(1) }}%;background:{{ item.color }};"></div>
+          </div>
+        </li>
+        {% endfor %}
       </ul>
+    </div>
+    <div id="emissionsTooltip" style="position:fixed;opacity:0;pointer-events:none;z-index:9999;transition:opacity .12s;background:#0f1d14;border:0.5px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px 12px;color:#d8ebe0;font-size:12px;"></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:0.5px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);"><div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">Biggest source</div><div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ biggest_source_color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ biggest_source_name }}</div></div>
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);"><div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">vs daily goal</div><div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ goal_status_color }};overflow-wrap:anywhere;">{{ goal_status }}</div></div>
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);"><div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">Global avg</div><div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ global_status_color }};overflow-wrap:anywhere;">{{ global_status }}</div></div>
     </div>
   </article>
 
@@ -355,6 +384,78 @@
           }
         }
       });
+    }
+
+    const emCanvas = document.getElementById("emissionsDonut");
+    if (emCanvas && window.Chart) {
+      const emCenterValue = document.getElementById("emCenterValue");
+      const emCenterLabel = document.getElementById("emCenterLabel");
+      const emTooltip = document.getElementById("emissionsTooltip");
+      const emRows = document.querySelectorAll("#emissionsLegend .em-row");
+      const raw = [{{ transport_kg }}, {{ electricity_kg }}, {{ food_kg }}, {{ other_kg }}];
+      const total = {{ total_kg }};
+      const labels = ["Transport", "Electricity", "Food", "Other"];
+      const colors = ["#1D9E75", "#378ADD", "#EF9F27", "#E24B4A"];
+      const values = total > 0 ? raw : [25, 25, 25, 25];
+      const defaultValue = emCenterValue.textContent;
+      const defaultLabel = emCenterLabel.textContent;
+
+      const emChart = new Chart(emCanvas.getContext("2d"), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: values, backgroundColor: [...colors], borderWidth: 0 }] },
+        options: {
+          responsive: false,
+          cutout: "68%",
+          animation: { easing: "easeInOutQuart", duration: 900 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: false,
+              external({ chart, tooltip }) {
+                if (!tooltip || tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+                  emTooltip.style.opacity = "0";
+                  emCenterValue.textContent = defaultValue;
+                  emCenterLabel.textContent = defaultLabel;
+                  return;
+                }
+                const idx = tooltip.dataPoints[0].dataIndex;
+                const kg = Number(raw[idx] || 0).toFixed(1);
+                const pct = total > 0 ? ((Number(raw[idx] || 0) / total) * 100).toFixed(1) : "0.0";
+                emTooltip.innerHTML = `<div style="font-weight:500;margin-bottom:4px;">${labels[idx]}</div><div>${kg} kg · ${pct}%</div>`;
+                emTooltip.style.left = `${chart.canvas.getBoundingClientRect().left + tooltip.caretX + 14}px`;
+                emTooltip.style.top = `${chart.canvas.getBoundingClientRect().top + tooltip.caretY + window.scrollY - 12}px`;
+                emTooltip.style.opacity = "1";
+                emCenterValue.textContent = `${kg} kg`;
+                emCenterLabel.textContent = labels[idx];
+              }
+            }
+          }
+        }
+      });
+
+      function restore() {
+        emChart.data.datasets[0].backgroundColor = [...colors];
+        emChart.update("none");
+        emTooltip.style.opacity = "0";
+        emCenterValue.textContent = defaultValue;
+        emCenterLabel.textContent = defaultLabel;
+        emRows.forEach((row) => row.classList.remove("is-active"));
+      }
+
+      emRows.forEach((row, idx) => {
+        row.addEventListener("mouseenter", () => {
+          if (total > 0) {
+            emChart.data.datasets[0].backgroundColor = colors.map((c, i) => (i === idx ? c : `${c}33`));
+            emChart.update("none");
+          }
+          emCenterValue.textContent = `${Number(row.dataset.kg || 0).toFixed(1)} kg`;
+          emCenterLabel.textContent = row.dataset.name || "";
+          emRows.forEach((r, i) => r.classList.toggle("is-active", i === idx));
+        });
+        row.addEventListener("mouseleave", restore);
+      });
+
+      emCanvas.addEventListener("mouseleave", restore);
     }
   </script>
 {% endblock %}

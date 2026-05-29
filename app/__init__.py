@@ -3,7 +3,7 @@ import time
 
 import pymysql
 from dotenv import load_dotenv
-from flask import Flask, Response
+from flask import Flask, Response, redirect, request, url_for
 from flask_login import current_user
 
 from app.extensions import csrf, login_manager, mail, mysql, oauth
@@ -217,6 +217,22 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
+
+    @app.before_request
+    def prevent_auth_pages_for_logged_in_users():
+        if not current_user.is_authenticated:
+            return None
+        blocked_endpoints = {
+            "auth.login",
+            "auth.register",
+            "auth.signup",
+            "auth.forgot_password",
+            "auth.reset_password",
+            "dashboard.landing",
+        }
+        if request.endpoint in blocked_endpoints:
+            return redirect(url_for("dashboard.dashboard"))
+        return None
 
     @app.context_processor
     def inject_static_version():

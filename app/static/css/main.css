@@ -500,6 +500,16 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .panel-side{padding:18px}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .panel-head h3{font-size:18px}
+#emissionsCard .em-row,
+#cbPanel .legend-row{transition:background var(--ease), border-color var(--ease), transform var(--ease)}
+#emissionsCard .em-row:hover,
+#emissionsCard .em-row.is-active,
+#cbPanel .legend-row:hover,
+#cbPanel .legend-row.is-active{
+  background:rgba(255,255,255,.06) !important;
+  border-color:rgba(255,255,255,.14) !important;
+  transform:translateY(-1px);
+}
 
 .trend-card{
   background:#1a2332;
