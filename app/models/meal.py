@@ -15,6 +15,7 @@ class FoodItem:
     emission_factor: Decimal
     category: str
     icon: str | None = None
+    meal_group: str | None = None
 
     @classmethod
     def from_row(cls, row: dict) -> "FoodItem":
@@ -24,6 +25,7 @@ class FoodItem:
             emission_factor=Decimal(str(row["emission_factor"])),
             category=row["category"],
             icon=row.get("icon"),
+            meal_group=row.get("meal_group"),
         )
 
     @staticmethod
@@ -32,7 +34,7 @@ class FoodItem:
         try:
             cursor.execute(
                 """
-                SELECT id, name, emission_factor, category, icon
+                SELECT id, name, emission_factor, category, icon, meal_group
                 FROM food_items
                 ORDER BY category DESC, name
                 """
@@ -64,11 +66,42 @@ class MealLogItem:
 def get_today_emission_total(user_id: int | str) -> Decimal:
     cursor = mysql.connection.cursor()
     try:
+        cursor.execute("SHOW COLUMNS FROM emission_logs")
+        columns = {row["Field"] for row in (cursor.fetchall() or [])}
+
+        total_expr = None
+        if "total_kg" in columns:
+            total_expr = "total_kg"
+        elif "total_co2" in columns:
+            total_expr = "total_co2"
+        elif {"transport_kg", "food_kg", "electricity_kg"}.issubset(columns):
+            total_expr = "transport_kg + food_kg + electricity_kg"
+        elif "food_kg" in columns:
+            total_expr = "food_kg"
+        elif "food_co2" in columns:
+            total_expr = "food_co2"
+
+        if not total_expr:
+            return Decimal("0")
+
+        where_parts = ["user_id = %s"]
+        order_by = ""
+        if "log_date" in columns:
+            where_parts.append("log_date = CURDATE()")
+            order_by = "ORDER BY log_date DESC"
+        elif "date" in columns:
+            where_parts.append("date = CURDATE()")
+            order_by = "ORDER BY date DESC"
+        elif "created_at" in columns:
+            where_parts.append("DATE(created_at) = CURDATE()")
+            order_by = "ORDER BY created_at DESC"
+
         cursor.execute(
-            """
-            SELECT COALESCE(total_kg, transport_kg + food_kg + electricity_kg) AS total_kg
+            f"""
+            SELECT COALESCE({total_expr}, 0) AS total_kg
             FROM emission_logs
-            WHERE user_id = %s AND log_date = CURDATE()
+            WHERE {" AND ".join(where_parts)}
+            {order_by}
             LIMIT 1
             """,
             (user_id,),

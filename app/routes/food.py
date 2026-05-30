@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
-from pymysql.err import ProgrammingError
+from pymysql.err import OperationalError, ProgrammingError
 
 from app.extensions import csrf, mysql
 from app.models.meal import FoodItem, get_today_emission_total
@@ -29,9 +29,56 @@ def _table_columns(table_name: str) -> set[str]:
     cursor = mysql.connection.cursor()
     try:
         cursor.execute(f"SHOW COLUMNS FROM {table_name}")
-        return {row["Field"] for row in (cursor.fetchall() or [])}
+        return {str(row["Field"]).lower() for row in (cursor.fetchall() or [])}
     finally:
         cursor.close()
+
+
+def _add_today_food_emissions(cursor, user_id: int | str, total_co2: Decimal) -> None:
+    columns = _table_columns("emission_logs")
+    insert_columns = ["user_id"]
+    insert_values = ["%s"]
+    params: list = [user_id]
+    update_parts = []
+
+    if "log_date" in columns:
+        insert_columns.append("log_date")
+        insert_values.append("CURDATE()")
+    elif "date" in columns:
+        insert_columns.append("date")
+        insert_values.append("CURDATE()")
+
+    for column in ("food_kg", "food_co2", "total_co2"):
+        if column not in columns:
+            continue
+        insert_columns.append(column)
+        insert_values.append("%s")
+        params.append(total_co2)
+        update_parts.append(f"{column} = {column} + VALUES({column})")
+
+    if not update_parts:
+        return
+
+    statement = f"""
+        INSERT INTO emission_logs ({", ".join(insert_columns)})
+        VALUES ({", ".join(insert_values)})
+        ON DUPLICATE KEY UPDATE {", ".join(update_parts)}
+        """
+    try:
+        cursor.execute(statement, tuple(params))
+    except OperationalError as exc:
+        if not (exc.args and exc.args[0] == 1364 and "date" in str(exc).lower()):
+            raise
+        if "date" in insert_columns:
+            raise
+        retry_columns = insert_columns + ["date"]
+        retry_values = insert_values + ["CURDATE()"]
+        retry_statement = f"""
+            INSERT INTO emission_logs ({", ".join(retry_columns)})
+            VALUES ({", ".join(retry_values)})
+            ON DUPLICATE KEY UPDATE {", ".join(update_parts)}
+            """
+        cursor.execute(retry_statement, tuple(params))
 
 
 @food_bp.get("/log")
@@ -119,27 +166,7 @@ def save_meal():
             (current_user.id, total_co2, f"{meal_type} meal log #{meal_log_id}"),
         )
 
-        columns = _table_columns("emission_logs")
-        if "food_co2" in columns:
-            cursor.execute(
-                """
-                INSERT INTO emission_logs (user_id, log_date, food_kg, food_co2)
-                VALUES (%s, CURDATE(), %s, %s)
-                ON DUPLICATE KEY UPDATE
-                    food_kg = food_kg + VALUES(food_kg),
-                    food_co2 = food_co2 + VALUES(food_co2)
-                """,
-                (current_user.id, total_co2, total_co2),
-            )
-        else:
-            cursor.execute(
-                """
-                INSERT INTO emission_logs (user_id, log_date, food_kg)
-                VALUES (%s, CURDATE(), %s)
-                ON DUPLICATE KEY UPDATE food_kg = food_kg + VALUES(food_kg)
-                """,
-                (current_user.id, total_co2),
-            )
+        _add_today_food_emissions(cursor, current_user.id, total_co2)
 
         mysql.connection.commit()
     except Exception:

@@ -3,116 +3,194 @@
 
 {% block head_extra %}
 <style>
-  :root {
-    --meal-bg: #0a1a12;
-    --meal-panel: #10251a;
-    --meal-panel-2: #143020;
-    --meal-border: rgba(255,255,255,.1);
-    --meal-muted: #9bb8a6;
-    --meal-text: #eef8f1;
-    --meal-accent: #34c778;
-    --meal-warn: #ef9f27;
-  }
-
   .meal-page {
-    margin: -8px;
-    padding: 24px;
+    --bg: var(--bg);
+    --panel: var(--surface);
+    --accent: var(--primary);
+    --border: var(--border);
+    --text: var(--text);
+    --muted: var(--muted);
+    --animal: var(--warning);
+    margin: 0;
     min-height: calc(100vh - 112px);
-    color: var(--meal-text);
-    background:
-      radial-gradient(circle at top left, rgba(52,199,120,.14), transparent 34%),
-      var(--meal-bg);
-    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
   }
 
-  .meal-head {
+  .meal-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    min-height: calc(100vh - 112px);
+  }
+
+  .meal-main {
+    padding: 24px;
+  }
+
+  .meal-topbar,
+  .vegan-bar,
+  .summary-head,
+  .progress-line,
+  .selected-row {
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    margin-bottom: 20px;
+    gap: 14px;
   }
 
-  .meal-head h1 {
-    margin: 0 0 6px;
-    font-size: clamp(28px, 4vw, 44px);
-    line-height: 1;
+  .meal-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .back-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: var(--panel);
+    text-decoration: none;
+  }
+
+  .meal-title h1 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.05;
     letter-spacing: 0;
   }
 
-  .meal-head p {
-    margin: 0;
-    color: var(--meal-muted);
-    max-width: 680px;
+  .meal-title p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 14px;
   }
 
-  .meal-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-    gap: 18px;
-    align-items: start;
-  }
-
-  .meal-panel {
-    background: rgba(16,37,26,.92);
-    border: 1px solid var(--meal-border);
+  .date-chip {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 18px;
-    box-shadow: 0 20px 60px rgba(0,0,0,.28);
-  }
-
-  .meal-toolbar {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 14px;
-    align-items: center;
-    margin-bottom: 18px;
+    color: #8cdcab;
+    background: var(--panel);
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
   }
 
   .meal-tabs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .meal-tab,
-  .save-meal-btn {
-    border: 1px solid var(--meal-border);
-    border-radius: 8px;
-    color: var(--meal-text);
-    background: rgba(255,255,255,.06);
-    min-height: 44px;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .meal-tab.is-active,
-  .save-meal-btn {
-    border-color: rgba(52,199,120,.85);
-    background: var(--meal-accent);
-    color: #06130d;
-  }
-
-  .vegan-toggle {
-    display: inline-flex;
-    align-items: center;
     gap: 10px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--meal-border);
-    background: rgba(255,255,255,.06);
-    color: var(--meal-text);
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
+    margin: 24px 0 16px;
+    border-radius: 14px;
+    padding: 8px;
+    background: rgba(7, 21, 16, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
   }
 
-  .vegan-toggle input {
-    inline-size: 18px;
-    block-size: 18px;
-    accent-color: var(--meal-accent);
+  .meal-tab {
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    color: #5a8a72;
+    background: transparent;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .meal-tab.active {
+    color: var(--accent);
+    border-color: rgba(52,199,120,0.4);
+    background: rgba(52,199,120,0.12);
+    box-shadow: inset 0 0 0 1px rgba(52, 199, 120, 0.18);
+  }
+
+  .vegan-bar {
+    padding: 16px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .vegan-copy {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .leaf-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    color: #071510;
+    background: var(--accent);
+    font-variation-settings: "FILL" 1, "wght" 700, "GRAD" 0, "opsz" 24;
+  }
+
+  .vegan-copy strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .vegan-copy span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .switch {
+    position: relative;
+    width: 54px;
+    height: 30px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    cursor: pointer;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #d7eee0;
+    transition: transform .18s ease, background .18s ease;
+  }
+
+  .switch.on {
+    background: rgba(52,199,120,0.18);
+    border-color: rgba(52,199,120,0.55);
+  }
+
+  .switch.on::after {
+    transform: translateX(24px);
+    background: var(--accent);
+  }
+
+  [data-theme="light"] .switch {
+    border-color: rgba(15, 23, 42, 0.2);
+    background: rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .switch::after {
+    background: #ffffff;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+  }
+
+  [data-theme="light"] .switch.on {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.45);
   }
 
   .food-grid {
@@ -123,30 +201,41 @@
 
   .food-card {
     position: relative;
-    min-height: 178px;
+    min-height: 188px;
     padding: 14px;
+    border: 1px solid var(--border);
     border-radius: 8px;
-    border: 1px solid var(--meal-border);
-    background: rgba(255,255,255,.055);
-    color: var(--meal-text);
+    background: var(--panel);
+    color: var(--text);
     cursor: pointer;
-    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    transition: opacity .18s ease, border-color .18s ease, background .18s ease, transform .18s ease;
+    box-shadow:
+      0 18px 34px rgba(0, 0, 0, 0.35),
+      0 0 0 1px rgba(52, 199, 120, 0.06),
+      0 0 28px rgba(52, 199, 120, 0.08);
   }
 
   .food-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(52,199,120,.45);
+    border-color: rgba(52,199,120,0.35);
+    transform: translateY(-1px);
   }
 
-  .food-card.is-selected {
-    border-color: var(--meal-accent);
-    background: rgba(52,199,120,.12);
+  .food-card.selected {
+    border-color: rgba(52,199,120,0.7);
+    background: rgba(52,199,120,0.1);
+    box-shadow:
+      0 22px 42px rgba(0, 0, 0, 0.38),
+      0 0 0 1px rgba(52, 199, 120, 0.22),
+      0 0 36px rgba(52, 199, 120, 0.28);
   }
 
-  .food-card.is-disabled {
-    cursor: not-allowed;
-    opacity: .38;
-    filter: grayscale(.8);
+  .food-card.dimmed {
+    opacity: .25;
+    pointer-events: none;
+  }
+
+  .food-card.hidden {
+    display: none;
   }
 
   .food-icon {
@@ -155,29 +244,30 @@
   }
 
   .food-card h3 {
-    margin: 12px 0 6px;
+    margin: 12px 0 7px;
     font-size: 16px;
     letter-spacing: 0;
   }
 
-  .food-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    color: var(--meal-muted);
+  .factor {
+    color: var(--muted);
     font-size: 12px;
   }
 
-  .food-badge {
-    color: #06130d;
-    background: var(--meal-accent);
-    border-radius: 999px;
+  .badge {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 9px;
     padding: 4px 7px;
-    font-weight: 800;
+    border-radius: 999px;
+    color: #071510;
+    background: var(--accent);
+    font-size: 11px;
+    font-weight: 900;
   }
 
-  .food-badge.animal {
-    background: var(--meal-warn);
+  .badge.animal {
+    background: var(--animal);
   }
 
   .check-badge {
@@ -186,159 +276,311 @@
     right: 10px;
     display: none;
     place-items: center;
-    inline-size: 26px;
-    block-size: 26px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: var(--meal-accent);
-    color: #06130d;
-    font-family: "Material Symbols Rounded";
+    color: #071510;
+    background: var(--accent);
+    font-size: 18px;
+    font-variation-settings: "FILL" 1, "wght" 800, "GRAD" 0, "opsz" 24;
   }
 
-  .food-card.is-selected .check-badge {
+  .food-card.selected .check-badge,
+  .food-card.selected .grams {
     display: grid;
   }
 
-  .gram-wrap {
+  .grams {
     display: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
     margin-top: 12px;
   }
 
-  .food-card.is-selected .gram-wrap {
-    display: block;
-  }
-
-  .gram-wrap input {
+  .gram-input {
     width: 100%;
     min-height: 38px;
+    border: 1px solid rgba(255,255,255,0.12);
     border-radius: 8px;
-    border: 1px solid rgba(255,255,255,.16);
-    background: rgba(0,0,0,.22);
-    color: var(--meal-text);
     padding: 0 10px;
+    color: var(--text);
+    background: rgba(0,0,0,0.22);
     font: inherit;
   }
 
-  .summary-panel {
-    position: sticky;
-    top: 18px;
+  .grams span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 800;
   }
 
-  .co2-total {
-    font-size: clamp(42px, 6vw, 64px);
+  .meal-summary {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: calc(100vh - 112px);
+    padding: 22px;
+    border-left: .5px solid rgba(255,255,255,0.06);
+    background: var(--panel);
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.35);
+  }
+
+  [data-theme="light"] .meal-page {
+    background: linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(248, 250, 252, 0.98));
+  }
+
+  [data-theme="light"] .meal-tabs {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 32, 0.08);
+  }
+
+  [data-theme="light"] .meal-tab {
+    color: #64748b;
+    border-color: rgba(15, 23, 42, 0.08);
+    background: transparent;
+  }
+
+  [data-theme="light"] .meal-tab.active {
+    color: #0f172a;
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.18);
+  }
+
+  [data-theme="light"] .vegan-bar {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .food-card {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow:
+      0 14px 30px rgba(15, 23, 42, 0.08),
+      0 0 0 1px rgba(16, 185, 129, 0.08),
+      0 0 26px rgba(16, 185, 129, 0.08);
+  }
+
+  [data-theme="light"] .food-card:hover {
+    border-color: rgba(16, 185, 129, 0.35);
+    box-shadow:
+      0 18px 38px rgba(15, 23, 42, 0.12),
+      0 0 0 1px rgba(16, 185, 129, 0.18),
+      0 0 34px rgba(16, 185, 129, 0.22);
+  }
+
+  [data-theme="light"] .food-card.selected {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(236, 253, 245, 0.9);
+    box-shadow:
+      0 20px 40px rgba(15, 23, 42, 0.12),
+      0 0 0 1px rgba(16, 185, 129, 0.28),
+      0 0 38px rgba(16, 185, 129, 0.28);
+  }
+
+  [data-theme="light"] .meal-summary {
+    background: #ffffff;
+    border-left-color: rgba(15, 23, 42, 0.08);
+    box-shadow: -10px 0 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .summary-hero {
+    padding-bottom: 22px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-label {
+    color: var(--muted);
+    font-size: 12px;
     font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .big-num {
+    margin-top: 8px;
+    font-size: 54px;
     line-height: 1;
-    color: var(--meal-accent);
+    color: var(--accent);
+    font-weight: 900;
     letter-spacing: 0;
   }
 
-  .co2-total span {
-    font-size: 18px;
-    color: var(--meal-muted);
-  }
-
-  .summary-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin: 18px 0;
-  }
-
-  .summary-stat {
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid var(--meal-border);
-    background: rgba(255,255,255,.05);
-  }
-
-  .summary-stat strong {
-    display: block;
-    font-size: 20px;
-    margin-bottom: 3px;
-  }
-
-  .summary-stat span,
-  .summary-label {
-    color: var(--meal-muted);
-    font-size: 12px;
-  }
-
-  .progress-track {
-    height: 10px;
-    border-radius: 999px;
-    background: rgba(255,255,255,.1);
-    overflow: hidden;
-    margin: 8px 0 18px;
-  }
-
-  .progress-fill {
-    height: 100%;
-    width: 0;
-    border-radius: inherit;
-    background: linear-gradient(90deg, var(--meal-accent), #f5c85b);
-    transition: width .18s ease;
-  }
-
-  .summary-items {
-    display: grid;
-    gap: 8px;
-    margin: 14px 0 18px;
-  }
-
-  .summary-item,
-  .empty-summary {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--meal-border);
-    color: var(--meal-muted);
+  .unit {
+    margin-top: 4px;
+    color: var(--muted);
     font-size: 13px;
   }
 
-  .summary-item strong {
-    color: var(--meal-text);
-    font-size: 14px;
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
   }
 
-  .save-meal-btn {
+  .stat-box {
+    min-height: 78px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.035);
+  }
+
+  .stat-box strong {
+    display: block;
+    margin-top: 7px;
+    color: var(--text);
+    font-size: 21px;
+  }
+
+  .progress-track {
+    height: 9px;
+    margin: 9px 0 20px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width .18s ease;
+  }
+
+  .items-list {
+    display: grid;
+    gap: 8px;
+    min-height: 126px;
+    margin: 10px 0 18px;
+  }
+
+  .empty-list {
+    display: grid;
+    place-items: center;
+    min-height: 110px;
+    border: 1px dashed rgba(255,255,255,0.09);
+    border-radius: 8px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+  }
+
+  .empty-list .msr {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--accent);
+  }
+
+  .selected-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .selected-left {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 9px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .selected-left strong,
+  .selected-left span {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .selected-left span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .selected-co2 {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 12px;
+    color: #071510;
+    background: var(--accent);
+    font: inherit;
+    font-weight: 900;
+    cursor: pointer;
   }
 
-  .save-meal-btn:disabled {
-    cursor: not-allowed;
-    opacity: .6;
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 50;
+    transform: translate(-50%, 14px);
+    opacity: 0;
+    padding: 14px 24px;
+    border-radius: 12px;
+    color: #071510;
+    background: var(--accent);
+    font-size: 14px;
+    font-weight: 800;
+    transition: opacity .2s ease, transform .2s ease;
   }
 
-  @media (max-width: 1060px) {
-    .meal-grid {
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 1050px) {
+    .meal-shell {
       grid-template-columns: 1fr;
     }
 
-    .summary-panel {
+    .meal-summary {
       position: static;
+      min-height: auto;
+      border-left: 0;
+      border-top: .5px solid rgba(255,255,255,0.06);
     }
   }
 
   @media (max-width: 760px) {
-    .meal-page {
+    .meal-main,
+    .meal-summary {
       padding: 16px;
     }
 
-    .meal-head,
-    .meal-toolbar {
-      display: grid;
+    .meal-topbar,
+    .vegan-bar {
+      align-items: stretch;
+      flex-direction: column;
     }
 
     .meal-tabs,
-    .food-grid,
-    .summary-stats {
+    .food-grid {
       grid-template-columns: 1fr 1fr;
     }
   }
 
-  @media (max-width: 520px) {
+  @media (max-width: 480px) {
     .meal-tabs,
-    .food-grid {
+    .food-grid,
+    .stats {
       grid-template-columns: 1fr;
     }
   }
@@ -347,80 +589,109 @@
 
 {% block content %}
 <div class="meal-page">
-  <header class="meal-head">
-    <div>
-      <h1>Log meal</h1>
-      <p>Build a plate from common foods and add the calculated CO2 to today&apos;s EcoTrack daily log.</p>
-    </div>
-  </header>
-
-  <div class="meal-grid">
-    <section class="meal-panel">
-      <div class="meal-toolbar">
-        <div class="meal-tabs" aria-label="Meal type">
-          {% for tab in ["Breakfast", "Lunch", "Dinner", "Snack"] %}
-            <button class="meal-tab{% if loop.first %} is-active{% endif %}" type="button" data-meal-type="{{ tab }}">{{ tab }}</button>
-          {% endfor %}
+  <div class="meal-shell">
+    <main class="meal-main">
+      <div class="meal-topbar">
+        <div class="meal-title">
+          <a class="back-btn" href="{{ url_for('footprint.food') }}" aria-label="Back to food overview">
+            <span class="msr" aria-hidden="true">arrow_back</span>
+          </a>
+          <div>
+            <h1>Log meal</h1>
+            <p>Track food emissions</p>
+          </div>
         </div>
-        <label class="vegan-toggle">
-          <input id="veganToggle" type="checkbox">
-          Vegan meal
-        </label>
+        <div class="date-chip">{{ now().strftime("%b %d, %Y") if now is defined else "" }}</div>
       </div>
 
-      <div class="food-grid" id="foodGrid">
+      <div class="meal-tabs" aria-label="Meal type">
+        {% for tab in ["Breakfast", "Lunch", "Dinner", "Snack"] %}
+          <button class="meal-tab{% if tab == 'Lunch' %} active{% endif %}" type="button" onclick="setMeal(this, '{{ tab }}')">{{ tab }}</button>
+        {% endfor %}
+      </div>
+
+      <section class="vegan-bar">
+        <div class="vegan-copy">
+          <span class="leaf-icon msr" aria-hidden="true">eco</span>
+          <div>
+            <strong>Vegan mode</strong>
+            <span>Removes all animal products instantly</span>
+          </div>
+        </div>
+        <button class="switch" id="veganSwitch" type="button" onclick="toggleVegan()" aria-label="Toggle vegan mode" aria-pressed="false"></button>
+      </section>
+
+      <section class="food-grid" aria-label="Food items">
         {% for item in food_items %}
           <article
             class="food-card"
-            data-food-id="{{ item.id }}"
+            data-id="{{ item.id }}"
             data-name="{{ item.name }}"
             data-factor="{{ item.emission_factor }}"
             data-category="{{ item.category }}"
             data-icon="{{ item.icon or '' }}"
-            tabindex="0"
-            role="button"
-            aria-pressed="false"
+            data-meal-group="{{ item.meal_group or '' }}"
+            onclick="toggleFood('{{ item.id }}', {{ item.emission_factor }}, '{{ item.category }}')"
           >
-            <span class="check-badge" aria-hidden="true">check</span>
-            <div class="food-icon" aria-hidden="true">{{ item.icon or "•" }}</div>
+            <span class="check-badge msr" aria-hidden="true">check</span>
+            <div class="food-icon" aria-hidden="true">{{ item.icon or "*" }}</div>
             <h3>{{ item.name }}</h3>
-            <div class="food-meta">
-              <span>{{ "%.4f"|format(item.emission_factor) }} kg CO2/g</span>
-              <span class="food-badge {{ item.category }}">{{ "plant-based" if item.category == "vegan" else "animal" }}</span>
-            </div>
-            <label class="gram-wrap">
-              <span class="summary-label">Grams</span>
-              <input type="number" min="1" step="1" inputmode="decimal" placeholder="e.g. 120">
+            <div class="factor">{{ item.emission_factor }} kg CO2/g</div>
+            <span class="badge{% if item.category == 'animal' %} animal{% endif %}">{{ "plant-based" if item.category == "vegan" else "animal" }}</span>
+            <label class="grams" onclick="event.stopPropagation()">
+              <input
+                type="number"
+                min="1"
+                max="2000"
+                step="1"
+                value="100"
+                data-factor="{{ item.emission_factor }}"
+                data-id="{{ item.id }}"
+                class="gram-input"
+                oninput="updateGrams('{{ item.id }}', this.value)"
+              />
+              <span>g</span>
             </label>
           </article>
         {% endfor %}
-      </div>
-    </section>
+      </section>
+    </main>
 
-    <aside class="meal-panel summary-panel">
-      <div class="summary-label">Meal CO2</div>
-      <div class="co2-total"><span id="mealTotal">0.00</span> <span>kg</span></div>
+    <aside class="meal-summary">
+      <section class="summary-hero">
+        <div class="summary-label">Total CO2 this meal</div>
+        <div class="big-num" id="bigNum">0.000</div>
+        <div class="unit">kg CO2e</div>
+      </section>
 
-      <div class="summary-stats">
-        <div class="summary-stat">
-          <strong id="itemCount">0</strong>
-          <span>Items logged</span>
+      <section class="stats">
+        <div class="stat-box">
+          <span class="summary-label">Items logged</span>
+          <strong id="statItems">0</strong>
         </div>
-        <div class="summary-stat">
-          <strong id="budgetLeft">{{ "%.1f"|format(daily_budget - today_total_co2) }}</strong>
-          <span>Daily budget left</span>
+        <div class="stat-box">
+          <span class="summary-label">Daily budget left</span>
+          <strong id="statLeft">0.00 kg</strong>
         </div>
+      </section>
+
+      <div class="progress-line">
+        <span class="summary-label">% of daily total</span>
+        <span class="summary-label" id="pctNum">0%</span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="pctFill"></div>
       </div>
 
-      <div class="summary-label"><span id="dailyPct">0.0</span>% of 9.8 kg daily budget</div>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
-
-      <div class="summary-label">Selected foods</div>
-      <div class="summary-items" id="summaryItems">
-        <div class="empty-summary">No foods selected yet.</div>
+      <div class="summary-label">Selected items</div>
+      <div class="items-list" id="itemsList">
+        <div class="empty-list"><div><span class="msr" aria-hidden="true">restaurant</span>No items yet</div></div>
       </div>
 
-      <button class="save-meal-btn" id="saveMealBtn" type="button" disabled>Save to daily log</button>
+      <button class="save-btn" type="button" onclick="saveLog()">
+        <span class="msr" aria-hidden="true">check_circle</span>
+        Save to daily log
+      </button>
     </aside>
   </div>
 </div>
@@ -428,154 +699,162 @@
 
 {% block scripts %}
 <script>
-(() => {
-  const dailyBudget = Number({{ daily_budget | tojson }});
-  const todayTotal = Number({{ today_total_co2 | tojson }});
-  let mealType = "Breakfast";
-  let isVegan = false;
-  const selected = new Map();
+const todayTotal = {{ today_total_co2 | default(0) | tojson }};
+const DAILY = {{ daily_budget | default(9.8) | tojson }};
+let selected = {};
+let mealType = "Lunch";
+let veganOn = false;
 
-  const cards = Array.from(document.querySelectorAll(".food-card"));
-  const mealTotalEl = document.getElementById("mealTotal");
-  const itemCountEl = document.getElementById("itemCount");
-  const budgetLeftEl = document.getElementById("budgetLeft");
-  const dailyPctEl = document.getElementById("dailyPct");
-  const progressFillEl = document.getElementById("progressFill");
-  const summaryItemsEl = document.getElementById("summaryItems");
-  const saveBtn = document.getElementById("saveMealBtn");
-  const veganToggle = document.getElementById("veganToggle");
+function setMeal(el, type) {
+  document.querySelectorAll(".meal-tab").forEach((tab) => tab.classList.remove("active"));
+  el.classList.add("active");
+  mealType = type;
+  applyMealFilter();
+}
 
-  function cardData(card) {
-    return {
-      id: Number(card.dataset.foodId),
-      name: card.dataset.name,
-      factor: Number(card.dataset.factor),
-      category: card.dataset.category,
-      icon: card.dataset.icon || ""
-    };
-  }
-
-  function setCardSelected(card, shouldSelect) {
-    const data = cardData(card);
-    const input = card.querySelector("input");
-    if (shouldSelect) {
-      card.classList.add("is-selected");
-      card.setAttribute("aria-pressed", "true");
-      input.value = input.value || "100";
-      selected.set(data.id, { ...data, grams: Number(input.value || 0) });
-      input.focus();
-    } else {
-      card.classList.remove("is-selected");
-      card.setAttribute("aria-pressed", "false");
-      selected.delete(data.id);
-      input.value = "";
+function applyMealFilter() {
+  document.querySelectorAll(".food-card").forEach((card) => {
+    const groups = (card.dataset.mealGroup || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const match = !groups.length || groups.includes(mealType);
+    card.classList.toggle("hidden", !match);
+    if (!match && selected[card.dataset.id] !== undefined) {
+      delete selected[card.dataset.id];
+      card.classList.remove("selected");
     }
-    recalc();
-  }
+  });
+  update();
+}
 
-  function recalc() {
-    let total = 0;
-    const rows = [];
-    cards.forEach((card) => {
-      const data = cardData(card);
-      const input = card.querySelector("input");
-      if (!card.classList.contains("is-selected")) return;
-      const grams = Math.max(0, Number(input.value || 0));
-      const co2 = grams * data.factor;
-      selected.set(data.id, { ...data, grams, co2 });
-      total += co2;
-      rows.push({ ...data, grams, co2 });
-    });
+function getCardById(id) {
+  return document.querySelector(`.food-card[data-id="${id}"]`);
+}
 
-    mealTotalEl.textContent = total.toFixed(2);
-    itemCountEl.textContent = String(rows.length);
-    budgetLeftEl.textContent = Math.max(0, dailyBudget - todayTotal - total).toFixed(1);
-    const pct = dailyBudget > 0 ? (total / dailyBudget) * 100 : 0;
-    dailyPctEl.textContent = pct.toFixed(1);
-    progressFillEl.style.width = `${Math.min(100, pct)}%`;
-    saveBtn.disabled = rows.length === 0 || total <= 0;
+function toggleVegan() {
+  veganOn = !veganOn;
+  const switchEl = document.getElementById("veganSwitch");
+  switchEl.classList.toggle("on", veganOn);
+  switchEl.setAttribute("aria-pressed", veganOn ? "true" : "false");
 
-    summaryItemsEl.innerHTML = "";
-    if (!rows.length) {
-      summaryItemsEl.innerHTML = '<div class="empty-summary">No foods selected yet.</div>';
-      return;
+  document.querySelectorAll(".food-card").forEach((card) => {
+    const animal = card.dataset.category === "animal";
+    card.classList.toggle("dimmed", veganOn && animal);
+    if (veganOn && animal && selected[card.dataset.id] !== undefined) {
+      delete selected[card.dataset.id];
+      card.classList.remove("selected");
     }
-    rows.forEach((row) => {
-      const item = document.createElement("div");
-      item.className = "summary-item";
-      item.innerHTML = `<div><strong>${row.icon} ${row.name}</strong><br>${row.grams.toFixed(0)} g</div><div>${row.co2.toFixed(3)} kg</div>`;
-      summaryItemsEl.appendChild(item);
-    });
+  });
+  update();
+}
+
+function toggleFood(id, factor, category) {
+  if (veganOn && category === "animal") return;
+  const card = getCardById(id);
+  if (!card) return;
+  if (selected[id] !== undefined) {
+    delete selected[id];
+    card.classList.remove("selected");
+  } else {
+    selected[id] = 100;
+    const input = card.querySelector(".gram-input");
+    if (input) input.value = "100";
+    card.classList.add("selected");
+  }
+  update();
+}
+
+function updateGrams(id, val) {
+  selected[id] = parseFloat(val) || 0;
+  update();
+}
+
+function getFactorById(id) {
+  const card = getCardById(id);
+  return card ? Number(card.dataset.factor || 0) : 0;
+}
+
+function update() {
+  let total = 0;
+  Object.keys(selected).forEach((id) => {
+    total += selected[id] * getFactorById(id);
+  });
+
+  document.getElementById("bigNum").textContent = total.toFixed(3);
+  const pct = Math.min((total / DAILY) * 100, 100);
+  document.getElementById("pctFill").style.width = pct.toFixed(1) + "%";
+  document.getElementById("pctNum").textContent = pct.toFixed(1) + "%";
+  document.getElementById("statItems").textContent = Object.keys(selected).length;
+  const left = Math.max(0, DAILY - todayTotal - total);
+  document.getElementById("statLeft").textContent = left.toFixed(2) + " kg";
+
+  const list = document.getElementById("itemsList");
+  list.innerHTML = "";
+  if (!Object.keys(selected).length) {
+    list.innerHTML = '<div class="empty-list"><div><span class="msr" aria-hidden="true">restaurant</span>No items yet</div></div>';
+    return;
   }
 
-  document.querySelectorAll(".meal-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".meal-tab").forEach((el) => el.classList.remove("is-active"));
-      tab.classList.add("is-active");
-      mealType = tab.dataset.mealType;
-    });
+  Object.entries(selected).forEach(([id, grams]) => {
+    const card = getCardById(id);
+    const co2 = grams * getFactorById(id);
+    const row = document.createElement("div");
+    row.className = "selected-row";
+    row.innerHTML = `
+      <div class="selected-left">
+        <div aria-hidden="true">${card.dataset.icon || "*"}</div>
+        <div><strong>${card.dataset.name}</strong><span>${Number(grams || 0).toFixed(0)} g</span></div>
+      </div>
+      <div class="selected-co2">${co2.toFixed(3)} kg</div>
+    `;
+    list.appendChild(row);
   });
+}
 
-  cards.forEach((card) => {
-    card.addEventListener("click", (event) => {
-      if (event.target.matches("input")) return;
-      if (card.classList.contains("is-disabled")) return;
-      setCardSelected(card, !card.classList.contains("is-selected"));
-    });
-    card.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      if (!card.classList.contains("is-disabled")) {
-        setCardSelected(card, !card.classList.contains("is-selected"));
-      }
-    });
-    card.querySelector("input").addEventListener("input", recalc);
-  });
+function showMealToast(message) {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  window.requestAnimationFrame(() => toast.classList.add("show"));
+}
 
-  veganToggle.addEventListener("change", () => {
-    isVegan = veganToggle.checked;
-    cards.forEach((card) => {
-      const animal = card.dataset.category === "animal";
-      card.classList.toggle("is-disabled", isVegan && animal);
-      if (isVegan && animal && card.classList.contains("is-selected")) {
-        setCardSelected(card, false);
-      }
-    });
-    recalc();
-  });
+function saveLog() {
+  if (Object.keys(selected).length === 0) {
+    alert("Please select at least one food item");
+    return;
+  }
 
-  saveBtn.addEventListener("click", async () => {
-    const items = Array.from(selected.values())
-      .filter((item) => item.grams > 0)
-      .map((item) => ({ food_item_id: item.id, grams: item.grams }));
-    if (!items.length) return;
+  const payload = {
+    meal_type: mealType,
+    is_vegan: veganOn,
+    items: Object.entries(selected).map(([id, grams]) => ({
+      food_item_id: parseInt(id, 10),
+      grams
+    }))
+  };
 
-    saveBtn.disabled = true;
-    saveBtn.textContent = "Saving...";
-    try {
-      const response = await fetch("{{ url_for('food.save_meal') }}", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ meal_type: mealType, is_vegan: isVegan, items })
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Could not save meal.");
-      if (window.showToast) {
-        window.showToast(`Meal logged: ${Number(data.total_co2).toFixed(2)} kg CO2`, "success");
-      }
-      window.setTimeout(() => { window.location.href = "{{ url_for('dashboard.dashboard') }}"; }, 1500);
-    } catch (error) {
-      if (window.showToast) {
-        window.showToast(error.message || "Could not save meal.", "danger");
+  fetch("/food/log", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  })
+    .then((response) => response.json())
+    .then((data) => {
+      if (data.success) {
+        showMealToast(`Meal saved! +${Number(data.total_co2).toFixed(3)} kg CO2 added to today's log`);
+        window.setTimeout(() => {
+          window.location.href = "{{ url_for('footprint.food') }}";
+        }, 1500);
       } else {
-        alert(error.message || "Could not save meal.");
+        alert(data.error || "Could not save meal");
       }
-      saveBtn.disabled = false;
-      saveBtn.textContent = "Save to daily log";
-    }
-  });
+    })
+    .catch(() => alert("Could not save meal"));
+}
 
-  recalc();
-})();
+update();
+applyMealFilter();
 </script>
 {% endblock %}
