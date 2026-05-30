@@ -106,6 +106,20 @@
       <div class="trend-chart-wrap">
         <canvas id="emissionsTrendChart" aria-label="30 day emissions trend" role="img"></canvas>
       </div>
+      <div class="card" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:500;font-size:14px;">Monthly trend</span>
+          <a href="/monthly-trends" style="font-size:12px;color:#1D9E75;">View full report</a>
+        </div>
+        <div style="position:relative;height:120px;margin-top:8px;">
+          <canvas id="dashboard-trend-chart"></canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:10px;font-size:12px;color:#6b7280;">
+          <span>Avg: <strong id="dt-avg">-</strong></span>
+          <span>Best: <strong id="dt-best">-</strong></span>
+          <span>vs goal: <strong id="dt-gap">-</strong></span>
+        </div>
+      </div>
 
       <div class="trend-stats">
         <div class="trend-stat">
@@ -457,6 +471,38 @@
 
       emCanvas.addEventListener("mouseleave", restore);
     }
+
+    fetch('/api/dashboard/trend-widget')
+      .then(r => r.json())
+      .then(data => {
+        if (!data.length) return;
+        const labels  = data.map(r => r.month_label);
+        const actuals = data.map(r => r.total_kg);
+        const goals   = data.map(r => r.goal_kg);
+        const last    = data[data.length - 1];
+        const avg6m   = Math.round(actuals.reduce((a,b) => a+b, 0) / actuals.length);
+        const best    = Math.min(...actuals);
+        const gap     = Math.round(last.total_kg - last.goal_kg);
+        new Chart(document.getElementById('dashboard-trend-chart'), {
+          data: {
+            labels,
+            datasets: [
+              { type:'bar', data:actuals, backgroundColor:'#1D9E75', borderRadius:3 },
+              { type:'line', data:goals, borderColor:'#378ADD', borderDash:[4,4], borderWidth:1, pointRadius:0, fill:false }
+            ]
+          },
+          options: {
+            responsive:true, maintainAspectRatio:false,
+            plugins:{ legend:{ display:false } },
+            scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:10 } } }, y:{ display:false } }
+          }
+        });
+        document.getElementById('dt-avg').textContent = avg6m + ' kg';
+        document.getElementById('dt-best').textContent = best + ' kg';
+        const el = document.getElementById('dt-gap');
+        el.textContent = (gap > 0 ? '+' : '') + gap + ' kg';
+        el.style.color = gap > 0 ? '#ef4444' : '#1D9E75';
+      });
   </script>
 {% endblock %}
 {% endblock %}

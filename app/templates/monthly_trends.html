@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Monthly Trends{% endblock %}
+{% block content %}
+<style>
+  .range-pill {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+  }
+  .range-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(29, 158, 117, 0.55), 0 0 0 1px rgba(29, 158, 117, 0.2) inset;
+    border-color: rgba(29, 158, 117, 0.65);
+  }
+  .range-pill.active {
+    box-shadow: 0 10px 22px -14px rgba(29, 158, 117, 0.65), 0 0 0 1px rgba(29, 158, 117, 0.28) inset;
+  }
+  #export-csv-btn {
+    box-shadow: 0 12px 24px -16px rgba(56, 189, 248, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.18) inset;
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  #export-csv-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 18px 30px -18px rgba(56, 189, 248, 0.58), 0 0 0 1px rgba(56, 189, 248, 0.3) inset;
+    border-color: rgba(56, 189, 248, 0.52);
+  }
+</style>
+<section class="page-headline" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h1>Monthly Trends</h1>
+    <p>Your CO2 history aggregated by month</p>
+  </div>
+  {% if rows %}
+  <button id="export-csv-btn" class="btn btn-ghost" type="button">Export CSV</button>
+  {% endif %}
+</section>
+
+{% if rows %}
+  <section style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">
+    <button class="chip range-pill" data-range="3" type="button" style="cursor:pointer;">3M</button>
+    <button class="chip range-pill active" data-range="6" type="button" style="cursor:pointer;">6M</button>
+    <button class="chip range-pill" data-range="12" type="button" style="cursor:pointer;">1Y</button>
+  </section>
+
+  <section class="metric-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));" id="mt-stat-cards">
+    <article class="metric-card">
+      <div>
+        <p class="metric-title">This month</p>
+        <p class="metric-value" id="stat-this-month">{{ current.total_kg|round(1) }} kg</p>
+        <p class="metric-delta" id="stat-this-month-trend"></p>
+      </div>
+    </article>
+    <article class="metric-card">
+      <div>
+        <p class="metric-title">6-month avg</p>
+        <p class="metric-value" id="stat-avg">{{ avg_6m }} kg</p>
+        <p class="metric-delta" id="stat-avg-trend"></p>
+      </div>
+    </article>
+    <article class="metric-card">
+      <div>
+        <p class="metric-title">Best month</p>
+        <p class="metric-value" id="stat-best">{{ best.total_kg|round(1) }} kg</p>
+        <p class="metric-delta neutral" id="stat-best-trend">{{ best.month_label }} {{ best.year }}</p>
+      </div>
+    </article>
+    <article class="metric-card" id="goal-card">
+      <div>
+        <p class="metric-title">vs monthly goal</p>
+        <p class="metric-value" id="stat-goal-gap"></p>
+        <p class="metric-delta" id="stat-goal-trend"></p>
+      </div>
+    </article>
+  </section>
+
+  <section class="card" style="padding:18px;min-height:380px;">
+    <div style="position:relative;height:340px;">
+      <canvas id="trend-chart"></canvas>
+    </div>
+  </section>
+
+  <section id="insight-strip" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">
+    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
+      <div style="font-size:12px;color:var(--muted);">Best streak</div>
+      <div id="ins-best-streak" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+    </article>
+    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
+      <div style="font-size:12px;color:var(--muted);">Biggest drop</div>
+      <div id="ins-biggest-drop" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+    </article>
+    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
+      <div style="font-size:12px;color:var(--muted);">Forecast status</div>
+      <div id="ins-forecast" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+    </article>
+  </section>
+
+  <section class="grid grid-2 mt-6" style="gap:16px;">
+    <article class="card" style="padding:18px;min-height:280px;">
+      <header style="margin-bottom:10px;">
+        <h3 style="font-size:16px;">Source breakdown</h3>
+        <p id="source-subtitle" style="font-size:12px;color:var(--muted);margin-top:4px;"></p>
+      </header>
+      <div style="position:relative;height:210px;">
+        <canvas id="source-chart"></canvas>
+      </div>
+    </article>
+    <article class="card" style="padding:18px;min-height:280px;">
+      <header style="margin-bottom:10px;">
+        <h3 style="font-size:16px;">Month-over-month change</h3>
+        <p style="font-size:12px;color:var(--muted);margin-top:4px;">Green = improvement · Red = increase</p>
+      </header>
+      <div style="position:relative;height:210px;">
+        <canvas id="delta-chart"></canvas>
+      </div>
+    </article>
+  </section>
+{% else %}
+  <section class="card" style="padding:18px;">
+    <p>No data yet, start logging your emissions.</p>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  {% if rows %}
+  <script>
+    const initialRows = {{ rows | tojson }};
+    let currentRowsData = [...initialRows];
+    let trendChart = null;
+    let sourceChart = null;
+    let deltaChart = null;
+
+    function round1(v) { return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1); }
+
+    function buildDeltas(actuals) {
+      const out = [];
+      for (let i = 1; i < actuals.length; i += 1) out.push(Number((actuals[i] - actuals[i - 1]).toFixed(2)));
+      return out;
+    }
+
+    function computeInsights(rowsData, avg6m, deltas) {
+      let streak = 0;
+      let maxStreak = 0;
+      rowsData.forEach((r) => {
+        if (Number(r.total_kg) < avg6m) {
+          streak += 1;
+          maxStreak = Math.max(maxStreak, streak);
+        } else {
+          streak = 0;
+        }
+      });
+
+      let biggestDrop = null;
+      for (let i = 0; i < deltas.length; i += 1) {
+        if (deltas[i] < 0 && (!biggestDrop || deltas[i] < biggestDrop.delta)) {
+          biggestDrop = { month_label: rowsData[i + 1].month_label, delta: deltas[i] };
+        }
+      }
+
+      const last = rowsData[rowsData.length - 1];
+      const prev = rowsData[rowsData.length - 2];
+      const onTrack = !!(last && prev && Number(last.total_kg) < Number(last.goal_kg) && Number(prev.total_kg) < Number(prev.goal_kg));
+
+      return {
+        best_streak: maxStreak,
+        biggest_drop: biggestDrop,
+        forecast_status: onTrack ? 'On track to stay under goal next month' : 'At risk of exceeding goal next month'
+      };
+    }
+
+    function renderStats(rowsData) {
+      const current = rowsData[rowsData.length - 1];
+      const previous = rowsData.length > 1 ? rowsData[rowsData.length - 2] : null;
+      const actuals = rowsData.map(r => Number(r.total_kg));
+      const avg6m = actuals.length ? (actuals.reduce((a, b) => a + b, 0) / actuals.length) : 0;
+
+      document.getElementById('stat-this-month').textContent = `${round1(current.total_kg)} kg`;
+      const monthDelta = previous ? Number((Number(current.total_kg) - Number(previous.total_kg)).toFixed(1)) : 0;
+      const monthTrendEl = document.getElementById('stat-this-month-trend');
+      if (monthDelta <= 0) {
+        monthTrendEl.className = 'metric-delta positive';
+        monthTrendEl.textContent = `▼ ${round1(Math.abs(monthDelta))} kg vs previous month`;
+      } else {
+        monthTrendEl.className = 'metric-delta negative';
+        monthTrendEl.textContent = `▲ ${round1(monthDelta)} kg vs previous month`;
+      }
+
+      document.getElementById('stat-avg').textContent = `${round1(avg6m)} kg`;
+      const firstHalf = actuals.slice(0, Math.floor(actuals.length / 2));
+      const secondHalf = actuals.slice(Math.floor(actuals.length / 2));
+      const prevAvg = firstHalf.length ? (firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length) : avg6m;
+      const currAvg = secondHalf.length ? (secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length) : avg6m;
+      const pct = prevAvg ? Number((((currAvg - prevAvg) / prevAvg) * 100).toFixed(1)) : 0;
+      const avgTrendEl = document.getElementById('stat-avg-trend');
+      if (pct <= 0) {
+        avgTrendEl.className = 'metric-delta positive';
+        avgTrendEl.textContent = `▼ ${round1(Math.abs(pct))}% vs prior period`;
+      } else {
+        avgTrendEl.className = 'metric-delta negative';
+        avgTrendEl.textContent = `▲ ${round1(pct)}% vs prior period`;
+      }
+
+      const best = rowsData.reduce((min, r) => Number(r.total_kg) < Number(min.total_kg) ? r : min, rowsData[0]);
+      document.getElementById('stat-best').textContent = `${round1(best.total_kg)} kg`;
+      document.getElementById('stat-best-trend').textContent = `${best.month_label} ${best.year}`;
+
+      const gap = Number((Number(current.total_kg) - Number(current.goal_kg)).toFixed(1));
+      const gapEl = document.getElementById('stat-goal-gap');
+      const goalTrendEl = document.getElementById('stat-goal-trend');
+      const goalCard = document.getElementById('goal-card');
+      gapEl.textContent = `${gap > 0 ? '+' : ''}${round1(gap)} kg`;
+      if (gap < 0) {
+        gapEl.style.color = '#1D9E75';
+        goalTrendEl.className = 'metric-delta positive';
+        goalTrendEl.textContent = `Well under ${round1(current.goal_kg)} kg goal`;
+        goalCard.style.borderColor = 'rgba(29,158,117,.55)';
+        goalCard.style.boxShadow = '0 0 0 1px rgba(29,158,117,.25) inset';
+      } else {
+        gapEl.style.color = '#ef4444';
+        goalTrendEl.className = 'metric-delta negative';
+        goalTrendEl.textContent = `${round1(gap)} kg over goal`;
+        goalCard.style.borderColor = 'var(--border)';
+        goalCard.style.boxShadow = '';
+      }
+
+      document.getElementById('source-subtitle').textContent = `${current.month_label} ${current.year} · ${round1(current.total_kg)} kg total`;
+
+      return { current, avg6m };
+    }
+
+    function renderCharts(rowsData) {
+      currentRowsData = [...rowsData];
+      const months = rowsData.map(r => r.month_label);
+      const actuals = rowsData.map(r => Number(r.total_kg));
+      const goals = rowsData.map(r => Number(r.goal_kg));
+      const deltas = buildDeltas(actuals);
+      const { current, avg6m } = renderStats(rowsData);
+
+      const yMax = Math.ceil((Math.max(...actuals) * 1.4) / 10) * 10;
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById('trend-chart'), {
+        data: {
+          labels: months,
+          datasets: [
+            { type:'bar', data:actuals, backgroundColor:'#1D9E75', borderRadius:4, label:'Actual' },
+            { type:'line', data:goals, borderColor:'#378ADD', borderDash:[5,5], borderWidth:1.5, pointRadius:0, fill:false, label:'Goal' }
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:false },
+            tooltip:{ callbacks:{ label: (ctx) => `${ctx.dataset.label || 'Value'}: ${Number(ctx.raw).toFixed(1)} kg` } }
+          },
+          scales:{
+            y:{ min:0, max:yMax, ticks:{ callback: v => v + ' kg' } }
+          }
+        }
+      });
+
+      if (sourceChart) sourceChart.destroy();
+      sourceChart = new Chart(document.getElementById('source-chart'), {
+        type: 'bar',
+        data: {
+          labels: ['Transport','Food','Electricity'],
+          datasets:[{ data:[current.transport_kg, current.food_kg, current.electricity_kg], backgroundColor:['#185FA5','#1D9E75','#EF9F27'], borderRadius:4 }]
+        },
+        options:{
+          indexAxis:'y', responsive:true, maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:false },
+            tooltip:{ callbacks:{ label: (ctx) => `${Number(ctx.raw).toFixed(1)} kg` } }
+          }
+        }
+      });
+
+      if (deltaChart) deltaChart.destroy();
+      deltaChart = new Chart(document.getElementById('delta-chart'), {
+        type: 'bar',
+        data: {
+          labels: months.slice(1),
+          datasets:[{ data:deltas, backgroundColor: deltas.map(v => v < 0 ? '#1D9E75' : '#ef4444'), borderRadius:4 }]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:false },
+            tooltip:{ callbacks:{ label: (ctx) => `${Number(ctx.raw) > 0 ? '+' : ''}${Number(ctx.raw).toFixed(1)} kg` } }
+          },
+          scales:{ y:{ ticks:{ callback: v => (v > 0 ? '+' : '') + v + ' kg' } } }
+        }
+      });
+
+      const insights = computeInsights(rowsData, avg6m, deltas);
+      document.getElementById('ins-best-streak').textContent = `${insights.best_streak} month(s) below average`;
+      document.getElementById('ins-biggest-drop').textContent = insights.biggest_drop
+        ? `${insights.biggest_drop.month_label} (${Number(insights.biggest_drop.delta).toFixed(1)} kg)`
+        : 'No month-over-month drop yet';
+      document.getElementById('ins-forecast').textContent = insights.forecast_status;
+    }
+
+    function setActiveRange(rangeValue) {
+      document.querySelectorAll('.range-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.range === String(rangeValue));
+      });
+    }
+
+    renderCharts(initialRows);
+
+    document.querySelectorAll('.range-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const range = btn.dataset.range;
+        fetch(`/api/dashboard/trend-widget?range=${range}`)
+          .then(r => r.json())
+          .then(data => {
+            if (!Array.isArray(data) || !data.length) return;
+            setActiveRange(range);
+            renderCharts(data);
+          });
+      });
+    });
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const csv = ['Month,Total kg,Transport kg,Food kg,Electricity kg,Goal kg'];
+      currentRowsData.forEach(r => csv.push([r.month_label, r.total_kg, r.transport_kg, r.food_kg, r.electricity_kg, r.goal_kg].join(',')));
+      const blob = new Blob([csv.join('\n')], {type:'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ecotrack_monthly_trends.csv';
+      a.click();
+    });
+  </script>
+  {% endif %}
+{% endblock %}
