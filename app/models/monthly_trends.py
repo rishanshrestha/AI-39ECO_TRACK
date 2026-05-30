@@ -16,17 +16,56 @@ def create_cursor():
 def refresh_monthly_summary(user_id, year, month) -> None:
     cursor = create_cursor()
     try:
-        try:
+        cursor.execute("SHOW COLUMNS FROM emission_logs")
+        emission_columns = {str(row["Field"]).lower() for row in (cursor.fetchall() or [])}
+
+        def parse_missing_column(exc: OperationalError) -> tuple[str | None, str | None]:
+            message = str(exc)
+            marker = "Unknown column '"
+            if marker not in message:
+                return None, None
+            fragment = message.split(marker, 1)[1].split("'", 1)[0]
+            if "." in fragment:
+                table_alias, column = fragment.split(".", 1)
+                return table_alias, column
+            return None, fragment
+
+        def compute_exprs(columns: set[str]):
+            date_col = "log_date" if "log_date" in columns else "date" if "date" in columns else None
+            if not date_col:
+                return None
+            transport_col = "transport_kg" if "transport_kg" in columns else None
+            food_col = "food_kg" if "food_kg" in columns else None
+            electricity_col = "electricity_kg" if "electricity_kg" in columns else None
+            total_col = "total_kg" if "total_kg" in columns else None
+
+            transport_expr = f"ROUND(SUM(e.{transport_col}),2)" if transport_col else "0"
+            food_expr = f"ROUND(SUM(e.{food_col}),2)" if food_col else "0"
+            electricity_expr = f"ROUND(SUM(e.{electricity_col}),2)" if electricity_col else "0"
+            if total_col:
+                total_expr = f"ROUND(SUM(e.{total_col}),2)"
+            else:
+                total_parts = [f"SUM(e.{col})" for col in (transport_col, food_col, electricity_col) if col]
+                total_expr = f"ROUND({ ' + '.join(total_parts) },2)" if total_parts else "0"
+
+            return date_col, transport_expr, food_expr, electricity_expr, total_expr
+
+        exprs = compute_exprs(emission_columns)
+        if not exprs:
+            return
+        date_column, transport_expr, food_expr, electricity_expr, total_expr = exprs
+
+        def run_insert(goal_expr: str) -> None:
             cursor.execute(
-                """
+                f"""
                 INSERT INTO monthly_summaries (user_id, year, month, transport_kg, food_kg, electricity_kg, total_kg, goal_kg)
-                SELECT e.user_id, YEAR(e.log_date), MONTH(e.log_date),
-                       ROUND(SUM(e.transport_kg),2), ROUND(SUM(e.food_kg),2),
-                       ROUND(SUM(e.electricity_kg),2), ROUND(SUM(e.total_kg),2),
-                       COALESCE(u.monthly_goal_kg, 270)
+                SELECT e.user_id, YEAR(e.{date_column}), MONTH(e.{date_column}),
+                       {transport_expr}, {food_expr},
+                       {electricity_expr}, {total_expr},
+                       {goal_expr}
                 FROM emission_logs e JOIN users u ON u.id = e.user_id
-                WHERE e.user_id = %s AND YEAR(e.log_date) = %s AND MONTH(e.log_date) = %s
-                GROUP BY e.user_id, YEAR(e.log_date), MONTH(e.log_date)
+                WHERE e.user_id = %s AND YEAR(e.{date_column}) = %s AND MONTH(e.{date_column}) = %s
+                GROUP BY e.user_id, YEAR(e.{date_column}), MONTH(e.{date_column})
                 ON DUPLICATE KEY UPDATE
                     transport_kg = VALUES(transport_kg),
                     food_kg = VALUES(food_kg),
@@ -37,29 +76,31 @@ def refresh_monthly_summary(user_id, year, month) -> None:
                 """,
                 (user_id, year, month),
             )
-        except OperationalError as exc:
-            if not (exc.args and exc.args[0] == 1054):
-                raise
-            cursor.execute(
-                """
-                INSERT INTO monthly_summaries (user_id, year, month, transport_kg, food_kg, electricity_kg, total_kg, goal_kg)
-                SELECT e.user_id, YEAR(e.log_date), MONTH(e.log_date),
-                       ROUND(SUM(e.transport_kg),2), ROUND(SUM(e.food_kg),2),
-                       ROUND(SUM(e.electricity_kg),2), ROUND(SUM(e.total_kg),2),
-                       270
-                FROM emission_logs e JOIN users u ON u.id = e.user_id
-                WHERE e.user_id = %s AND YEAR(e.log_date) = %s AND MONTH(e.log_date) = %s
-                GROUP BY e.user_id, YEAR(e.log_date), MONTH(e.log_date)
-                ON DUPLICATE KEY UPDATE
-                    transport_kg = VALUES(transport_kg),
-                    food_kg = VALUES(food_kg),
-                    electricity_kg = VALUES(electricity_kg),
-                    total_kg = VALUES(total_kg),
-                    goal_kg = VALUES(goal_kg),
-                    updated_at = NOW()
-                """,
-                (user_id, year, month),
-            )
+
+        def execute_with_goal(goal_expr: str) -> bool:
+            nonlocal date_column, transport_expr, food_expr, electricity_expr, total_expr
+            for _ in range(2):
+                try:
+                    run_insert(goal_expr)
+                    return True
+                except OperationalError as exc:
+                    if not (exc.args and exc.args[0] == 1054):
+                        raise
+                    table_alias, missing = parse_missing_column(exc)
+                    if table_alias == "u" and missing == "monthly_goal_kg":
+                        return False
+                    if table_alias == "e" and missing and missing in emission_columns:
+                        emission_columns.discard(missing)
+                        exprs_retry = compute_exprs(emission_columns)
+                        if not exprs_retry:
+                            return True
+                        date_column, transport_expr, food_expr, electricity_expr, total_expr = exprs_retry
+                        continue
+                    raise
+            return False
+
+        if not execute_with_goal("COALESCE(u.monthly_goal_kg, 270)"):
+            execute_with_goal("270")
         mysql.connection.commit()
     finally:
         cursor.close()

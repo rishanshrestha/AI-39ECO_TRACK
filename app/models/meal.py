@@ -89,6 +89,9 @@ def get_today_emission_total(user_id: int | str) -> Decimal:
         if "log_date" in columns:
             where_parts.append("log_date = CURDATE()")
             order_by = "ORDER BY log_date DESC"
+        elif "date" in columns:
+            where_parts.append("date = CURDATE()")
+            order_by = "ORDER BY date DESC"
         elif "created_at" in columns:
             where_parts.append("DATE(created_at) = CURDATE()")
             order_by = "ORDER BY created_at DESC"
