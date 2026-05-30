@@ -5,6 +5,7 @@ import pymysql
 from dotenv import load_dotenv
 from flask import Flask, Response, redirect, request, url_for
 from flask_login import current_user
+from pymysql.err import ProgrammingError
 
 from app.extensions import csrf, login_manager, mail, mysql, oauth
 from app.models import auth_model
@@ -181,10 +182,124 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_food_tables() -> None:
+        def table_columns(table_name: str) -> set[str]:
+            cursor.execute(f"SHOW COLUMNS FROM {table_name}")
+            return {row["Field"] for row in (cursor.fetchall() or [])}
+
+        def ensure_column(table_name: str, column_name: str, definition: str) -> None:
+            if column_name not in table_columns(table_name):
+                cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {definition}")
+
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS food_items (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL,
+                    emission_factor DECIMAL(6,4) NOT NULL COMMENT 'kg CO2 per gram',
+                    category ENUM('vegan','animal') NOT NULL,
+                    icon VARCHAR(10),
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_food_items_name (name)
+                ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meal_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    meal_type ENUM('Breakfast','Lunch','Dinner','Snack') NOT NULL,
+                    log_date DATE NOT NULL,
+                    total_co2 DECIMAL(8,4) NOT NULL DEFAULT 0,
+                    is_vegan TINYINT(1) DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_meal_logs_user_date (user_id, log_date),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+                """
+            )
+            meal_log_columns = table_columns("meal_logs")
+            if "id" not in meal_log_columns and "log_id" in meal_log_columns:
+                cursor.execute("ALTER TABLE meal_logs CHANGE COLUMN log_id id INT AUTO_INCREMENT")
+            ensure_column("meal_logs", "id", "id INT AUTO_INCREMENT PRIMARY KEY FIRST")
+            ensure_column("meal_logs", "user_id", "user_id INT NOT NULL")
+            ensure_column(
+                "meal_logs",
+                "meal_type",
+                "meal_type ENUM('Breakfast','Lunch','Dinner','Snack') NOT NULL DEFAULT 'Snack'",
+            )
+            ensure_column("meal_logs", "log_date", "log_date DATE NOT NULL DEFAULT (CURRENT_DATE)")
+            ensure_column("meal_logs", "total_co2", "total_co2 DECIMAL(8,4) NOT NULL DEFAULT 0")
+            ensure_column("meal_logs", "is_vegan", "is_vegan TINYINT(1) DEFAULT 0")
+            ensure_column("meal_logs", "created_at", "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meal_log_items (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    meal_log_id INT NOT NULL,
+                    food_item_id INT NOT NULL,
+                    grams DECIMAL(8,2) NOT NULL,
+                    co2_contribution DECIMAL(8,4) NOT NULL,
+                    FOREIGN KEY (meal_log_id) REFERENCES meal_logs(id) ON DELETE CASCADE,
+                    FOREIGN KEY (food_item_id) REFERENCES food_items(id)
+                ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS emission_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    log_date DATE NOT NULL,
+                    transport_kg FLOAT DEFAULT 0,
+                    food_kg FLOAT DEFAULT 0,
+                    electricity_kg FLOAT DEFAULT 0,
+                    total_kg FLOAT GENERATED ALWAYS AS (transport_kg + food_kg + electricity_kg) STORED,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_user_date (user_id, log_date),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.executemany(
+                """
+                INSERT IGNORE INTO food_items (name, emission_factor, category, icon)
+                VALUES (%s, %s, %s, %s)
+                """,
+                [
+                    ("Chicken breast", "0.0069", "animal", "🍗"),
+                    ("Beef (minced)", "0.0274", "animal", "🥩"),
+                    ("Eggs", "0.0043", "animal", "🥚"),
+                    ("Milk", "0.0021", "animal", "🥛"),
+                    ("Cheese", "0.0138", "animal", "🧀"),
+                    ("Salmon", "0.0058", "animal", "🐟"),
+                    ("Rice", "0.0028", "vegan", "🍚"),
+                    ("Lentils", "0.0009", "vegan", "🫘"),
+                    ("Tofu", "0.0020", "vegan", "🟨"),
+                    ("Bread", "0.0011", "vegan", "🍞"),
+                    ("Potato", "0.0005", "vegan", "🥔"),
+                    ("Broccoli", "0.0004", "vegan", "🥦"),
+                ],
+            )
+            try:
+                cursor.execute("SHOW COLUMNS FROM emission_logs LIKE 'food_co2'")
+                if cursor.fetchone() is None:
+                    cursor.execute("ALTER TABLE emission_logs ADD COLUMN food_co2 DECIMAL(8,4) DEFAULT 0")
+            except ProgrammingError as exc:
+                if not exc.args or exc.args[0] != 1146:
+                    raise
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
+        ensure_food_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -196,6 +311,7 @@ def create_app():
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
     from app.routes.environment import environment_bp
+    from app.routes.food import food_bp
     from app.routes.footprint import footprint_bp
     from app.routes.industry import industry_bp
     from app.routes.legal import legal_bp
@@ -214,6 +330,7 @@ def create_app():
     app.register_blueprint(legal_bp)
     app.register_blueprint(monthly_trends_bp)
     app.register_blueprint(environment_bp)
+    app.register_blueprint(food_bp)
     app.register_blueprint(simulation_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(chatbot_bp)
