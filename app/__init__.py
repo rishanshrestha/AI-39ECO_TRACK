@@ -201,6 +201,7 @@ def create_app():
                     emission_factor DECIMAL(6,4) NOT NULL COMMENT 'kg CO2 per gram',
                     category ENUM('vegan','animal') NOT NULL,
                     icon VARCHAR(10),
+                    meal_group VARCHAR(120),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE KEY uq_food_items_name (name)
                 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
@@ -235,6 +236,7 @@ def create_app():
             ensure_column("meal_logs", "total_co2", "total_co2 DECIMAL(8,4) NOT NULL DEFAULT 0")
             ensure_column("meal_logs", "is_vegan", "is_vegan TINYINT(1) DEFAULT 0")
             ensure_column("meal_logs", "created_at", "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+            ensure_column("food_items", "meal_group", "meal_group VARCHAR(120)")
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS meal_log_items (
@@ -264,24 +266,38 @@ def create_app():
                 )
                 """
             )
+            ensure_column(
+                "emission_logs",
+                "log_date",
+                "log_date DATE NOT NULL DEFAULT (CURRENT_DATE)",
+            )
+            cursor.execute("DELETE FROM food_items")
             cursor.executemany(
                 """
-                INSERT IGNORE INTO food_items (name, emission_factor, category, icon)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO food_items (name, emission_factor, category, icon, meal_group)
+                VALUES (%s, %s, %s, %s, %s)
                 """,
                 [
-                    ("Chicken breast", "0.0069", "animal", "🍗"),
-                    ("Beef (minced)", "0.0274", "animal", "🥩"),
-                    ("Eggs", "0.0043", "animal", "🥚"),
-                    ("Milk", "0.0021", "animal", "🥛"),
-                    ("Cheese", "0.0138", "animal", "🧀"),
-                    ("Salmon", "0.0058", "animal", "🐟"),
-                    ("Rice", "0.0028", "vegan", "🍚"),
-                    ("Lentils", "0.0009", "vegan", "🫘"),
-                    ("Tofu", "0.0020", "vegan", "🟨"),
-                    ("Bread", "0.0011", "vegan", "🍞"),
-                    ("Potato", "0.0005", "vegan", "🥔"),
-                    ("Broccoli", "0.0004", "vegan", "🥦"),
+                    ("Eggs", "0.0043", "animal", "🥚", "Breakfast"),
+                    ("Milk", "0.0021", "animal", "🥛", "Breakfast"),
+                    ("Chiura (Beaten Rice)", "0.0028", "vegan", "🍘", "Breakfast,Snack"),
+                    ("Bread", "0.0011", "animal", "🍞", "Breakfast,Snack"),
+                    ("Yogurt (Dahi)", "0.0021", "animal", "🥣", "Breakfast,Snack"),
+                    ("Tea (Chiya)", "0.0004", "animal", "🍵", "Breakfast"),
+                    ("Roti", "0.0011", "animal", "🫓", "Breakfast,Dinner"),
+                    ("Rice (Bhat)", "0.0028", "vegan", "🍚", "Lunch,Dinner"),
+                    ("Dal", "0.0009", "vegan", "🥣", "Lunch,Dinner"),
+                    ("Potato Curry (Aloo Tarkari)", "0.0005", "vegan", "🥔", "Lunch"),
+                    ("Seasonal Vegetables (Tarkari)", "0.0004", "vegan", "🥬", "Lunch,Dinner"),
+                    ("Chicken", "0.0069", "animal", "🐔", "Lunch,Dinner"),
+                    ("Buff (Buffalo Meat)", "0.0274", "animal", "🐃", "Lunch"),
+                    ("Gundruk", "0.0004", "vegan", "🥬", "Lunch"),
+                    ("Mutton", "0.0274", "animal", "🍖", "Dinner"),
+                    ("Soybeans (Bhatmas)", "0.0020", "vegan", "🫘", "Dinner"),
+                    ("Momo", "0.0069", "animal", "🥟", "Snack"),
+                    ("Roasted Soybeans (Bhatmas)", "0.0020", "vegan", "🫘", "Snack"),
+                    ("Milk Tea (Chiya)", "0.0021", "animal", "🥛", "Snack"),
+                    ("Sel Roti", "0.0011", "animal", "🍩", "Snack"),
                 ],
             )
             try:
@@ -295,11 +311,37 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_monthly_trends_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS monthly_summaries (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    year SMALLINT NOT NULL,
+                    month TINYINT NOT NULL,
+                    transport_kg FLOAT DEFAULT 0,
+                    food_kg FLOAT DEFAULT 0,
+                    electricity_kg FLOAT DEFAULT 0,
+                    total_kg FLOAT DEFAULT 0,
+                    goal_kg FLOAT DEFAULT 270,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_user_month (user_id, year, month),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
         ensure_food_tables()
+        ensure_monthly_trends_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):

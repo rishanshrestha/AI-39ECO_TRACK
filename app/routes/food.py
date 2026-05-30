@@ -34,6 +34,38 @@ def _table_columns(table_name: str) -> set[str]:
         cursor.close()
 
 
+def _add_today_food_emissions(cursor, user_id: int | str, total_co2: Decimal) -> None:
+    columns = _table_columns("emission_logs")
+    insert_columns = ["user_id"]
+    insert_values = ["%s"]
+    params: list = [user_id]
+    update_parts = []
+
+    if "log_date" in columns:
+        insert_columns.append("log_date")
+        insert_values.append("CURDATE()")
+
+    for column in ("food_kg", "food_co2", "total_co2"):
+        if column not in columns:
+            continue
+        insert_columns.append(column)
+        insert_values.append("%s")
+        params.append(total_co2)
+        update_parts.append(f"{column} = {column} + VALUES({column})")
+
+    if not update_parts:
+        return
+
+    cursor.execute(
+        f"""
+        INSERT INTO emission_logs ({", ".join(insert_columns)})
+        VALUES ({", ".join(insert_values)})
+        ON DUPLICATE KEY UPDATE {", ".join(update_parts)}
+        """,
+        tuple(params),
+    )
+
+
 @food_bp.get("/log")
 @login_required
 def log_meal():
@@ -119,27 +151,7 @@ def save_meal():
             (current_user.id, total_co2, f"{meal_type} meal log #{meal_log_id}"),
         )
 
-        columns = _table_columns("emission_logs")
-        if "food_co2" in columns:
-            cursor.execute(
-                """
-                INSERT INTO emission_logs (user_id, log_date, food_kg, food_co2)
-                VALUES (%s, CURDATE(), %s, %s)
-                ON DUPLICATE KEY UPDATE
-                    food_kg = food_kg + VALUES(food_kg),
-                    food_co2 = food_co2 + VALUES(food_co2)
-                """,
-                (current_user.id, total_co2, total_co2),
-            )
-        else:
-            cursor.execute(
-                """
-                INSERT INTO emission_logs (user_id, log_date, food_kg)
-                VALUES (%s, CURDATE(), %s)
-                ON DUPLICATE KEY UPDATE food_kg = food_kg + VALUES(food_kg)
-                """,
-                (current_user.id, total_co2),
-            )
+        _add_today_food_emissions(cursor, current_user.id, total_co2)
 
         mysql.connection.commit()
     except Exception:

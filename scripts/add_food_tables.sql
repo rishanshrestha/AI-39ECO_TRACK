@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS food_items (
   emission_factor DECIMAL(6,4) NOT NULL COMMENT 'kg CO2 per gram',
   category ENUM('vegan','animal') NOT NULL,
   icon VARCHAR(10),
+  meal_group VARCHAR(120),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_food_items_name (name)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -43,19 +44,29 @@ CREATE TABLE IF NOT EXISTS emission_logs (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-INSERT IGNORE INTO food_items (name, emission_factor, category, icon) VALUES
-('Chicken breast', 0.0069, 'animal', '🍗'),
-('Beef (minced)',  0.0274, 'animal', '🥩'),
-('Eggs',          0.0043, 'animal', '🥚'),
-('Milk',          0.0021, 'animal', '🥛'),
-('Cheese',        0.0138, 'animal', '🧀'),
-('Salmon',        0.0058, 'animal', '🐟'),
-('Rice',          0.0028, 'vegan',  '🍚'),
-('Lentils',       0.0009, 'vegan',  '🫘'),
-('Tofu',          0.0020, 'vegan',  '🟨'),
-('Bread',         0.0011, 'vegan',  '🍞'),
-('Potato',        0.0005, 'vegan',  '🥔'),
-('Broccoli',      0.0004, 'vegan',  '🥦');
+DELETE FROM food_items;
+
+INSERT INTO food_items (name, emission_factor, category, icon, meal_group) VALUES
+('Eggs', 0.0043, 'animal', '🥚', 'Breakfast'),
+('Milk', 0.0021, 'animal', '🥛', 'Breakfast'),
+('Chiura (Beaten Rice)', 0.0028, 'vegan', '🍘', 'Breakfast,Snack'),
+('Bread', 0.0011, 'animal', '🍞', 'Breakfast,Snack'),
+('Yogurt (Dahi)', 0.0021, 'animal', '🥣', 'Breakfast,Snack'),
+('Tea (Chiya)', 0.0004, 'animal', '🍵', 'Breakfast'),
+('Roti', 0.0011, 'animal', '🫓', 'Breakfast,Dinner'),
+('Rice (Bhat)', 0.0028, 'vegan', '🍚', 'Lunch,Dinner'),
+('Dal', 0.0009, 'vegan', '🥣', 'Lunch,Dinner'),
+('Potato Curry (Aloo Tarkari)', 0.0005, 'vegan', '🥔', 'Lunch'),
+('Seasonal Vegetables (Tarkari)', 0.0004, 'vegan', '🥬', 'Lunch,Dinner'),
+('Chicken', 0.0069, 'animal', '🐔', 'Lunch,Dinner'),
+('Buff (Buffalo Meat)', 0.0274, 'animal', '🐃', 'Lunch'),
+('Gundruk', 0.0004, 'vegan', '🥬', 'Lunch'),
+('Mutton', 0.0274, 'animal', '🍖', 'Dinner'),
+('Soybeans (Bhatmas)', 0.0020, 'vegan', '🫘', 'Dinner'),
+('Momo', 0.0069, 'animal', '🥟', 'Snack'),
+('Roasted Soybeans (Bhatmas)', 0.0020, 'vegan', '🫘', 'Snack'),
+('Milk Tea (Chiya)', 0.0021, 'animal', '🥛', 'Snack'),
+('Sel Roti', 0.0011, 'animal', '🍩', 'Snack');
 
 SET @has_food_co2 = (
   SELECT COUNT(*)
