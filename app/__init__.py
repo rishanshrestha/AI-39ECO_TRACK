@@ -250,6 +250,27 @@ def create_app():
                 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
                 """
             )
+            ensure_column("meal_log_items", "food_name", "food_name VARCHAR(100)")
+            ensure_column(
+                "meal_log_items",
+                "category",
+                "category ENUM('plants','dairy','meat','fish') NOT NULL DEFAULT 'plants'",
+            )
+            ensure_column(
+                "meal_log_items",
+                "meal_type",
+                "meal_type ENUM('Breakfast','Lunch','Dinner','Snack') NOT NULL DEFAULT 'Snack'",
+            )
+            ensure_column(
+                "meal_log_items",
+                "co2_value",
+                "co2_value DECIMAL(8,4) NOT NULL DEFAULT 0",
+            )
+            ensure_column(
+                "meal_log_items",
+                "logged_at",
+                "logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+            )
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS emission_logs (

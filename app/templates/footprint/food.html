@@ -611,6 +611,72 @@
     .catch(() => {
       empty.textContent = "Recent meals could not be loaded right now.";
     });
+
+  const plate = document.querySelector(".meal-plate");
+  const plateStrong = document.querySelector(".plate-label strong");
+  const plateSpan = document.querySelector(".plate-label span");
+  const legendDots = Array.from(document.querySelectorAll(".legend-dot"));
+  const defaultPlateStrong = plateStrong ? plateStrong.textContent : "";
+  const defaultPlateSpan = plateSpan ? plateSpan.textContent : "";
+
+  function updateLegend(totals) {
+    if (!legendDots.length) return;
+    const order = ["plants", "dairy", "meat", "fish"];
+    order.forEach((key, index) => {
+      const dot = legendDots[index];
+      if (!dot) return;
+      dot.style.opacity = totals[key] > 0 ? "1" : "0.35";
+    });
+  }
+
+  function updateBudgetProgress(total, dailyBudget) {
+    const pctFill = document.getElementById("pctFill");
+    const pctNum = document.getElementById("pctNum");
+    if (!pctFill || !pctNum || !dailyBudget) return;
+    const pct = Math.min((total / dailyBudget) * 100, 100);
+    pctFill.style.width = pct.toFixed(1) + "%";
+    pctNum.textContent = pct.toFixed(1) + "%";
+  }
+
+  function updateMealPlate(totals, total) {
+    if (!plate || !plateStrong || !plateSpan) return;
+    if (!total) {
+      plate.style.background = "";
+      plateStrong.textContent = defaultPlateStrong || "CO2";
+      plateSpan.textContent = defaultPlateSpan || "meal mix preview";
+      updateLegend(totals);
+      return;
+    }
+
+    const parts = ["plants", "dairy", "meat", "fish"].map((key) => totals[key] || 0);
+    const totalSum = parts.reduce((acc, value) => acc + value, 0) || 1;
+    const percents = parts.map((value) => (value / totalSum) * 100);
+    const stops = [];
+    let current = 0;
+    const colors = ["var(--green)", "var(--amber)", "#e46666", "var(--blue)"];
+    percents.forEach((percent, index) => {
+      const start = current;
+      current += percent;
+      stops.push(`${colors[index]} ${start.toFixed(2)}% ${current.toFixed(2)}%`);
+    });
+    plate.style.background = `conic-gradient(from -20deg, ${stops.join(", ")})`;
+    plateStrong.textContent = `${total.toFixed(1)} kg`;
+    plateSpan.textContent = "kg CO2 today";
+    updateLegend(totals);
+  }
+
+  fetch("{{ url_for('food.summary') }}")
+    .then((response) => response.ok ? response.json() : null)
+    .then((data) => {
+      if (!data) return;
+      const totals = data.totals || { plants: 0, dairy: 0, meat: 0, fish: 0 };
+      const total = Number(data.total_co2 || 0);
+      updateMealPlate(totals, total);
+      updateBudgetProgress(total, Number(data.daily_budget || 0));
+    })
+    .catch(() => {
+      updateLegend({ plants: 0, dairy: 0, meat: 0, fish: 0 });
+    });
 })();
 </script>
 {% endblock %}
