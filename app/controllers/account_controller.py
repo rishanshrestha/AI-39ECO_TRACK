@@ -1,12 +1,10 @@
-"""Account/profile/settings/help controllers."""
-from __future__ import annotations
 
+from __future__ import annotations
 import csv
 import io
 import re
 import uuid
 from pathlib import Path
-
 import bcrypt
 from flask import current_app, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 from flask_login import current_user, logout_user

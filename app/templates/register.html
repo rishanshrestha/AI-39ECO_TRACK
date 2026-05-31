@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% set auth_layout = True %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<main class="auth-shell signup-shell">
+
+    <!-- BACKGROUND GLOW -->
+    <div class="auth-bg-glow auth-bg-glow-a"></div>
+    <div class="auth-bg-glow auth-bg-glow-b"></div>
+    <div class="auth-bg-glow auth-bg-glow-c"></div>
+
+    <!-- THEME TOGGLE -->
+    <button type="button"
+            class="landing-theme-toggle auth-theme-toggle"
+            id="theme-toggle"
+            aria-label="Toggle color mode">
+    </button>
+
+    <!-- BACK BUTTON -->
+    <a class="auth-back-link"
+       href="{{ url_for('dashboard.landing') }}">
+
+        <i data-lucide="arrow-left"></i>
+        <span>Back to landing</span>
+
+    </a>
+
+    <!-- CARD -->
+    <section class="auth-card auth-signup-card auth-fade-in">
+
+        <!-- LOGO -->
+        <a class="auth-brand"
+           href="{{ url_for('dashboard.landing') }}">
+
+            <span class="signup-brand-plate">
+
+                <img src="{{ url_for('static', filename='img/logo.png', v=static_version) }}"
+                     alt="EcoTrack Logo"
+                     class="auth-brand-logo">
+
+            </span>
+
+        </a>
+
+        <!-- HEADER -->
+        <header class="auth-head">
+
+            <h1>Create Account</h1>
+
+            <p>
+                Build sustainable habits with AI-powered tracking.
+            </p>
+
+        </header>
+
+        <!-- FLASH MESSAGE -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="auth-flash-wrap">
+
+                    {% for category, message in messages %}
+
+                        <div class="auth-flash auth-flash-{{ category|default('info') }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
+        <!-- FORM -->
+        <form method="POST"
+              action="{{ url_for('auth.register') }}"
+              class="auth-form"
+              id="signup-form">
+
+            <!-- CSRF -->
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+            <!-- USERNAME -->
+            <label class="auth-field">
+
+                <span>Username</span>
+
+                <div class="auth-input-wrap">
+
+                    <span class="auth-input-icon">
+                        <i data-lucide="user"></i>
+                    </span>
+
+                    <input type="text"
+                           name="username"
+                           placeholder="Enter username"
+                           autocomplete="username"
+                           value="{{ request.form.get('username', '') }}"
+                           required>
+
+                </div>
+
+            </label>
+
+            <!-- EMAIL -->
+            <label class="auth-field">
+
+                <span>Email</span>
+
+                <div class="auth-input-wrap">
+
+                    <span class="auth-input-icon">
+                        <i data-lucide="mail"></i>
+                    </span>
+
+                    <input type="email"
+                           name="email"
+                           placeholder="Enter email"
+                           autocomplete="email"
+                           value="{{ request.form.get('email', '') }}"
+                           required>
+
+                </div>
+
+            </label>
+
+            <!-- PASSWORD -->
+            <label class="auth-field">
+
+                <span>Password</span>
+
+                <div class="auth-input-wrap">
+
+                    <span class="auth-input-icon">
+                        <i data-lucide="lock"></i>
+                    </span>
+
+                    <input id="password"
+                           type="password"
+                           name="password"
+                           placeholder="Create password"
+                           autocomplete="new-password"
+                           minlength="8"
+                           required>
+
+                    <button type="button"
+                            class="auth-toggle"
+                            data-toggle-password="password">
+
+                        <i data-lucide="eye"
+                           class="auth-toggle-icon auth-toggle-icon-eye">
+                        </i>
+
+                        <i data-lucide="eye-off"
+                           class="auth-toggle-icon auth-toggle-icon-eye-off">
+                        </i>
+
+                    </button>
+
+                </div>
+
+            </label>
+
+            <!-- PASSWORD STRENGTH -->
+            <div class="auth-strength">
+
+                <div class="auth-strength-head">
+
+                    <span>Password strength</span>
+
+                    <strong id="password-strength-label"></strong>
+
+                </div>
+
+                <div class="auth-strength-track"
+                     id="password-strength-track">
+
+                    <span class="auth-strength-fill"
+                          id="password-strength-fill">
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- CONFIRM PASSWORD -->
+            <label class="auth-field">
+
+                <span>Confirm Password</span>
+
+                <div class="auth-input-wrap">
+
+                    <span class="auth-input-icon">
+                        <i data-lucide="lock"></i>
+                    </span>
+
+                    <input id="confirm-password"
+                           type="password"
+                           name="confirm_password"
+                           placeholder="Confirm password"
+                           autocomplete="new-password"
+                           required>
+
+                    <button type="button"
+                            class="auth-toggle"
+                            data-toggle-password="confirm-password">
+
+                        <i data-lucide="eye"
+                           class="auth-toggle-icon auth-toggle-icon-eye">
+                        </i>
+
+                        <i data-lucide="eye-off"
+                           class="auth-toggle-icon auth-toggle-icon-eye-off">
+                        </i>
+
+                    </button>
+
+                </div>
+
+            </label>
+
+            <!-- BUTTON -->
+            <button type="submit"
+                    class="auth-submit"
+                    id="signup-submit">
+
+                <span class="auth-submit-label">
+                    Create Account
+                </span>
+
+                <span class="auth-submit-loader"></span>
+
+            </button>
+
+        </form>
+
+        <!-- TERMS -->
+        <p class="auth-terms">
+
+            By creating an account, you agree to our
+
+            <a href="#">Terms</a>
+
+            and
+
+            <a href="#">Privacy Policy</a>
+
+        </p>
+
+        <!-- FOOT -->
+        <p class="auth-foot">
+
+            Already have an account?
+
+            <a href="{{ url_for('auth.login') }}">
+                Sign In
+            </a>
+
+        </p>
+
+    </section>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+
+<!-- LUCIDE -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.483.0/dist/umd/lucide.min.js"></script>
+
+<script>
+
+lucide.createIcons();
+
+(function () {
+
+    const sunIcon =
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>';
+
+    const moonIcon =
+        '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"></path></svg>';
+
+    const btn = document.getElementById("theme-toggle");
+
+    if (!btn) return;
+
+    const renderIcon = (theme) => {
+        return theme === "light" ? moonIcon : sunIcon;
+    };
+
+    const applyTheme = (theme) => {
+
+        document.documentElement.setAttribute("data-theme", theme);
+
+        if (document.body) {
+            document.body.classList.toggle(
+                "light-mode",
+                theme === "light"
+            );
+        }
+
+        localStorage.setItem("theme", theme);
+
+        btn.innerHTML = renderIcon(theme);
+    };
+
+    const initialTheme =
+        localStorage.getItem("theme") || "dark";
+
+    applyTheme(initialTheme);
+
+    btn.addEventListener("click", function () {
+
+        const current =
+            document.documentElement.getAttribute("data-theme");
+
+        applyTheme(
+            current === "light" ? "dark" : "light"
+        );
+
+    });
+
+})();
+
+</script>
+
+<!-- CUSTOM JS -->
+<script src="{{ url_for('static', filename='js/signup.js', v=static_version) }}"></script>
+
+{% endblock %}

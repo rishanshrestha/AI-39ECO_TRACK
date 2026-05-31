@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Transport Carbon Tracker</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #e8f5e9, #e3f2fd);
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+h2 {
+  text-align: center;
+  color: #2e7d32;
+}
+
+#map {
+  height: 420px;
+  border-radius: 12px;
+  margin: 15px 0;
+  border: 2px solid #c8e6c9;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+}
+
+input:focus, select:focus {
+  border-color: #4caf50;
+  outline: none;
+}
+
+button {
+  padding: 12px;
+  margin: 8px 5px;
+  border: none;
+  cursor: pointer;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.calc { background: #1e88e5; color: white; }
+.save { background: #43a047; color: white; }
+
+#msg {
+  text-align: center;
+  font-weight: bold;
+  margin-top: 10px;
+  color: #2e7d32;
+}
+
+.result-box {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.card {
+  flex: 1;
+  margin: 5px;
+  padding: 15px;
+  background: #f1f8e9;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🌍 Smart Transport Carbon Tracker</h2>
+
+<div id="map"></div>
+
+<input id="from" placeholder="From Location (auto)">
+<input id="to" placeholder="To Location (auto)">
+
+<select id="mode">
+  <option value="car">Car</option>
+  <option value="bus">Bus</option>
+  <option value="train">Train</option>
+  <option value="flight">Flight</option>
+</select>
+
+<input id="distance" placeholder="Distance (KM)" readonly>
+<input id="co2" placeholder="CO2 (kg)" readonly>
+
+<div class="result-box">
+  <div class="card">Distance: <span id="dshow">0</span> km</div>
+  <div class="card">CO2: <span id="cshow">0</span> kg</div>
+</div>
+
+<button class="calc" onclick="calculateCO2()">Calculate CO2</button>
+<button class="save" onclick="saveRecord()">Save Record</button>
+
+<h3 id="msg"></h3>
+
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+let map = L.map('map').setView([27.7172, 85.3240], 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: 'OpenStreetMap'
+}).addTo(map);
+
+let points = [];
+let markers = [];
+
+// =====================
+// MAP CLICK
+// =====================
+map.on('click', function(e) {
+
+  if (points.length >= 2) {
+    points = [];
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+  }
+
+  let marker = L.marker(e.latlng).addTo(map);
+  markers.push(marker);
+  points.push(e.latlng);
+
+  if (points.length === 1) {
+    document.getElementById("from").value =
+      e.latlng.lat.toFixed(5) + "," + e.latlng.lng.toFixed(5);
+  }
+
+  if (points.length === 2) {
+    document.getElementById("to").value =
+      e.latlng.lat.toFixed(5) + "," + e.latlng.lng.toFixed(5);
+
+    let dist = getDistance(points[0], points[1]);
+
+    document.getElementById("distance").value = dist.toFixed(2);
+    document.getElementById("dshow").innerText = dist.toFixed(2);
+  }
+});
+
+// =====================
+// DISTANCE CALC (KM)
+// =====================
+function getDistance(p1, p2) {
+  const R = 6371;
+
+  const dLat = (p2.lat - p1.lat) * Math.PI / 180;
+  const dLng = (p2.lng - p1.lng) * Math.PI / 180;
+
+  const a =
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(p1.lat * Math.PI / 180) *
+    Math.cos(p2.lat * Math.PI / 180) *
+    Math.sin(dLng/2) * Math.sin(dLng/2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c;
+}
+
+// =====================
+// CO2 CALC
+// =====================
+function calculateCO2() {
+
+  let distance = parseFloat(document.getElementById("distance").value || 0);
+  let mode = document.getElementById("mode").value;
+
+  let factor = {
+    car: 0.21,
+    bus: 0.10,
+    train: 0.05,
+    flight: 0.25
+  };
+
+  let co2 = distance * factor[mode];
+
+  document.getElementById("co2").value = co2.toFixed(2);
+  document.getElementById("cshow").innerText = co2.toFixed(2);
+}
+
+// =====================
+// SAVE TO DATABASE
+// =====================
+function saveRecord() {
+
+  const payload = {
+    from_location: document.getElementById("from").value,
+    to_location: document.getElementById("to").value,
+    transport_mode: document.getElementById("mode").value,
+    distance_km: parseFloat(document.getElementById("distance").value || 0),
+    passengers: 1,
+    co2_kg: parseFloat(document.getElementById("co2").value || 0)
+  };
+
+  console.log("Sending:", payload);
+
+  fetch("/api/transport", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(res => res.json())
+  .then(data => {
+    console.log(data);
+
+    if (data.success) {
+      document.getElementById("msg").innerText = "✅ Saved successfully!";
+    } else {
+      document.getElementById("msg").innerText = "❌ Save failed!";
+    }
+  })
+  .catch(err => {
+    console.log(err);
+    document.getElementById("msg").innerText = "❌ Server error!";
+  });
+}
+
+</script>
+
+</body>
+</html>
