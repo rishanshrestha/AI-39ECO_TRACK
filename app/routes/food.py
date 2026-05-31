@@ -16,6 +16,22 @@ from app.models.monthly_trends import refresh_monthly_summary
 food_bp = Blueprint("food", __name__, url_prefix="/food")
 DAILY_BUDGET_KG = Decimal("9.8")
 MEAL_TYPES = {"Breakfast", "Lunch", "Dinner", "Snack"}
+IMPACT_CATEGORIES = ("plants", "dairy", "meat", "fish")
+
+
+def _impact_category(name: str, base_category: str) -> str:
+    label = (name or "").lower()
+    if "fish" in label:
+        return "fish"
+
+    dairy_keywords = ("milk", "yogurt", "dahi", "cheese", "paneer", "ghee", "ice cream")
+    if any(keyword in label for keyword in dairy_keywords):
+        return "dairy"
+
+    if base_category != "animal":
+        return "plants"
+
+    return "meat"
 
 
 def _decimal(value, default: str = "0") -> Decimal:
@@ -139,7 +155,16 @@ def save_meal():
             factor = _decimal(foods[food_item_id]["emission_factor"])
             contribution = (grams * factor).quantize(Decimal("0.0001"))
             total_co2 += contribution
-            line_items.append((food_item_id, grams, contribution))
+            food = foods[food_item_id]
+            line_items.append(
+                (
+                    food_item_id,
+                    food.get("name") or "",
+                    grams,
+                    contribution,
+                    _impact_category(str(food.get("name") or ""), str(food.get("category") or "")),
+                )
+            )
         total_co2 = total_co2.quantize(Decimal("0.0001"))
 
         cursor.execute(
@@ -153,10 +178,32 @@ def save_meal():
 
         cursor.executemany(
             """
-            INSERT INTO meal_log_items (meal_log_id, food_item_id, grams, co2_contribution)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO meal_log_items (
+                meal_log_id,
+                food_item_id,
+                food_name,
+                grams,
+                co2_contribution,
+                co2_value,
+                category,
+                meal_type,
+                logged_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW())
             """,
-            [(meal_log_id, food_item_id, grams, co2) for food_item_id, grams, co2 in line_items],
+            [
+                (
+                    meal_log_id,
+                    food_item_id,
+                    food_name,
+                    grams,
+                    co2,
+                    co2,
+                    category,
+                    meal_type,
+                )
+                for food_item_id, food_name, grams, co2, category in line_items
+            ],
         )
         cursor.execute(
             """
@@ -225,4 +272,47 @@ def history():
             }
             for row in rows
         ]
+    )
+
+
+@food_bp.get("/summary")
+@login_required
+def summary():
+    cursor = mysql.connection.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT
+                COALESCE(ml.category, 'plants') AS category,
+                SUM(COALESCE(ml.co2_value, ml.co2_contribution, 0)) AS total_co2
+            FROM meal_log_items ml
+            JOIN meal_logs m ON ml.meal_log_id = m.id
+            WHERE m.user_id = %s AND m.log_date = CURDATE()
+            GROUP BY COALESCE(ml.category, 'plants')
+            """,
+            (current_user.id,),
+        )
+        rows = cursor.fetchall() or []
+    finally:
+        cursor.close()
+
+    totals = {category: 0.0 for category in IMPACT_CATEGORIES}
+    for row in rows:
+        category = str(row.get("category") or "plants")
+        if category not in totals:
+            continue
+        totals[category] = float(row.get("total_co2") or 0)
+
+    total_co2 = sum(totals.values())
+    pct_of_daily = 0.0
+    if total_co2 > 0:
+        pct_of_daily = float((Decimal(str(total_co2)) / DAILY_BUDGET_KG * Decimal("100")).quantize(Decimal("0.1")))
+
+    return jsonify(
+        {
+            "totals": totals,
+            "total_co2": total_co2,
+            "daily_budget": float(DAILY_BUDGET_KG),
+            "pct_of_daily": pct_of_daily,
+        }
     )
