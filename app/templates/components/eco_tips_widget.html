@@ -1,13 +1,14 @@
 <style>
 .et-root {
-  background: #0a1a14;
-  border: 1px solid #1e3528;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 20px;
   padding: 28px;
   display: grid;
   gap: 22px;
-  color: #e8f5ee;
+  color: var(--text);
   font-family: "DM Sans", sans-serif;
+  box-shadow: 0 14px 30px rgba(15, 23, 32, 0.08), 0 0 0 1px rgba(34, 197, 94, 0.06);
 }
 
 .et-header {
@@ -27,8 +28,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: #1a3028;
-  border: 1px solid #1e3528;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
   display: grid;
   place-items: center;
   font-size: 18px;
@@ -37,18 +38,18 @@
 .et-title {
   font-size: 18px;
   font-weight: 600;
-  color: #e8f5ee;
+  color: var(--text);
   margin: 0;
 }
 
 .et-subtitle {
   margin: 6px 0 0;
   font-size: 13px;
-  color: #5a8a6e;
+  color: var(--muted);
 }
 
 .et-source-tag {
-  color: #c8e8d4;
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -58,19 +59,19 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: 20px;
-  background: #0f2218;
-  border: 1px solid #1e3528;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
   font-size: 11px;
   font-family: "DM Mono", monospace;
-  color: #c8e8d4;
+  color: var(--text);
 }
 
 .et-cache-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 rgba(74, 222, 128, 0.6);
+  background: var(--primary);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.45), 0 0 14px rgba(34, 197, 94, 0.2);
 }
 
 .et-cache-dot.pulse {
@@ -78,8 +79,8 @@
 }
 
 .et-cache-dot.dim {
-  background: #2a5040;
-  box-shadow: none;
+  background: var(--border);
+  box-shadow: 0 0 4px rgba(34, 197, 94, 0.2), 0 0 8px rgba(34, 197, 94, 0.12);
 }
 
 .et-grid {
@@ -90,8 +91,8 @@
 
 .et-card {
   position: relative;
-  background: #0f2218;
-  border: 1px solid #1e3528;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px;
   display: grid;
@@ -126,7 +127,7 @@
 .et-card-tip {
   margin: 0;
   font-size: 14px;
-  color: #c8e8d4;
+  color: var(--text);
   line-height: 1.55;
 }
 
@@ -142,9 +143,9 @@
   gap: 6px;
   padding: 6px 10px;
   border-radius: 20px;
-  background: #0a1a14;
-  border: 1px solid #1e3528;
-  color: #4ade80;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--primary);
   font-size: 11px;
   font-family: "DM Mono", monospace;
 }
@@ -158,9 +159,9 @@
 }
 
 .diff-easy {
-  color: #4ade80;
-  border-color: rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.08);
+  color: var(--primary);
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
 }
 
 .diff-medium {
@@ -185,9 +186,9 @@
 
 .et-regen-btn {
   border-radius: 10px;
-  border: 1px solid #4ade80;
+  border: 1px solid var(--primary);
   background: transparent;
-  color: #4ade80;
+  color: var(--primary);
   padding: 10px 16px;
   cursor: pointer;
   display: inline-flex;
@@ -198,7 +199,7 @@
 }
 
 .et-regen-btn:hover {
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.35);
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
   transform: translateY(-1px);
 }
 
@@ -213,7 +214,7 @@
 
 .et-footer-note {
   font-size: 12px;
-  color: #5a8a6e;
+  color: var(--muted);
 }
 
 .et-error {
@@ -250,7 +251,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  border: 3px solid #1e3528;
+  border: 3px solid var(--border);
   border-top-color: #4ade80;
   animation: et-spin 0.75s linear infinite;
 }
@@ -258,13 +259,13 @@
 .et-loading-title {
   font-size: 15px;
   font-weight: 500;
-  color: #c8e8d4;
+  color: var(--text);
   margin: 0;
 }
 
 .et-loading-sub {
   font-size: 13px;
-  color: #3a6050;
+  color: var(--muted);
   margin: 0;
 }
 
@@ -381,7 +382,7 @@
   }
 
   function setCacheState(cached) {
-    cacheDot.classList.toggle("pulse", !cached);
+    cacheDot.classList.add("pulse");
     cacheDot.classList.toggle("dim", cached);
     cacheLabel.textContent = cached ? "24h cache" : "Fresh";
     footerNote.textContent = cached ? "Served from cache." : "Fresh tips just generated.";
