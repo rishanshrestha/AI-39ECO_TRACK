@@ -1,0 +1,307 @@
+<section class="panel-card eco-tips-widget" id="ecoTipsWidget">
+  <header class="eco-tips-head">
+    <div>
+      <h3>💡 AI Eco Tips</h3>
+      <p class="eco-tips-subtitle">Top source: <span id="ecoTipsSource">Loading...</span></p>
+    </div>
+    <span class="eco-tips-chip">24H CACHE</span>
+  </header>
+
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="eco-tips-body">
+    <div class="eco-tips-loading" id="ecoTipsLoading" aria-live="polite">
+      <span class="eco-tips-spinner" aria-hidden="true"></span>
+      <span>Gathering your tips...</span>
+    </div>
+
+    <div class="eco-tips-error" id="ecoTipsError" hidden>
+      <p>Could not load tips right now.</p>
+      <button class="eco-tips-retry" type="button" id="ecoTipsRetry">Retry</button>
+    </div>
+
+    <div class="eco-tips-grid" id="ecoTipsGrid" hidden></div>
+  </div>
+
+  <div class="eco-tips-footer">
+    <button class="eco-tips-regenerate" type="button" id="ecoTipsRegenerate">Regenerate Tips</button>
+    <span class="eco-tips-note" id="ecoTipsNote">Tips cached for 24 hours.</span>
+  </div>
+</section>
+
+<style>
+.eco-tips-widget {
+  background: #1a2e2a;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 18px;
+  padding: 22px;
+  display: grid;
+  gap: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.eco-tips-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.eco-tips-head h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #e8f5ee;
+}
+
+.eco-tips-subtitle {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #89b1a0;
+}
+
+.eco-tips-chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #7de2bc;
+  background: rgba(29, 158, 117, 0.18);
+  border: 1px solid rgba(125, 226, 188, 0.2);
+}
+
+.eco-tips-body {
+  display: grid;
+  gap: 14px;
+}
+
+.eco-tips-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a8c9ba;
+  font-size: 13px;
+}
+
+.eco-tips-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(125, 226, 188, 0.25);
+  border-top-color: #4ade80;
+  animation: ecoTipsSpin 1s linear infinite;
+}
+
+.eco-tips-error {
+  background: rgba(226, 75, 74, 0.1);
+  border: 1px solid rgba(226, 75, 74, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  color: #f2b3b2;
+  display: grid;
+  gap: 8px;
+}
+
+.eco-tips-retry {
+  background: transparent;
+  color: #f2b3b2;
+  border: 1px solid rgba(226, 75, 74, 0.5);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.eco-tips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.eco-tips-card {
+  background: rgba(12, 26, 22, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  min-height: 120px;
+}
+
+.eco-tips-card p {
+  margin: 0;
+  color: #e8f5ee;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.eco-tips-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eco-tips-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(74, 222, 128, 0.2);
+  color: #bff7d4;
+}
+
+.eco-tips-badge.difficulty {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d3e7dc;
+}
+
+.eco-tips-badge.difficulty.easy {
+  background: rgba(74, 222, 128, 0.18);
+  color: #bff7d4;
+}
+
+.eco-tips-badge.difficulty.medium {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f6d39c;
+}
+
+.eco-tips-badge.difficulty.hard {
+  background: rgba(248, 113, 113, 0.2);
+  color: #f5b5b5;
+}
+
+.eco-tips-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.eco-tips-regenerate {
+  background: transparent;
+  border: 1px solid rgba(74, 222, 128, 0.6);
+  color: #7de2bc;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.eco-tips-note {
+  font-size: 12px;
+  color: #7fa193;
+}
+
+@keyframes ecoTipsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 960px) {
+  .eco-tips-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<script>
+(function () {
+  const widget = document.getElementById("ecoTipsWidget");
+  if (!widget) return;
+
+  const grid = widget.querySelector("#ecoTipsGrid");
+  const loading = widget.querySelector("#ecoTipsLoading");
+  const errorBox = widget.querySelector("#ecoTipsError");
+  const sourceEl = widget.querySelector("#ecoTipsSource");
+  const noteEl = widget.querySelector("#ecoTipsNote");
+  const retryButton = widget.querySelector("#ecoTipsRetry");
+  const regenButton = widget.querySelector("#ecoTipsRegenerate");
+  const csrfToken = widget.querySelector("input[name='csrf_token']")?.value || "";
+
+  function setLoading(isLoading) {
+    loading.hidden = !isLoading;
+    grid.hidden = isLoading;
+    errorBox.hidden = true;
+  }
+
+  function setError() {
+    loading.hidden = true;
+    grid.hidden = true;
+    errorBox.hidden = false;
+  }
+
+  function formatSource(source) {
+    if (!source) return "General";
+    return source.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+  }
+
+  function renderTips(payload) {
+    const tips = payload.tips || [];
+    grid.innerHTML = "";
+    tips.forEach((tip) => {
+      const card = document.createElement("div");
+      card.className = "eco-tips-card";
+
+      const text = document.createElement("p");
+      text.textContent = tip.tip || "";
+
+      const badges = document.createElement("div");
+      badges.className = "eco-tips-badges";
+
+      const kgBadge = document.createElement("span");
+      const kgValue = Number(tip.kg_saved_per_week || 0).toFixed(1);
+      kgBadge.className = "eco-tips-badge";
+      kgBadge.textContent = `~${kgValue} kg saved/week`;
+
+      const difficulty = (tip.difficulty || "Easy").toLowerCase();
+      const diffBadge = document.createElement("span");
+      diffBadge.className = `eco-tips-badge difficulty ${difficulty}`;
+      diffBadge.textContent = tip.difficulty || "Easy";
+
+      badges.appendChild(kgBadge);
+      badges.appendChild(diffBadge);
+
+      card.appendChild(text);
+      card.appendChild(badges);
+      grid.appendChild(card);
+    });
+
+    sourceEl.textContent = formatSource(payload.source);
+    noteEl.textContent = payload.cached
+      ? "Tips cached for 24 hours."
+      : "Fresh tips just generated.";
+
+    loading.hidden = true;
+    errorBox.hidden = true;
+    grid.hidden = false;
+  }
+
+  async function fetchTips(url, options) {
+    setLoading(true);
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error("Request failed");
+      const data = await response.json();
+      renderTips(data);
+    } catch (error) {
+      setError();
+    }
+  }
+
+  retryButton.addEventListener("click", () => {
+    fetchTips("/ai/eco-tips");
+  });
+
+  regenButton.addEventListener("click", () => {
+    fetchTips("/ai/eco-tips/regenerate", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": csrfToken,
+      },
+    });
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    fetchTips("/ai/eco-tips");
+  });
+})();
+</script>

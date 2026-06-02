@@ -378,7 +378,7 @@ def create_app():
         row = auth_model.fetch_user_by_id(user_id)
         return User.from_row(row) if row else None
 
-    from app.routes.ai import ai_bp
+    from app.routes.ai_routes import ai_bp
     from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
