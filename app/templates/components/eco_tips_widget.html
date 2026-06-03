@@ -386,25 +386,28 @@
     cacheDot.classList.toggle("dim", cached);
     cacheLabel.textContent = cached ? "24h cache" : "Fresh";
     footerNote.textContent = cached ? "Served from cache." : "Fresh tips just generated.";
+    footerNote.style.color = "";
   }
 
-  function renderError() {
-    grid.classList.remove("et-skeleton");
-    grid.innerHTML = "";
-    const error = document.createElement("div");
-    error.className = "et-error";
-    error.style.gridColumn = "1 / -1";
-    error.innerHTML = `
-      <span>Could not load tips right now.</span>
-      <button type="button" id="etRetryBtn">Retry</button>
-    `;
-    grid.appendChild(error);
-    const retry = error.querySelector("#etRetryBtn");
-    retry.addEventListener("click", loadTips);
-    footerNote.textContent = "Failed to load.";
+  function setLoadingIndicator(note) {
+    cacheDot.classList.add("pulse");
+    cacheDot.classList.remove("dim");
+    cacheLabel.textContent = "Loading";
+    footerNote.textContent = note || "Loading tips...";
+    footerNote.style.color = "";
+  }
+
+  function setErrorIndicator(note) {
+    cacheDot.classList.remove("pulse");
+    cacheDot.classList.add("dim");
+    cacheLabel.textContent = "Error";
+    footerNote.textContent = note || "Failed to load.";
+    footerNote.style.color = "#f87171";
   }
 
   function showLoading(subtitle) {
+    grid.classList.remove("et-skeleton");
+    setLoadingIndicator("Loading tips...");
     grid.innerHTML = `
       <div class="et-loading-panel">
         <div class="et-spinner-ring"></div>
@@ -415,6 +418,7 @@
   }
 
   function showError(message) {
+    grid.classList.remove("et-skeleton");
     grid.innerHTML = "";
     const error = document.createElement("div");
     error.className = "et-error";
@@ -427,8 +431,7 @@
     grid.appendChild(error);
     const retry = error.querySelector("#etRetryBtn");
     retry.addEventListener("click", loadTips);
-    footerNote.textContent = "Failed to load.";
-    footerNote.style.color = "#f87171";
+    setErrorIndicator("Failed to load.");
   }
 
   async function loadTips() {
@@ -459,7 +462,6 @@
         throw new Error("No tips returned from server");
       }
 
-      footerNote.style.color = "#5a8a6e";
       renderCards(data.tips);
       setSource(data.source || "general");
       setCacheState(data.cached);
@@ -509,14 +511,12 @@
       const data = await response.json();
       if (!data.tips || !Array.isArray(data.tips)) throw new Error("Invalid response");
 
-      footerNote.style.color = "#5a8a6e";
       renderCards(data.tips);
       setSource(data.source || "general");
       setCacheState(false);
       document.getElementById("etFooterNote").textContent = "Fresh tips just generated.";
     } catch (error) {
-      document.getElementById("etFooterNote").textContent = "Regeneration failed. Try again.";
-      document.getElementById("etFooterNote").style.color = "#f87171";
+      setErrorIndicator("Regeneration failed. Try again.");
       await loadTips();
     } finally {
       clearInterval(interval);
