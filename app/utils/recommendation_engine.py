@@ -11,19 +11,19 @@ RULES = [
         "threshold": 0.40,
         "recommendations": [
             {
-                "action": "Replace 2 car trips with cycling or public transit this week.",
+                "action": "Try leaving the car at home twice this week - cycling or hopping on transit could save you {kg} kg CO2 in just 7 days.",
                 "category": "Transport",
                 "kg_saved": 4.8,
                 "difficulty": "Easy",
             },
             {
-                "action": "Combine errands into one trip instead of multiple short drives.",
+                "action": "Combining your errands into one trip is one of the easiest wins - less driving, same results, big CO2 savings.",
                 "category": "Transport",
                 "kg_saved": 3.2,
                 "difficulty": "Easy",
             },
             {
-                "action": "Work from home one extra day per week to eliminate commute.",
+                "action": "One work-from-home day a week quietly eliminates your commute emissions - worth a conversation with your manager.",
                 "category": "Transport",
                 "kg_saved": 6.1,
                 "difficulty": "Medium",
@@ -35,19 +35,19 @@ RULES = [
         "threshold": 0.30,
         "recommendations": [
             {
-                "action": "Swap beef meals for chicken or plant-based 3x this week.",
+                "action": "Two plant-based dinners a week is one of the highest-impact swaps you can make - meals you'll actually enjoy.",
                 "category": "Food",
                 "kg_saved": 5.5,
                 "difficulty": "Easy",
             },
             {
-                "action": "Plan meals weekly to reduce food waste by at least 30%.",
+                "action": "Swapping beef for chicken or tofu just 3 times a week makes a surprisingly big dent in your food footprint.",
                 "category": "Food",
                 "kg_saved": 2.8,
                 "difficulty": "Easy",
             },
             {
-                "action": "Switch to a plant-based diet 2 days per week (flexitarian).",
+                "action": "Planning meals for the week ahead cuts waste and CO2 - a 30-minute habit that pays off all week.",
                 "category": "Food",
                 "kg_saved": 7.2,
                 "difficulty": "Medium",
@@ -59,19 +59,19 @@ RULES = [
         "threshold": 0.20,
         "recommendations": [
             {
-                "action": "Set devices to sleep mode after 5 minutes of inactivity.",
+                "action": "Shifting your washer and dishwasher to run overnight uses cleaner grid energy and costs less too.",
                 "category": "Electricity",
                 "kg_saved": 1.9,
                 "difficulty": "Easy",
             },
             {
-                "action": "Shift high-energy appliance use (washer/dishwasher) to off-peak hours.",
+                "action": "Devices on standby silently drain power 24/7 - a smart plug on your setup fixes this automatically.",
                 "category": "Electricity",
                 "kg_saved": 2.4,
                 "difficulty": "Easy",
             },
             {
-                "action": "Replace top 3 most-used lights with LED bulbs this month.",
+                "action": "Switching your top 3 lights to LED is a one-time 10-minute job that keeps saving for years.",
                 "category": "Electricity",
                 "kg_saved": 3.1,
                 "difficulty": "Medium",
@@ -182,8 +182,8 @@ def apply_threshold_rules(breakdown: dict | None) -> list[dict]:
                     "source_pct": round(pct * 100, 1),
                     "source_kg": breakdown["breakdown"][source]["kg"],
                     "why": (
-                        f"{source.title()} is {round(pct * 100, 1)}% of today "
-                        f"— above the {round(rule['threshold'] * 100, 1)}% threshold."
+                        f"Your {source} emissions made up {round(pct * 100, 1)}% of today's total "
+                        f"- that's above the {round(rule['threshold'] * 100, 1)}% guideline where action has real impact."
                     ),
                 }
             )
