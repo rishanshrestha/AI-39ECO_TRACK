@@ -366,19 +366,39 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_eco_tips_cache_table() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS eco_tips_cache (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    top_source VARCHAR(50) NOT NULL,
+                    tips_json TEXT NOT NULL,
+                    generated_at DATETIME NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
         ensure_food_tables()
         ensure_monthly_trends_tables()
+        ensure_eco_tips_cache_table()
 
     @login_manager.user_loader
     def load_user(user_id: str):
         row = auth_model.fetch_user_by_id(user_id)
         return User.from_row(row) if row else None
 
-    from app.routes.ai import ai_bp
+    from app.routes.ai_routes import ai_bp
     from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp

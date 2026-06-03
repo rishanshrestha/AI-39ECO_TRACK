@@ -1,0 +1,531 @@
+<style>
+.et-root {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+  display: grid;
+  gap: 22px;
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  box-shadow: 0 14px 30px rgba(15, 23, 32, 0.08), 0 0 0 1px rgba(34, 197, 94, 0.06);
+}
+
+.et-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.et-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.et-source-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+.et-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.et-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.et-source-tag {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.et-cache-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-family: "DM Mono", monospace;
+  color: var(--text);
+}
+
+.et-cache-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.45), 0 0 14px rgba(34, 197, 94, 0.2);
+}
+
+.et-cache-dot.pulse {
+  animation: etPulse 1.6s infinite;
+}
+
+.et-cache-dot.dim {
+  background: var(--border);
+  box-shadow: 0 0 4px rgba(34, 197, 94, 0.2), 0 0 8px rgba(34, 197, 94, 0.12);
+}
+
+.et-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.et-card {
+  position: relative;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.et-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 14px 14px 0 0;
+  background: var(--card-accent, #2a7a4a);
+}
+
+.et-card:hover {
+  transform: translateY(-4px);
+  border-color: #2a4838;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.et-card-num {
+  font-family: "DM Mono", monospace;
+  font-size: 11px;
+  color: #2a5040;
+  letter-spacing: 0.2em;
+}
+
+.et-card-tip {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.et-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.et-kg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 11px;
+  font-family: "DM Mono", monospace;
+}
+
+.et-diff-badge {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: "DM Mono", monospace;
+  border: 1px solid transparent;
+}
+
+.diff-easy {
+  color: var(--primary);
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.diff-medium {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.diff-hard {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.et-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.et-regen-btn {
+  border-radius: 10px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  padding: 10px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  font-weight: 600;
+}
+
+.et-regen-btn:hover {
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+  transform: translateY(-1px);
+}
+
+.et-regen-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.et-regen-btn.spinning .ti-refresh {
+  animation: etSpin 1s linear infinite;
+}
+
+.et-footer-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.et-error {
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.08);
+  border-radius: 14px;
+  padding: 18px;
+  color: #f87171;
+  display: grid;
+  gap: 12px;
+}
+
+.et-error button {
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: transparent;
+  color: #f87171;
+  padding: 8px 14px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.et-loading-panel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  gap: 14px;
+}
+
+.et-spinner-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: #4ade80;
+  animation: et-spin 0.75s linear infinite;
+}
+
+.et-loading-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  margin: 0;
+}
+
+.et-loading-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+@keyframes etSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes et-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes etPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  .et-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<div class="et-root">
+  <div class="et-header">
+    <div class="et-header-left">
+      <div class="et-title-row">
+        <div class="et-source-icon" id="etSourceIcon"></div>
+        <p class="et-title">AI Eco Tips</p>
+      </div>
+      <p class="et-subtitle">
+        Top source: <span class="et-source-tag" id="etSourceTag"></span>
+      </p>
+    </div>
+    <div class="et-cache-badge">
+      <div class="et-cache-dot" id="etCacheDot"></div>
+      <span id="etCacheLabel">Loading</span>
+    </div>
+  </div>
+
+  <div class="et-grid" id="etTipsGrid"></div>
+
+  <div class="et-footer">
+    <button class="et-regen-btn" id="etRegenBtn" type="button">
+      <i class="ti ti-refresh"></i>
+      Regenerate Tips
+    </button>
+    <span class="et-footer-note" id="etFooterNote"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SOURCE_ICONS = {
+    transport: "🚗",
+    electricity: "⚡",
+    food: "🍽️",
+    other: "📦",
+    general: "🌱",
+  };
+
+  const DIFF_CLASS = { Easy: "diff-easy", Medium: "diff-medium", Hard: "diff-hard" };
+  const CARD_ACCENTS = ["#2a7a4a", "#2a6a5a", "#5a8a2a"];
+
+  const grid = document.getElementById("etTipsGrid");
+  const sourceIcon = document.getElementById("etSourceIcon");
+  const sourceTag = document.getElementById("etSourceTag");
+  const cacheDot = document.getElementById("etCacheDot");
+  const cacheLabel = document.getElementById("etCacheLabel");
+  const footerNote = document.getElementById("etFooterNote");
+  const regenBtn = document.getElementById("etRegenBtn");
+
+  function renderCards(tips, skeleton = false) {
+    grid.innerHTML = "";
+    grid.classList.toggle("et-skeleton", skeleton);
+
+    tips.forEach((tip, index) => {
+      const card = document.createElement("div");
+      card.className = "et-card";
+      card.style.setProperty("--card-accent", CARD_ACCENTS[index % CARD_ACCENTS.length]);
+
+      const safeKg = tip.kg_saved_per_week ?? "—";
+      const diffClass = DIFF_CLASS[tip.difficulty] || "diff-easy";
+      const diffText = tip.difficulty || "Easy";
+
+      card.innerHTML = `
+        <span class="et-card-num">0${index + 1}</span>
+        <p class="et-card-tip">${tip.tip || ""}</p>
+        <div class="et-card-footer">
+          <span class="et-kg-badge"><i class="ti ti-leaf"></i> ~${safeKg} kg/week</span>
+          <span class="et-diff-badge ${diffClass}">${diffText}</span>
+        </div>
+      `;
+
+      grid.appendChild(card);
+    });
+  }
+
+  function setSource(source) {
+    const key = String(source || "general").toLowerCase();
+    sourceIcon.textContent = SOURCE_ICONS[key] || SOURCE_ICONS.general;
+    sourceTag.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+  }
+
+  function setCacheState(cached) {
+    cacheDot.classList.add("pulse");
+    cacheDot.classList.toggle("dim", cached);
+    cacheLabel.textContent = cached ? "24h cache" : "Fresh";
+    footerNote.textContent = cached ? "Served from cache." : "Fresh tips just generated.";
+  }
+
+  function renderError() {
+    grid.classList.remove("et-skeleton");
+    grid.innerHTML = "";
+    const error = document.createElement("div");
+    error.className = "et-error";
+    error.style.gridColumn = "1 / -1";
+    error.innerHTML = `
+      <span>Could not load tips right now.</span>
+      <button type="button" id="etRetryBtn">Retry</button>
+    `;
+    grid.appendChild(error);
+    const retry = error.querySelector("#etRetryBtn");
+    retry.addEventListener("click", loadTips);
+    footerNote.textContent = "Failed to load.";
+  }
+
+  function showLoading(subtitle) {
+    grid.innerHTML = `
+      <div class="et-loading-panel">
+        <div class="et-spinner-ring"></div>
+        <p class="et-loading-title">Gathering your eco tips...</p>
+        <p class="et-loading-sub" id="etLoadingSub">${subtitle}</p>
+      </div>
+    `;
+  }
+
+  function showError(message) {
+    grid.innerHTML = "";
+    const error = document.createElement("div");
+    error.className = "et-error";
+    error.style.gridColumn = "1 / -1";
+    error.innerHTML = `
+      <span>Could not load tips right now.</span>
+      <small>${message}</small>
+      <button type="button" id="etRetryBtn">Retry</button>
+    `;
+    grid.appendChild(error);
+    const retry = error.querySelector("#etRetryBtn");
+    retry.addEventListener("click", loadTips);
+    footerNote.textContent = "Failed to load.";
+    footerNote.style.color = "#f87171";
+  }
+
+  async function loadTips() {
+    showLoading("Analysing your top emission source...");
+    try {
+      const response = await fetch("/ai/eco-tips", {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Response is not JSON — check Flask route returns jsonify()");
+      }
+
+      const data = await response.json();
+
+      if (!data.tips || !Array.isArray(data.tips) || data.tips.length === 0) {
+        throw new Error("No tips returned from server");
+      }
+
+      footerNote.style.color = "#5a8a6e";
+      renderCards(data.tips);
+      setSource(data.source || "general");
+      setCacheState(data.cached);
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  async function regenerate() {
+    const btn = document.getElementById("etRegenBtn");
+    btn.disabled = true;
+    btn.classList.add("spinning");
+
+    const subtitles = [
+      "Analysing your top emission source...",
+      "Consulting the AI model...",
+      "Crafting personalised tips...",
+      "Almost there...",
+    ];
+    let idx = 0;
+    showLoading(subtitles[0]);
+
+    const interval = setInterval(() => {
+      idx = (idx + 1) % subtitles.length;
+      const el = document.getElementById("etLoadingSub");
+      if (el) el.textContent = subtitles[idx];
+    }, 600);
+
+    try {
+      const csrfToken =
+        document.querySelector('meta[name="csrf-token"]')?.content ||
+        document.cookie.match(/csrf_token=([^;]+)/)?.[1] ||
+        "";
+
+      const response = await fetch("/ai/eco-tips/regenerate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+          "X-CSRFToken": csrfToken,
+        },
+        credentials: "same-origin",
+      });
+
+      if (!response.ok) throw new Error(`Server error ${response.status}`);
+      const data = await response.json();
+      if (!data.tips || !Array.isArray(data.tips)) throw new Error("Invalid response");
+
+      footerNote.style.color = "#5a8a6e";
+      renderCards(data.tips);
+      setSource(data.source || "general");
+      setCacheState(false);
+      document.getElementById("etFooterNote").textContent = "Fresh tips just generated.";
+    } catch (error) {
+      document.getElementById("etFooterNote").textContent = "Regeneration failed. Try again.";
+      document.getElementById("etFooterNote").style.color = "#f87171";
+      await loadTips();
+    } finally {
+      clearInterval(interval);
+      btn.disabled = false;
+      btn.classList.remove("spinning");
+    }
+  }
+
+  regenBtn.addEventListener("click", regenerate);
+  document.addEventListener("DOMContentLoaded", loadTips);
+})();
+</script>
