@@ -181,6 +181,10 @@ def apply_threshold_rules(breakdown: dict | None) -> list[dict]:
                     "source": source,
                     "source_pct": round(pct * 100, 1),
                     "source_kg": breakdown["breakdown"][source]["kg"],
+                    "why": (
+                        f"{source.title()} is {round(pct * 100, 1)}% of today "
+                        f"— above the {round(rule['threshold'] * 100, 1)}% threshold."
+                    ),
                 }
             )
 

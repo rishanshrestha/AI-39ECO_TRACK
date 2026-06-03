@@ -105,6 +105,41 @@
   color: #94b9a3;
 }
 
+.er-threshold-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.er-threshold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: "DM Mono", monospace;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: rgba(15, 34, 24, 0.7);
+  color: #7de2bc;
+}
+
+.er-threshold-pill.ok {
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #7de2bc;
+}
+
+.er-threshold-pill.fired {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.er-threshold-pill span {
+  white-space: nowrap;
+}
+
 .er-legend-item {
   display: inline-flex;
   align-items: center;
@@ -154,6 +189,13 @@
   line-height: 1.5;
   color: #c8e8d4;
   margin: 0;
+}
+
+.er-card-why {
+  margin: 0;
+  font-size: 12px;
+  font-style: italic;
+  color: #7aa692;
 }
 
 .er-card-meta {
@@ -341,6 +383,7 @@
 
   <div class="er-breakdown-bar" id="erBreakdownBar"></div>
   <div class="er-breakdown-legend" id="erBreakdownLegend"></div>
+  <div class="er-threshold-row" id="erThresholdRow"></div>
 
   <div class="er-list" id="erList"></div>
 
@@ -382,6 +425,13 @@
   const empty = document.getElementById("erEmpty");
   const error = document.getElementById("erError");
   const retryBtn = document.getElementById("erRetryBtn");
+  const thresholdRow = document.getElementById("erThresholdRow");
+
+  const THRESHOLDS = {
+    transport: { limit: 40, label: "Transport", icon: "🚗" },
+    electricity: { limit: 20, label: "Electricity", icon: "⚡" },
+    food: { limit: 30, label: "Food", icon: "🍽️" },
+  };
 
   function setVisible(node, isVisible) {
     node.style.display = isVisible ? "" : "none";
@@ -400,6 +450,7 @@
     setVisible(list, true);
     setVisible(breakdownBar, false);
     setVisible(breakdownLegend, false);
+    setVisible(thresholdRow, false);
   }
 
   function showError(message) {
@@ -407,8 +458,10 @@
     setVisible(empty, false);
     breakdownBar.innerHTML = "";
     breakdownLegend.innerHTML = "";
+    thresholdRow.innerHTML = "";
     setVisible(breakdownBar, false);
     setVisible(breakdownLegend, false);
+    setVisible(thresholdRow, false);
     error.querySelector("span").textContent = message || "Could not load recommendations.";
     setVisible(error, true);
   }
@@ -417,8 +470,10 @@
     if (!breakdown || !breakdown.breakdown || breakdown.total_kg <= 0) {
       breakdownBar.innerHTML = "";
       breakdownLegend.innerHTML = "";
+      thresholdRow.innerHTML = "";
       setVisible(breakdownBar, false);
       setVisible(breakdownLegend, false);
+      setVisible(thresholdRow, false);
       return;
     }
 
@@ -466,6 +521,32 @@
     }
   }
 
+  function renderThresholdRow(breakdown) {
+    thresholdRow.innerHTML = "";
+    if (!breakdown || !breakdown.breakdown || breakdown.total_kg <= 0) {
+      setVisible(thresholdRow, false);
+      return;
+    }
+
+    Object.entries(THRESHOLDS).forEach(([source, config]) => {
+      const entry = breakdown.breakdown[source] || { pct: 0 };
+      const pct = Number(entry.pct || 0) * 100;
+      const fired = pct >= config.limit;
+      const pill = document.createElement("div");
+      pill.className = `er-threshold-pill ${fired ? "fired" : "ok"}`;
+      pill.innerHTML = `
+        <span>${config.icon}</span>
+        <span>${config.label}</span>
+        <span>${pct.toFixed(1)}%</span>
+        <span>→</span>
+        <span>limit ${config.limit}%</span>
+      `;
+      thresholdRow.appendChild(pill);
+    });
+
+    setVisible(thresholdRow, true);
+  }
+
   function renderCards(recommendations) {
     list.innerHTML = "";
 
@@ -493,6 +574,7 @@
 
       card.innerHTML = `
         <p class="er-card-action">${rec.action || ""}</p>
+        <p class="er-card-why">${rec.why || ""}</p>
         <div class="er-card-meta">
           <span class="er-category-tag" style="background:${borderColor};">${rec.category || ""}</span>
           <span class="er-pct-tag ${pctClass}">${pct}% of today</span>
@@ -532,6 +614,7 @@
 
       const data = await response.json();
       renderBreakdownBar(data.breakdown);
+      renderThresholdRow(data.breakdown);
       renderCards(data.recommendations);
 
       if (!data.has_data) {
