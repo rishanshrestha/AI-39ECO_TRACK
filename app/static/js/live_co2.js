@@ -10,7 +10,7 @@ const EMISSION_FACTORS = {
 };
 
 const DAILY_GOAL = 10;
-const GLOBAL_AVG = 15;
+const GLOBAL_AVG = (typeof window !== 'undefined' && window.GLOBAL_AVG !== undefined) ? window.GLOBAL_AVG : 15;
 const RING_CIRC = 339;
 const GRID_MIN = 0.02;
 const GRID_MAX = 0.60;

@@ -148,7 +148,7 @@ body.light-mode .hero-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
 }
 
 .score-ring-wrap {
@@ -156,6 +156,7 @@ body.light-mode .hero-panel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: 1px;
 }
 
 .score-ring-wrap::before {
@@ -218,7 +219,7 @@ body.light-mode .score-ring-wrap::before {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1;
+  line-height: 1.02;
   z-index: 3;
 }
 
@@ -232,7 +233,7 @@ body.light-mode .score-ring-wrap::before {
 .ring-denom {
   font-size: 13px;
   color: #8a9bb0;
-  margin-top: 6px;
+  margin-top: 5px;
 }
 
 .ring-caption {
@@ -241,6 +242,7 @@ body.light-mode .score-ring-wrap::before {
   color: #6b7b91;
   text-transform: uppercase;
   text-align: center;
+  margin-top: 1px;
 }
 
 .ring-fill {
