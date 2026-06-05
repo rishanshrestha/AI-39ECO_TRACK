@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 
 from app.routes.ai import ai_bp
 from app.utils.eco_tips_service import get_or_generate_tips, invalidate_tips_cache
+from app.utils.recommendation_engine import get_recommendations
 
 
 @ai_bp.get("/eco-tips")
@@ -22,3 +23,12 @@ def eco_tips_regenerate():
     invalidate_tips_cache(user_id)
     payload = get_or_generate_tips(user_id)
     return jsonify(payload)
+
+
+@ai_bp.get("/recommendations/data", endpoint="recommendations_data")
+@login_required
+def recommendations():
+    payload = get_recommendations(int(current_user.id))
+    response = jsonify(payload)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
