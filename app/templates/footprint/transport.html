@@ -1,0 +1,1048 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap");
+
+.transport-shell {
+    --bg: #0b0f13;
+    --bg2: #111620;
+    --bg3: #161d29;
+    --border: #1f2d3d;
+    --green: #22c55e;
+    --green-dim: rgba(34, 197, 94, 0.1);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    font-family: "DM Sans", sans-serif;
+    color: var(--text);
+}
+
+.transport-shell h1,
+.transport-shell h2,
+.transport-shell h3,
+.transport-shell .metric-value {
+    font-family: "Space Grotesk", sans-serif;
+}
+
+.transport-shell .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.transport-shell .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 3px solid #22c55e;
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.transport-shell .metric-value {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.transport-shell .metric-label {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+
+.transport-shell .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.transport-shell .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.transport-shell .card h3 {
+    margin: 0 0 16px;
+    font-size: 18px;
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mode-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mode-btn span {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.mode-btn small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.mode-btn .badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--blue);
+    font-weight: 600;
+    align-self: center;
+}
+
+.mode-btn.active {
+    border-color: var(--green);
+    background: var(--green-dim);
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.4);
+}
+
+.mode-btn.zero.active {
+    border-color: var(--blue);
+    background: rgba(56, 189, 248, 0.12);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.tab-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.tab-btn.active {
+    background: var(--green-dim);
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.field label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.field input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+}
+
+.field input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+
+.unit-input {
+    position: relative;
+}
+
+.unit-input span {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.map-placeholder {
+    background: var(--bg3);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+
+.autocomplete {
+    position: relative;
+}
+
+.suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 6px;
+    z-index: 10;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.suggestion-item {
+    padding: 8px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.suggestion-item:hover {
+    background: rgba(34, 197, 94, 0.1);
+}
+
+.swap-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 6px 10px;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+.primary-btn {
+    width: 100%;
+    background: var(--green);
+    color: #0b0f13;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.primary-btn:hover {
+    filter: brightness(1.05);
+}
+
+.primary-btn:disabled {
+    background: #334155;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.distance-card {
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: var(--green);
+    font-size: 13px;
+    margin-top: 10px;
+    display: none;
+}
+
+.distance-card.error {
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--red);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.result-panel {
+    display: none;
+}
+
+.result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.result-value {
+    font-size: 42px;
+    font-weight: 700;
+}
+
+.result-value.blue {
+    color: var(--blue);
+}
+
+.result-value.green {
+    color: var(--green);
+}
+
+.result-value.amber {
+    color: var(--amber);
+}
+
+.result-value.red {
+    color: var(--red);
+}
+
+.result-meta {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.comparison-bars {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 60px;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(226, 232, 240, 0.2);
+    overflow: hidden;
+}
+
+.bar span {
+    display: block;
+    height: 100%;
+    background: rgba(34, 197, 94, 0.4);
+}
+
+.bar-row.active {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.bar-row.active .bar span {
+    background: var(--green);
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tag {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+.tag.good {
+    color: var(--green);
+    border-color: rgba(34, 197, 94, 0.4);
+}
+
+.tag.warn {
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.4);
+}
+
+.tag.bad {
+    color: var(--red);
+    border-color: rgba(239, 68, 68, 0.4);
+}
+
+.outline-btn {
+    width: 100%;
+    margin-top: 16px;
+    border-radius: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--green);
+    background: transparent;
+    color: var(--green);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.outline-btn.success {
+    background: var(--green);
+    color: #0b0f13;
+    cursor: default;
+}
+
+.log-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.log-count {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.log-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.log-item .meta {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.empty-state {
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 999px;
+    color: var(--text);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 50;
+}
+
+.toast.show {
+    opacity: 1;
+}
+
+.toast.good {
+    border-color: rgba(34, 197, 94, 0.5);
+    color: var(--green);
+}
+
+.toast.bad {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: var(--red);
+}
+
+@media (max-width: 768px) {
+    .transport-shell .stats-row {
+        grid-template-columns: 1fr;
+    }
+
+    .transport-shell .two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<section class="transport-shell">
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="metric-value" id="today-co2">{{ "%.3f" | format(today_co2) }} kg</div>
+            <div class="metric-label">Today's Transport CO₂</div>
+        </div>
+        <div class="stat-card">
+            <div class="metric-value" id="total-trips">{{ total_trips }}</div>
+            <div class="metric-label">Total Trips Logged</div>
+        </div>
+        <div class="stat-card">
+            <div class="metric-value" id="co2-saved">{{ "%.3f" | format(co2_saved) }} kg</div>
+            <div class="metric-label">CO₂ Saved vs. Car</div>
+        </div>
+    </div>
+
+    <div class="two-col" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start;">
+        <div>
+            <div class="card">
+                <h3>Transport Mode Selector</h3>
+                <div class="mode-grid" id="mode-grid">
+                    <button class="mode-btn" data-mode="Car" data-factor="0.171">🚗<span>Car</span><small>0.171 kg/km</small></button>
+                    <button class="mode-btn" data-mode="Bus" data-factor="0.089">🚌<span>Bus</span><small>0.089 kg/km</small></button>
+                    <button class="mode-btn" data-mode="Train" data-factor="0.041">🚂<span>Train</span><small>0.041 kg/km</small></button>
+                    <button class="mode-btn" data-mode="Flight" data-factor="0.255">✈️<span>Flight</span><small>0.255 kg/km</small></button>
+                    <button class="mode-btn" data-mode="Motorbike" data-factor="0.114">🏍️<span>Motorbike</span><small>0.114 kg/km</small></button>
+                    <button class="mode-btn" data-mode="Taxi" data-factor="0.171">🚕<span>Taxi</span><small>0.171 kg/km</small></button>
+                    <button class="mode-btn" data-mode="E-Bike" data-factor="0.012">⚡<span>E-Bike</span><small>0.012 kg/km</small></button>
+                    <button class="mode-btn zero" data-mode="Bicycle" data-factor="0">🚲<span>Bicycle</span><small>0.000 kg/km</small><span class="badge">ZERO</span></button>
+                    <button class="mode-btn zero" data-mode="Walking" data-factor="0">🚶<span>Walking</span><small>0.000 kg/km</small><span class="badge">ZERO</span></button>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="map">Map Route</button>
+                    <button class="tab-btn" data-tab="manual">Manual Entry</button>
+                </div>
+
+                <div class="tab-panel active" id="tab-map">
+                    <div class="map-placeholder">
+                        <svg viewBox="0 0 400 200" width="100%" height="200" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="400" height="200" fill="#0f1720" rx="12" />
+                            <path d="M40 140 Q140 60 220 80 T360 60" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="6 4" />
+                            <circle cx="60" cy="120" r="6" fill="#22c55e" />
+                            <circle cx="320" cy="80" r="6" fill="#ef4444" />
+                            <text id="origin-label" x="55" y="150" fill="#94a3b8" font-size="12">Origin</text>
+                            <text id="destination-label" x="300" y="110" fill="#94a3b8" font-size="12">Destination</text>
+                        </svg>
+                    </div>
+                    <div class="field autocomplete">
+                        <label>Origin</label>
+                        <input id="origin-input" type="text" placeholder="Select origin" autocomplete="off" />
+                        <div class="suggestions" id="origin-suggestions"></div>
+                    </div>
+                    <button class="swap-btn" type="button" id="swap-btn">⇄ Swap</button>
+                    <div class="field autocomplete">
+                        <label>Destination</label>
+                        <input id="destination-input" type="text" placeholder="Select destination" autocomplete="off" />
+                        <div class="suggestions" id="destination-suggestions"></div>
+                    </div>
+                    <button class="primary-btn" type="button" id="distance-btn">Calculate Distance via Google Maps</button>
+                    <div class="distance-card" id="distance-card"></div>
+                    <div class="result-meta" style="margin-top: 8px;">Google Maps API key required — configure in config.py</div>
+                </div>
+
+                <div class="tab-panel" id="tab-manual">
+                    <div class="field">
+                        <label>Trip description (optional)</label>
+                        <input id="manual-label" type="text" placeholder="e.g. Office to home" />
+                    </div>
+                    <div class="field unit-input">
+                        <label>Distance</label>
+                        <input id="manual-distance" type="number" step="0.1" min="0" placeholder="Enter distance" />
+                        <span>km</span>
+                    </div>
+                </div>
+
+                <button class="primary-btn" type="button" id="calc-btn" disabled>Calculate CO₂ Emissions</button>
+            </div>
+        </div>
+
+        <div>
+            <div class="card" id="result-placeholder">
+                <h3>Result Panel</h3>
+                <div class="result-meta">Select a mode and distance to see your CO₂ impact.</div>
+            </div>
+
+            <div class="card result-panel" id="result-card" style="display:none">
+                <div class="result-header">
+                    <div>
+                        <div class="result-meta" id="result-meta"></div>
+                        <div class="result-meta" id="result-route"></div>
+                    </div>
+                    <div class="result-value" id="result-value">0.000 kg</div>
+                </div>
+                <div class="result-meta" id="result-note"></div>
+                <div class="comparison-bars" id="comparison-bars"></div>
+                <div class="tags" id="result-tags"></div>
+                <button class="outline-btn" type="button" id="log-btn">Log Activity to EcoTrack</button>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <div class="log-card-header">
+                    <h3>Activity Log</h3>
+                    <div class="log-count" id="log-count">{{ total_trips }}</div>
+                </div>
+                <div class="log-list" id="log-list">
+                    {% if logs %}
+                        {% for log in logs %}
+                        <div class="log-item" data-logged-at="{{ log.logged_at }}" data-mode="{{ log.transport_mode }}">
+                            <div>
+                                <div><span class="log-emoji"></span> {{ log.route_label or log.transport_mode }}</div>
+                                <div class="meta">{{ log.distance_km }} km · {{ log.co2_kg }} kg CO₂</div>
+                            </div>
+                            <div class="meta time-ago"></div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state" id="empty-state">🛰️ No activities logged yet</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EMISSION_FACTORS = {
+    "Car": 0.171,
+    "Bus": 0.089,
+    "Train": 0.041,
+    "Flight": 0.255,
+    "Motorbike": 0.114,
+    "Taxi": 0.171,
+    "E-Bike": 0.012,
+    "Bicycle": 0.0,
+    "Walking": 0.0,
+};
+
+const MODE_EMOJIS = {
+    "Car": "🚗",
+    "Bus": "🚌",
+    "Train": "🚂",
+    "Flight": "✈️",
+    "Motorbike": "🏍️",
+    "Taxi": "🚕",
+    "E-Bike": "⚡",
+    "Bicycle": "🚲",
+    "Walking": "🚶",
+};
+
+const NEPAL_PLACES = [
+    "Thamel Kathmandu",
+    "Pokhara Bus Park",
+    "Tribhuvan Airport",
+    "Pashupatinath Temple",
+    "Boudhanath Stupa",
+    "Swayambhunath",
+    "Patan Durbar Square",
+    "Bhaktapur Durbar Square",
+    "Nagarkot",
+    "Dhulikhel",
+    "Lakeside Pokhara",
+    "Fewa Lake",
+    "Sarangkot",
+    "Chitwan National Park",
+    "Sauraha",
+    "Lumbini",
+    "Bandipur",
+    "Muktinath",
+    "Jomsom",
+    "Namche Bazaar",
+    "Lukla Airport",
+    "Janakpur",
+    "Birgunj",
+    "Biratnagar",
+    "Dharan",
+    "Hetauda",
+    "Butwal",
+    "Nepalgunj",
+    "Dhangadhi",
+    "Manang",
+];
+
+let selectedMode = null;
+let selectedDistance = null;
+let lastResult = null;
+
+const csrfToken = () => {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : "";
+};
+
+const showToast = (message, type = "good") => {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.className = `toast show ${type}`;
+    setTimeout(() => {
+        toast.className = "toast";
+    }, 3000);
+};
+
+const timeAgo = (dateStr) => {
+    if (!dateStr) {
+        return "";
+    }
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) {
+        return dateStr;
+    }
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return `${minutes} mins ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hrs ago`;
+    const days = Math.floor(hours / 24);
+    return `${days} days ago`;
+};
+
+const initLogTimes = () => {
+    document.querySelectorAll(".log-item").forEach((item) => {
+        const timeEl = item.querySelector(".time-ago");
+        const dateStr = item.getAttribute("data-logged-at");
+        if (timeEl) {
+            timeEl.textContent = timeAgo(dateStr);
+        }
+        const mode = item.getAttribute("data-mode");
+        const emojiEl = item.querySelector(".log-emoji");
+        if (emojiEl) {
+            emojiEl.textContent = MODE_EMOJIS[mode] || "🛰️";
+        }
+    });
+};
+
+const setActiveMode = (button) => {
+    document.querySelectorAll(".mode-btn").forEach((btn) => btn.classList.remove("active"));
+    button.classList.add("active");
+    selectedMode = {
+        name: button.dataset.mode,
+        factor: parseFloat(button.dataset.factor),
+    };
+    updateCalcButton();
+};
+
+document.getElementById("mode-grid").addEventListener("click", (event) => {
+    const button = event.target.closest(".mode-btn");
+    if (!button) return;
+    setActiveMode(button);
+});
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        updateCalcButton();
+    });
+});
+
+const bindAutocomplete = (inputId, suggestionId, labelId) => {
+    const input = document.getElementById(inputId);
+    const suggestions = document.getElementById(suggestionId);
+    input.addEventListener("input", () => {
+        const value = input.value.toLowerCase();
+        suggestions.innerHTML = "";
+        if (!value) {
+            return;
+        }
+        NEPAL_PLACES.filter((place) => place.toLowerCase().includes(value))
+            .slice(0, 6)
+            .forEach((place) => {
+                const item = document.createElement("div");
+                item.textContent = place;
+                item.className = "suggestion-item";
+                item.addEventListener("click", () => {
+                    input.value = place;
+                    suggestions.innerHTML = "";
+                    document.getElementById(labelId).textContent = place;
+                });
+                suggestions.appendChild(item);
+            });
+    });
+    input.addEventListener("blur", () => {
+        setTimeout(() => {
+            suggestions.innerHTML = "";
+        }, 150);
+    });
+};
+
+bindAutocomplete("origin-input", "origin-suggestions", "origin-label");
+bindAutocomplete("destination-input", "destination-suggestions", "destination-label");
+
+document.getElementById("manual-distance").addEventListener("input", updateCalcButton);
+
+document.getElementById("swap-btn").addEventListener("click", () => {
+    const originInput = document.getElementById("origin-input");
+    const destinationInput = document.getElementById("destination-input");
+    const originLabel = document.getElementById("origin-label");
+    const destinationLabel = document.getElementById("destination-label");
+    const temp = originInput.value;
+    originInput.value = destinationInput.value;
+    destinationInput.value = temp;
+    originLabel.textContent = originInput.value || "Origin";
+    destinationLabel.textContent = destinationInput.value || "Destination";
+});
+
+document.getElementById("distance-btn").addEventListener("click", async () => {
+    const origin = document.getElementById("origin-input").value.trim();
+    const destination = document.getElementById("destination-input").value.trim();
+    const card = document.getElementById("distance-card");
+    if (!origin || !destination) {
+        card.className = "distance-card error";
+        card.style.display = "block";
+        card.textContent = "Please select both origin and destination.";
+        return;
+    }
+    card.className = "distance-card";
+    card.style.display = "block";
+    card.textContent = "Fetching distance...";
+    try {
+        const resp = await fetch(`/footprint/api/distance?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+            card.className = "distance-card error";
+            card.textContent = data.error || "API key not configured — use Manual tab";
+            selectedDistance = null;
+            updateCalcButton();
+            return;
+        }
+        selectedDistance = data.distance_km;
+        card.textContent = `${data.distance_km} km • ${data.duration}`;
+        updateCalcButton();
+    } catch (err) {
+        card.className = "distance-card error";
+        card.textContent = "API key not configured — use Manual tab";
+        selectedDistance = null;
+        updateCalcButton();
+    }
+});
+
+const renderComparisonBars = (distanceKm, currentMode) => {
+    const entries = Object.entries(EMISSION_FACTORS).map(([mode, factor]) => {
+        return {
+            mode,
+            kg: factor * distanceKm,
+        };
+    });
+    const maxKg = Math.max(...entries.map((entry) => entry.kg), 1);
+    const container = document.getElementById("comparison-bars");
+    container.innerHTML = "";
+    entries.forEach((entry) => {
+        const row = document.createElement("div");
+        row.className = `bar-row ${entry.mode === currentMode ? "active" : ""}`;
+        row.innerHTML = `
+            <div>${entry.mode}</div>
+            <div class="bar"><span style="width:${(entry.kg / maxKg) * 100}%"></span></div>
+            <div>${entry.kg.toFixed(2)} kg</div>
+        `;
+        container.appendChild(row);
+    });
+};
+
+const updateTags = (distanceKm, kg, factor) => {
+    const tags = [];
+    if (kg === 0) tags.push({ text: "Zero emissions", type: "good" });
+    const saved = Math.max(0, 0.171 * distanceKm - kg);
+    if (saved > 0) tags.push({ text: `Saves ${saved.toFixed(2)} kg vs car`, type: "good" });
+    if (factor < 0.05 && kg > 0) tags.push({ text: "Ultra-low carbon", type: "good" });
+    if (kg > 20) tags.push({ text: "High emission", type: "bad" });
+    if (distanceKm > 100) tags.push({ text: "Long distance", type: "warn" });
+
+    const container = document.getElementById("result-tags");
+    container.innerHTML = "";
+    tags.forEach((tag) => {
+        const div = document.createElement("div");
+        div.className = `tag ${tag.type}`;
+        div.textContent = tag.text;
+        container.appendChild(div);
+    });
+};
+
+const calculate = () => {
+    if (!selectedMode) {
+        showToast("Select a transport mode first", "bad");
+        return;
+    }
+    const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab;
+    let distanceKm = 0;
+    let routeLabel = "";
+    if (activeTab === "map") {
+        if (!selectedDistance) {
+            showToast("Calculate distance from the map", "bad");
+            return;
+        }
+        distanceKm = selectedDistance;
+        const origin = document.getElementById("origin-input").value.trim();
+        const destination = document.getElementById("destination-input").value.trim();
+        routeLabel = origin && destination ? `${origin} → ${destination}` : "Map route";
+    } else {
+        distanceKm = parseFloat(document.getElementById("manual-distance").value || "0");
+        routeLabel = document.getElementById("manual-label").value.trim() || "Manual trip";
+    }
+
+    if (!distanceKm || distanceKm <= 0) {
+        showToast("Enter a valid distance", "bad");
+        return;
+    }
+
+    const kg = selectedMode.factor * distanceKm;
+    const resultPanel = document.getElementById("result-card");
+    const resultPlaceholder = document.getElementById("result-placeholder");
+    const resultValue = document.getElementById("result-value");
+    const resultMeta = document.getElementById("result-meta");
+    const resultRoute = document.getElementById("result-route");
+    const resultNote = document.getElementById("result-note");
+
+    resultPanel.style.display = "block";
+    resultPlaceholder.style.display = "none";
+    resultMeta.textContent = `${MODE_EMOJIS[selectedMode.name]} ${selectedMode.name} · ${distanceKm.toFixed(1)} km`;
+    resultRoute.textContent = routeLabel;
+    resultValue.textContent = `${kg.toFixed(3)} kg`;
+
+    resultValue.className = "result-value";
+    if (kg === 0) resultValue.classList.add("blue");
+    else if (kg < 2) resultValue.classList.add("green");
+    else if (kg < 10) resultValue.classList.add("amber");
+    else resultValue.classList.add("red");
+
+    if (kg === 0) {
+        resultNote.textContent = "No carbon emitted — sustainable choice!";
+    } else {
+        const charges = Math.round(kg / 0.005);
+        resultNote.textContent = `Equivalent to ${charges} smartphone charges.`;
+    }
+
+    renderComparisonBars(distanceKm, selectedMode.name);
+    updateTags(distanceKm, kg, selectedMode.factor);
+
+    lastResult = {
+        transport_mode: selectedMode.name,
+        distance_km: distanceKm,
+        co2_kg: kg,
+        route_label: routeLabel,
+    };
+    const logBtn = document.getElementById("log-btn");
+    logBtn.classList.remove("success");
+    logBtn.disabled = false;
+    logBtn.textContent = "Log Activity to EcoTrack";
+};
+
+const logTrip = async () => {
+    if (!lastResult) {
+        showToast("Calculate emissions first", "bad");
+        return;
+    }
+    const logBtn = document.getElementById("log-btn");
+    logBtn.disabled = true;
+    try {
+        const resp = await fetch("/footprint/api/log-transport", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken(),
+            },
+            body: JSON.stringify(lastResult),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.error || "Unable to log trip", "bad");
+            logBtn.disabled = false;
+            return;
+        }
+        logBtn.classList.add("success");
+        logBtn.textContent = "✓ Logged Successfully";
+        prependLog(lastResult);
+        updateStats(lastResult);
+        showToast("Trip logged successfully", "good");
+    } catch (err) {
+        showToast("Unable to log trip", "bad");
+        logBtn.disabled = false;
+    }
+};
+
+const prependLog = (entry) => {
+    const logList = document.getElementById("log-list");
+    const empty = document.getElementById("empty-state");
+    if (empty) empty.remove();
+    const item = document.createElement("div");
+    item.className = "log-item";
+    item.setAttribute("data-logged-at", new Date().toISOString());
+    item.setAttribute("data-mode", entry.transport_mode);
+    item.innerHTML = `
+        <div>
+            <div><span class="log-emoji">${MODE_EMOJIS[entry.transport_mode] || "🛰️"}</span> ${entry.route_label}</div>
+            <div class="meta">${entry.distance_km.toFixed(1)} km · ${entry.co2_kg.toFixed(3)} kg CO₂</div>
+        </div>
+        <div class="meta time-ago">just now</div>
+    `;
+    logList.prepend(item);
+    const count = document.getElementById("log-count");
+    count.textContent = parseInt(count.textContent, 10) + 1;
+};
+
+const updateStats = (entry) => {
+    const todayCo2El = document.getElementById("today-co2");
+    const totalTripsEl = document.getElementById("total-trips");
+    const savedEl = document.getElementById("co2-saved");
+    const logCountEl = document.getElementById("log-count");
+
+    const currentToday = parseFloat(todayCo2El.textContent) || 0;
+    const currentTrips = parseInt(totalTripsEl.textContent, 10) || 0;
+    const currentSaved = parseFloat(savedEl.textContent) || 0;
+
+    const newToday = currentToday + entry.co2_kg;
+    const newTrips = currentTrips + 1;
+    const saved = Math.max(0, 0.171 * entry.distance_km - entry.co2_kg);
+
+    todayCo2El.textContent = `${newToday.toFixed(3)} kg`;
+    totalTripsEl.textContent = newTrips;
+    savedEl.textContent = `${(currentSaved + saved).toFixed(3)} kg`;
+    logCountEl.textContent = newTrips;
+};
+
+const calcBtn = document.getElementById("calc-btn");
+
+const hasDistance = () => {
+    const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab;
+    if (activeTab === "manual") {
+        const manualDistance = parseFloat(document.getElementById("manual-distance").value || "0");
+        return manualDistance > 0;
+    }
+    return Number.isFinite(selectedDistance) && selectedDistance > 0;
+};
+
+const updateCalcButton = () => {
+    const enabled = Boolean(selectedMode) && hasDistance();
+    calcBtn.disabled = !enabled;
+};
+
+document.getElementById("calc-btn").addEventListener("click", calculate);
+document.getElementById("log-btn").addEventListener("click", logTrip);
+initLogTimes();
+updateCalcButton();
+</script>
+{% endblock %}

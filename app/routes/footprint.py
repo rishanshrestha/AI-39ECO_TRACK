@@ -16,11 +16,6 @@ def electricity():
     return footprint_controller.electricity()
 
 
-@footprint_bp.get("/transport")
-def transport():
-    return footprint_controller.transport()
-
-
 @footprint_bp.get("/food")
 def food():
     return footprint_controller.food()
