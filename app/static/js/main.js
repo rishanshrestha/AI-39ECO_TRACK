@@ -31,6 +31,54 @@ function toggleTheme() {
   if (btn) btn.innerHTML = renderThemeIcon(saved);
 })();
 
+// Landing mobile auth menu
+(function () {
+  const MOBILE_BREAKPOINT = 640;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const nav = document.querySelector(".landing-nav");
+    const toggle = document.getElementById("landing-menu-toggle");
+    const menu = document.getElementById("landing-mobile-menu");
+    if (!nav || !toggle || !menu) return;
+
+    const setOpen = (open) => {
+      nav.classList.toggle("menu-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+      menu.hidden = !open;
+    };
+
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setOpen(!nav.classList.contains("menu-open"));
+    });
+
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a")) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!nav.contains(event.target)) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > MOBILE_BREAKPOINT) {
+        setOpen(false);
+      }
+    });
+  });
+})();
+
 // Auth page compatibility helpers (supports legacy and new auth markup)
 (function () {
   const removeMicrosoftButton = () => {
