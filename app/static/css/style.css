@@ -3534,3 +3534,298 @@ body.light-mode {
     line-height: 1.35;
   }
 }
+
+/* Dashboard mobile polish: keep desktop rules untouched above 760px. */
+@media (max-width: 760px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .main-shell,
+  .dashboard-content {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-content {
+    max-width: none;
+    padding: 16px 12px 28px;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(82vw, 300px);
+    max-width: 300px;
+    height: 100dvh;
+    transform: translateX(-105%);
+    z-index: 80;
+    box-shadow: 22px 0 44px -30px rgba(0, 0, 0, 0.9);
+  }
+
+  .app-shell.sidebar-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .mobile-backdrop {
+    z-index: 70;
+  }
+
+  .app-shell.sidebar-open .mobile-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar {
+    width: min(82vw, 300px);
+    flex-basis: auto;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar .sidebar-profile {
+    display: block;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar .brand-copy,
+  .app-shell.sidebar-collapsed .sidebar .nav-group-title,
+  .app-shell.sidebar-collapsed .sidebar .nav-label {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar .brand,
+  .app-shell.sidebar-collapsed .sidebar .nav-item {
+    justify-content: flex-start;
+    padding-inline: 10px;
+  }
+
+  .topbar {
+    height: 58px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .topbar-toggle,
+  .theme-toggle,
+  .notif-btn,
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 10px;
+  }
+
+  .topbar .search {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    padding: 9px 10px;
+  }
+
+  .topbar .search input {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .topbar-actions {
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .topbar-actions .ask-ai-btn {
+    display: none;
+  }
+
+  .hero-panel {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 20px 18px;
+    margin-bottom: 16px;
+    border-radius: 18px;
+  }
+
+  .hero-panel h1 {
+    max-width: 100%;
+    font-size: clamp(30px, 9vw, 38px);
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+
+  .hero-panel p {
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .hero-actions {
+    gap: 10px;
+  }
+
+  .hero-actions .hero-btn {
+    min-height: 42px;
+  }
+
+  .score-widget {
+    justify-items: center;
+  }
+
+  .score-ring-wrap,
+  .score-ring {
+    width: 142px;
+    height: 142px;
+  }
+
+  .ring-score {
+    font-size: 38px;
+  }
+
+  .metric-grid,
+  .dashboard-grid,
+  .quick-action-grid,
+  .trend-header,
+  .trend-stats,
+  .trend-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-grid,
+  .dashboard-grid,
+  .quick-action-grid {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .metric-card,
+  .panel-card,
+  .quick-action-card {
+    border-radius: 14px;
+  }
+
+  .metric-card {
+    padding: 14px;
+  }
+
+  .metric-value {
+    font-size: 24px;
+  }
+
+  .panel-wide,
+  .panel-side,
+  .trend-card {
+    min-width: 0;
+    padding: 14px;
+  }
+
+  .panel-wide,
+  .trend-card,
+  .trend-header,
+  .trend-chip,
+  .trend-chart-wrap,
+  .trend-card > .card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .trend-header {
+    gap: 10px;
+  }
+
+  .trend-chip {
+    padding: 12px;
+  }
+
+  .trend-chip strong {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+
+  .trend-chart-wrap {
+    height: 220px;
+    padding: 8px 4px 4px;
+  }
+
+  .trend-chip-main strong {
+    font-size: clamp(26px, 8vw, 32px);
+  }
+
+  .trend-chart-wrap canvas,
+  #emissionsTrendChart,
+  #dashboard-trend-chart {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .trend-card > .card {
+    padding: 12px;
+  }
+
+  .trend-card > .card > div {
+    min-width: 0;
+  }
+
+  .trend-card > .card > div:first-child {
+    gap: 10px;
+  }
+
+  .trend-card > .card > div:first-child a {
+    flex-shrink: 0;
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trend-card > .card > div:last-child {
+    flex-wrap: wrap;
+    gap: 8px !important;
+  }
+
+  .forecast-stage {
+    padding-left: 30px;
+    overflow: hidden;
+  }
+
+  .forecast-chart {
+    height: 210px;
+    min-width: 0;
+  }
+
+  .forecast-y-axis {
+    left: 0;
+    font-size: 10px;
+  }
+
+  .forecast-x-axis {
+    left: 30px;
+    font-size: 10px;
+  }
+
+  #emissionsCard [style*="width:200px"] {
+    width: min(200px, 70vw) !important;
+    height: min(200px, 70vw) !important;
+  }
+
+  #emissionsCard canvas {
+    max-width: 100%;
+  }
+
+  #emissionsLegend .em-row > div {
+    grid-template-columns: auto minmax(0, 1fr) auto auto !important;
+    gap: 8px !important;
+  }
+}
