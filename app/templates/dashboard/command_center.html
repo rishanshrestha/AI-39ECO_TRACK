@@ -29,8 +29,8 @@
     </div>
   </div>
 
-  <div class="score-widget">
-    <div class="score-ring-wrap" data-score-widget data-score="{{ ai_score }}">
+  <div class="score-widget" aria-label="AI weighted score card">
+    <div class="score-ring-wrap" data-score-widget data-score="{{ ai_score }}" aria-label="Current AI weighted score: {{ ai_score }} out of 100">
       <svg class="score-ring" viewBox="0 0 120 120" width="130" height="130" aria-hidden="true" focusable="false">
         <circle class="ring-track" cx="60" cy="60" r="52" fill="none"></circle>
         <circle
@@ -48,7 +48,7 @@
         <span class="ring-denom">/ 100</span>
       </div>
     </div>
-    <div class="ring-caption">AI WEIGHTED SCORE</div>
+    <div class="ring-caption">Sustainability Score</div>
   </div>
 </section>
 
