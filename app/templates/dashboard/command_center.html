@@ -56,16 +56,16 @@
   <article class="metric-card">
     <div>
       <p class="metric-title">Today <span class="mini-pill verified">VERIFIED</span></p>
-      <p class="metric-value">9.8 kg CO₂</p>
-      <p class="metric-delta positive">↓ 28.5% vs global avg</p>
+      <p class="metric-value">{{ "%.1f"|format(today_total_kg) }} kg CO₂</p>
+      <p class="metric-delta {% if global_status_color == '#e24b4a' %}negative{% else %}positive{% endif %}">{{ global_status }} vs global avg</p>
     </div>
     <span class="metric-icon msr">eco</span>
   </article>
   <article class="metric-card">
     <div>
       <p class="metric-title">This month <span class="mini-pill verified">VERIFIED</span></p>
-      <p class="metric-value">312 kg CO₂</p>
-      <p class="metric-delta positive">↓ 4.2% vs last</p>
+      <p class="metric-value">{{ "%.1f"|format(monthly_total_display) }} kg CO₂</p>
+      <p class="metric-delta {% if pct_change_vs_last_month > 0 %}negative{% else %}positive{% endif %}">{{ pct_change_label|replace('month', '') }}</p>
     </div>
     <span class="metric-icon msr">monitoring</span>
   </article>
