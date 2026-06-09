@@ -4,6 +4,7 @@
 .electricity-shell {
     --bg: #0d1117;
     --card: #161b22;
+    --card-soft: #0f141b;
     --border: #21262d;
     --green: #3fb950;
     --amber: #d29922;
@@ -11,8 +12,25 @@
     --red: #f85149;
     --text: #f0f6fc;
     --muted: #8b949e;
+    --btn-text: #0d1117;
     color: var(--text);
     background: var(--bg);
+    border-radius: 12px;
+    padding: 2px;
+}
+
+[data-theme="light"] .electricity-shell {
+    --bg: #eef3f8;
+    --card: #ffffff;
+    --card-soft: #f6f8fc;
+    --border: #d6e0ea;
+    --green: #16864f;
+    --amber: #bd7a00;
+    --blue: #1e67d6;
+    --red: #d93025;
+    --text: #102133;
+    --muted: #4f6477;
+    --btn-text: #ffffff;
 }
 
 .electricity-shell .stats-row,
@@ -67,7 +85,7 @@
 .appliance-card {
     border: 0.5px solid var(--border);
     border-radius: 10px;
-    background: #0f141b;
+    background: var(--card-soft);
     color: var(--text);
     padding: 10px;
     cursor: pointer;
@@ -115,9 +133,13 @@
     width: 100%;
     border: 0.5px solid var(--border);
     border-radius: 10px;
-    background: #0f141b;
+    background: var(--card-soft);
     color: var(--text);
     padding: 10px;
+}
+
+.field input::placeholder {
+    color: var(--muted);
 }
 
 .btn {
@@ -130,13 +152,13 @@
 
 .btn-primary {
     background: var(--blue);
-    color: #0d1117;
+    color: var(--btn-text);
 }
 
 .btn-log {
     width: 100%;
     background: var(--green);
-    color: #0d1117;
+    color: var(--btn-text);
     display: none;
 }
 
@@ -165,7 +187,7 @@
 }
 
 .bar-track {
-    background: #0f141b;
+    background: var(--card-soft);
     border: 0.5px solid var(--border);
     border-radius: 999px;
     overflow: hidden;
@@ -214,7 +236,7 @@
 .activity-item {
     border: 0.5px solid var(--border);
     border-radius: 10px;
-    background: #0f141b;
+    background: var(--card-soft);
     padding: 10px 12px;
     display: grid;
     grid-template-columns: 34px 1fr auto auto;
