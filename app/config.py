@@ -22,7 +22,7 @@ class Config:
     WAQI_TOKEN = os.getenv("WAQI_TOKEN", "")
     WAQI_CITY = os.getenv("WAQI_CITY", "kathmandu")
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-    GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
+    ORS_API_KEY = os.getenv("ORS_API_KEY", "")
     MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.gmail.com")
     MAIL_PORT = int(os.getenv("MAIL_PORT", 587))
     MAIL_USE_TLS = True

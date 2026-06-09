@@ -1,4 +1,12 @@
 {% extends "base.html" %}
+{% block head_extra %}
+{{ super() }}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+/>
+{% endblock %}
 {% block content %}
 <style>
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap");
@@ -194,12 +202,31 @@
     font-size: 12px;
 }
 
-.map-placeholder {
-    background: var(--bg3);
-    border: 1px dashed var(--border);
+.route-map {
+    background: #dbe7f2;
+    border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 10px;
     margin-bottom: 12px;
+    height: 400px;
+    overflow: hidden;
+}
+
+#map .leaflet-container,
+#map.leaflet-container,
+#map .leaflet-pane {
+    background: #dbe7f2 !important;
+}
+
+#map img,
+#map .leaflet-tile {
+    max-width: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    mix-blend-mode: normal !important;
+}
+
+.route-map .leaflet-control-zoom a {
+    color: #0b0f13;
 }
 
 .autocomplete {
@@ -536,16 +563,7 @@
                 </div>
 
                 <div class="tab-panel active" id="tab-map">
-                    <div class="map-placeholder">
-                        <svg viewBox="0 0 400 200" width="100%" height="200" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="400" height="200" fill="#0f1720" rx="12" />
-                            <path d="M40 140 Q140 60 220 80 T360 60" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="6 4" />
-                            <circle cx="60" cy="120" r="6" fill="#22c55e" />
-                            <circle cx="320" cy="80" r="6" fill="#ef4444" />
-                            <text id="origin-label" x="55" y="150" fill="#94a3b8" font-size="12">Origin</text>
-                            <text id="destination-label" x="300" y="110" fill="#94a3b8" font-size="12">Destination</text>
-                        </svg>
-                    </div>
+                    <div id="map" class="route-map" style="height: 400px;" aria-label="Route map"></div>
                     <div class="field autocomplete">
                         <label>Origin</label>
                         <input id="origin-input" type="text" placeholder="Select origin" autocomplete="off" />
@@ -557,9 +575,14 @@
                         <input id="destination-input" type="text" placeholder="Select destination" autocomplete="off" />
                         <div class="suggestions" id="destination-suggestions"></div>
                     </div>
-                    <button class="primary-btn" type="button" id="distance-btn">Calculate Distance via Google Maps</button>
+                    {% if ors_enabled %}
+                        <button class="primary-btn" type="button" id="distance-btn">Calculate Distance via OpenRouteService</button>
+                        <div class="result-meta" style="margin-top: 8px;">Using OpenRouteService (configured via ORS_API_KEY)</div>
+                    {% else %}
+                        <button class="primary-btn" type="button" id="distance-btn" disabled>Calculate Distance</button>
+                        <div class="result-meta" style="margin-top: 8px;">Map API key required — configure `ORS_API_KEY` in config</div>
+                    {% endif %}
                     <div class="distance-card" id="distance-card"></div>
-                    <div class="result-meta" style="margin-top: 8px;">Google Maps API key required — configure in config.py</div>
                 </div>
 
                 <div class="tab-panel" id="tab-manual">
@@ -625,6 +648,10 @@
 
 <div class="toast" id="toast"></div>
 
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+></script>
 <script>
 const EMISSION_FACTORS = {
     "Car": 0.171,
@@ -686,6 +713,40 @@ const NEPAL_PLACES = [
 let selectedMode = null;
 let selectedDistance = null;
 let lastResult = null;
+let orsApiKey = null;
+let map = null;
+let routeLayer = null;
+let originMarker = null;
+let destinationMarker = null;
+let activeTileLayer = null;
+let activeTileProviderIndex = 0;
+
+const TILE_PROVIDERS = [
+    {
+        url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        options: {
+            maxZoom: 19,
+            subdomains: ["a", "b", "c"],
+            attribution: "&copy; OpenStreetMap contributors",
+        },
+    },
+    {
+        url: "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+        options: {
+            maxZoom: 19,
+            subdomains: ["a", "b", "c"],
+            attribution: "&copy; OpenStreetMap contributors, HOT",
+        },
+    },
+    {
+        url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        options: {
+            maxZoom: 20,
+            subdomains: ["a", "b", "c", "d"],
+            attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        },
+    },
+];
 
 const csrfToken = () => {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -756,11 +817,14 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
         document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "map" && map) {
+            setTimeout(() => map.invalidateSize(), 50);
+        }
         updateCalcButton();
     });
 });
 
-const bindAutocomplete = (inputId, suggestionId, labelId) => {
+const bindAutocomplete = (inputId, suggestionId) => {
     const input = document.getElementById(inputId);
     const suggestions = document.getElementById(suggestionId);
     input.addEventListener("input", () => {
@@ -778,7 +842,6 @@ const bindAutocomplete = (inputId, suggestionId, labelId) => {
                 item.addEventListener("click", () => {
                     input.value = place;
                     suggestions.innerHTML = "";
-                    document.getElementById(labelId).textContent = place;
                 });
                 suggestions.appendChild(item);
             });
@@ -790,21 +853,143 @@ const bindAutocomplete = (inputId, suggestionId, labelId) => {
     });
 };
 
-bindAutocomplete("origin-input", "origin-suggestions", "origin-label");
-bindAutocomplete("destination-input", "destination-suggestions", "destination-label");
+bindAutocomplete("origin-input", "origin-suggestions");
+bindAutocomplete("destination-input", "destination-suggestions");
+
+const initRouteMap = () => {
+    map = L.map("map", {
+        zoomControl: true,
+        attributionControl: true,
+    }).setView([27.7172, 85.3240], 12);
+
+    const loadTileProvider = (providerIndex) => {
+        if (!map || providerIndex >= TILE_PROVIDERS.length) {
+            return;
+        }
+
+        if (activeTileLayer) {
+            map.removeLayer(activeTileLayer);
+            activeTileLayer = null;
+        }
+
+        activeTileProviderIndex = providerIndex;
+        const provider = TILE_PROVIDERS[providerIndex];
+        let tileErrors = 0;
+
+        activeTileLayer = L.tileLayer(provider.url, {
+            ...provider.options,
+            crossOrigin: true,
+        });
+
+        activeTileLayer.on("tileerror", () => {
+            tileErrors += 1;
+            if (tileErrors >= 4 && activeTileProviderIndex < TILE_PROVIDERS.length - 1) {
+                loadTileProvider(activeTileProviderIndex + 1);
+            }
+        });
+
+        activeTileLayer.addTo(map);
+    };
+
+    loadTileProvider(0);
+};
+
+const getOrsApiKey = async () => {
+    if (orsApiKey) {
+        return orsApiKey;
+    }
+    const response = await fetch("/footprint/api/ors-key");
+    const data = await response.json();
+    if (!response.ok || !data.api_key) {
+        throw new Error(data.error || "ORS_API_KEY is not configured");
+    }
+    orsApiKey = data.api_key;
+    return orsApiKey;
+};
+
+const geocodeLocation = async (query, apiKey) => {
+    const geocodeUrl = new URL("https://api.openrouteservice.org/geocode/search");
+    geocodeUrl.searchParams.set("text", query);
+    geocodeUrl.searchParams.set("size", "1");
+
+    const response = await fetch(geocodeUrl.toString(), {
+        method: "GET",
+        headers: {
+            "Authorization": apiKey,
+            "Accept": "application/json",
+        },
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error?.message || "Unable to geocode location");
+    }
+    const feature = (data.features || [])[0];
+    if (!feature) {
+        throw new Error(`Location not found: ${query}`);
+    }
+    const [lon, lat] = feature.geometry.coordinates;
+    return {
+        lat,
+        lon,
+        label: feature.properties?.label || query,
+    };
+};
+
+const clearRouteLayers = () => {
+    if (routeLayer) {
+        map.removeLayer(routeLayer);
+        routeLayer = null;
+    }
+    if (originMarker) {
+        map.removeLayer(originMarker);
+        originMarker = null;
+    }
+    if (destinationMarker) {
+        map.removeLayer(destinationMarker);
+        destinationMarker = null;
+    }
+};
+
+const drawRouteOnMap = (routeGeoJson, originPoint, destinationPoint) => {
+    clearRouteLayers();
+    routeLayer = L.geoJSON(routeGeoJson, {
+        style: {
+            color: "#22c55e",
+            weight: 5,
+            opacity: 0.9,
+        },
+    }).addTo(map);
+
+    originMarker = L.marker([originPoint.lat, originPoint.lon]).addTo(map).bindPopup("Origin");
+    destinationMarker = L.marker([destinationPoint.lat, destinationPoint.lon]).addTo(map).bindPopup("Destination");
+
+    const bounds = routeLayer.getBounds();
+    if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [25, 25] });
+    }
+};
+
+const formatDuration = (durationSeconds) => {
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+        return "";
+    }
+    const totalMinutes = Math.round(durationSeconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours > 0) {
+        return `${hours} hr ${minutes} min`;
+    }
+    return `${minutes} min`;
+};
 
 document.getElementById("manual-distance").addEventListener("input", updateCalcButton);
 
 document.getElementById("swap-btn").addEventListener("click", () => {
     const originInput = document.getElementById("origin-input");
     const destinationInput = document.getElementById("destination-input");
-    const originLabel = document.getElementById("origin-label");
-    const destinationLabel = document.getElementById("destination-label");
     const temp = originInput.value;
     originInput.value = destinationInput.value;
     destinationInput.value = temp;
-    originLabel.textContent = originInput.value || "Origin";
-    destinationLabel.textContent = destinationInput.value || "Destination";
 });
 
 document.getElementById("distance-btn").addEventListener("click", async () => {
@@ -820,24 +1005,64 @@ document.getElementById("distance-btn").addEventListener("click", async () => {
     card.className = "distance-card";
     card.style.display = "block";
     card.textContent = "Fetching distance...";
+    const distanceBtn = document.getElementById("distance-btn");
+    distanceBtn.disabled = true;
     try {
-        const resp = await fetch(`/footprint/api/distance?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`);
-        const data = await resp.json();
-        if (!resp.ok) {
+        const apiKey = await getOrsApiKey();
+        const [originPoint, destinationPoint] = await Promise.all([
+            geocodeLocation(origin, apiKey),
+            geocodeLocation(destination, apiKey),
+        ]);
+
+        const directionsResponse = await fetch("https://api.openrouteservice.org/v2/directions/driving-car/geojson", {
+            method: "POST",
+            headers: {
+                "Authorization": apiKey,
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                coordinates: [
+                    [originPoint.lon, originPoint.lat],
+                    [destinationPoint.lon, destinationPoint.lat],
+                ],
+            }),
+        });
+        const routeGeoJson = await directionsResponse.json();
+        if (!directionsResponse.ok) {
             card.className = "distance-card error";
-            card.textContent = data.error || "API key not configured — use Manual tab";
+            card.textContent = routeGeoJson.error?.message || "Unable to fetch route from OpenRouteService";
             selectedDistance = null;
+            clearRouteLayers();
             updateCalcButton();
             return;
         }
-        selectedDistance = data.distance_km;
-        card.textContent = `${data.distance_km} km • ${data.duration}`;
+
+        const feature = (routeGeoJson.features || [])[0];
+        const summary = feature?.properties?.summary || {};
+        const distanceKm = Number(summary.distance || 0) / 1000;
+        const durationText = formatDuration(Number(summary.duration || 0));
+        if (!distanceKm) {
+            throw new Error("Route not found");
+        }
+
+        selectedDistance = Number(distanceKm.toFixed(1));
+        drawRouteOnMap(routeGeoJson, originPoint, destinationPoint);
+        card.className = "distance-card";
+        card.textContent = durationText
+            ? `${selectedDistance} km • ${durationText}`
+            : `${selectedDistance} km`;
         updateCalcButton();
     } catch (err) {
         card.className = "distance-card error";
-        card.textContent = "API key not configured — use Manual tab";
+        card.textContent = err.message || "Unable to fetch route from OpenRouteService";
         selectedDistance = null;
+        clearRouteLayers();
         updateCalcButton();
+    } finally {
+        {% if ors_enabled %}
+        distanceBtn.disabled = false;
+        {% endif %}
     }
 });
 
@@ -1042,6 +1267,7 @@ const updateCalcButton = () => {
 
 document.getElementById("calc-btn").addEventListener("click", calculate);
 document.getElementById("log-btn").addEventListener("click", logTrip);
+initRouteMap();
 initLogTimes();
 updateCalcButton();
 </script>

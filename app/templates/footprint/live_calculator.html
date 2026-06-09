@@ -88,6 +88,137 @@
     border-bottom-color: #cfd8e3 !important;
     text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
   }
+
+  @media (max-width: 760px) {
+    #live-calc-root,
+    #live-calc-root * {
+      min-width: 0;
+    }
+
+    #live-calc-root {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    #live-calc-root > div {
+      width: 100%;
+      gap: 14px !important;
+    }
+
+    #live-calc-root > div > div {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    #live-calc-root > div > div:first-child {
+      grid-template-columns: 1fr !important;
+      justify-items: center;
+      gap: 14px !important;
+      padding: 18px 14px !important;
+      text-align: center;
+    }
+
+    #live-calc-root > div > div:first-child > div:nth-child(2) {
+      width: 100%;
+    }
+
+    #live-calc-root > div > div:first-child > div:nth-child(2) > div:last-child {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px !important;
+      justify-items: center;
+      margin-top: 14px !important;
+    }
+
+    #live-calc-root > div > div:first-child > div:nth-child(2) > div:last-child > div {
+      width: 100%;
+      padding: 10px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) {
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div {
+      padding: 14px !important;
+      border-radius: 14px !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:first-child {
+      align-items: flex-start !important;
+      gap: 12px !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:first-child > div:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:first-child > span {
+      flex: 0 0 auto;
+      max-width: 74px;
+      font-size: 20px !important;
+      line-height: 1.05 !important;
+      text-align: right;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:nth-child(2) > div {
+      display: grid !important;
+      grid-template-columns: 22px minmax(64px, 0.8fr) minmax(92px, 1fr) minmax(48px, auto);
+      gap: 8px !important;
+      align-items: center !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) input[type="range"] {
+      width: 100%;
+      min-width: 0;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) [id$="-val"] {
+      min-width: 0 !important;
+      max-width: 58px;
+      font-size: 12px !important;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #live-calc-root > div > div:nth-of-type(5) {
+      padding: 14px !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(5) > div {
+      gap: 10px !important;
+    }
+
+    #live-calc-root > div > div:last-child {
+      align-items: flex-start !important;
+      flex-direction: column;
+      padding: 14px !important;
+    }
+  }
+
+  @media (max-width: 420px) {
+    #live-calc-root > div > div:first-child > div:nth-child(2) > div:last-child {
+      grid-template-columns: 1fr;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:nth-child(2) > div {
+      grid-template-columns: 20px minmax(58px, 0.75fr) minmax(86px, 1fr) minmax(42px, auto);
+      gap: 7px !important;
+    }
+
+    #live-calc-root > div > div:nth-of-type(3) > div > div:first-child > span {
+      max-width: 64px;
+      font-size: 18px !important;
+    }
+  }
 </style>
 {% endblock %}
 {% block content %}

@@ -1,0 +1,544 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.electricity-shell {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #21262d;
+    --green: #3fb950;
+    --amber: #d29922;
+    --blue: #58a6ff;
+    --red: #f85149;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    color: var(--text);
+    background: var(--bg);
+}
+
+.electricity-shell .stats-row,
+.electricity-shell .row-two,
+.electricity-shell .row-three {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.electricity-shell .stats-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.electricity-shell .row-two,
+.electricity-shell .row-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.electricity-shell .card {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.stat-value.green { color: var(--green); }
+.stat-value.amber { color: var(--amber); }
+
+.card-title {
+    margin: 0 0 14px;
+    font-size: 18px;
+}
+
+.appliance-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.appliance-card {
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    background: #0f141b;
+    color: var(--text);
+    padding: 10px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.appliance-card.active {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.35);
+}
+
+.appliance-icon {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.appliance-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.appliance-range {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.calc-form {
+    display: grid;
+    gap: 10px;
+}
+
+.field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    background: #0f141b;
+    color: var(--text);
+    padding: 10px;
+}
+
+.btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: var(--blue);
+    color: #0d1117;
+}
+
+.btn-log {
+    width: 100%;
+    background: var(--green);
+    color: #0d1117;
+    display: none;
+}
+
+.result-box {
+    display: none;
+    margin-top: 10px;
+    background: rgba(63, 185, 80, 0.12);
+    border: 0.5px solid rgba(63, 185, 80, 0.5);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--green);
+    font-weight: 600;
+}
+
+.bar-list {
+    display: grid;
+    gap: 10px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 50px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+}
+
+.bar-track {
+    background: #0f141b;
+    border: 0.5px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    height: 10px;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--green);
+}
+
+.bar-fill.top {
+    background: var(--amber);
+}
+
+.tips-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tips-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    margin-top: 6px;
+    background: var(--green);
+    flex-shrink: 0;
+}
+
+.activity-list {
+    display: grid;
+    gap: 8px;
+}
+
+.activity-item {
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    background: #0f141b;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 34px 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.activity-icon {
+    font-size: 18px;
+}
+
+.activity-main {
+    font-size: 13px;
+}
+
+.activity-sub {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.activity-co2 {
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.activity-time {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.empty {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 992px) {
+    .electricity-shell .stats-row,
+    .electricity-shell .row-two,
+    .electricity-shell .row-three {
+        grid-template-columns: 1fr;
+    }
+
+    .appliance-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .activity-item {
+        grid-template-columns: 34px 1fr;
+    }
+}
+</style>
+
+<section class="electricity-shell">
+    <div class="stats-row">
+        <div class="card">
+            <div class="stat-label">Today's Electricity CO2</div>
+            <div class="stat-value green" id="today-co2">{{ "%.3f"|format(today_co2) }} kg</div>
+        </div>
+        <div class="card">
+            <div class="stat-label">Total kWh Logged</div>
+            <div class="stat-value" id="total-kwh">{{ "%.3f"|format(total_kwh_logged) }} kWh</div>
+        </div>
+        <div class="card">
+            <div class="stat-label">Monthly Estimate</div>
+            <div class="stat-value amber" id="monthly-estimate-stat">{{ "%.3f"|format(monthly_estimate) }} kg</div>
+        </div>
+    </div>
+
+    <div class="row-two">
+        <div class="card">
+            <h3 class="card-title">Appliance Selector</h3>
+            <div class="appliance-grid" id="appliance-grid">
+                <button type="button" class="appliance-card" data-name="Lighting" data-min="10" data-max="60">
+                    <span class="appliance-icon">💡</span>
+                    <span class="appliance-name">Lighting</span>
+                    <span class="appliance-range">10-60W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="AC/Heater" data-min="1000" data-max="3000">
+                    <span class="appliance-icon">❄️</span>
+                    <span class="appliance-name">AC/Heater</span>
+                    <span class="appliance-range">1000-3000W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Computer" data-min="100" data-max="400">
+                    <span class="appliance-icon">🖥️</span>
+                    <span class="appliance-name">Computer</span>
+                    <span class="appliance-range">100-400W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Television" data-min="50" data-max="200">
+                    <span class="appliance-icon">📺</span>
+                    <span class="appliance-name">Television</span>
+                    <span class="appliance-range">50-200W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Washing Machine" data-min="500" data-max="2000">
+                    <span class="appliance-icon">🧺</span>
+                    <span class="appliance-name">Washing Machine</span>
+                    <span class="appliance-range">500-2000W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Cooking" data-min="1000" data-max="2500">
+                    <span class="appliance-icon">🔥</span>
+                    <span class="appliance-name">Cooking</span>
+                    <span class="appliance-range">1000-2500W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Refrigerator" data-min="100" data-max="400">
+                    <span class="appliance-icon">🧊</span>
+                    <span class="appliance-name">Refrigerator</span>
+                    <span class="appliance-range">100-400W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Water Heater" data-min="1500" data-max="4000">
+                    <span class="appliance-icon">🚿</span>
+                    <span class="appliance-name">Water Heater</span>
+                    <span class="appliance-range">1500-4000W</span>
+                </button>
+                <button type="button" class="appliance-card" data-name="Custom" data-min="0" data-max="0">
+                    <span class="appliance-icon">⚡</span>
+                    <span class="appliance-name">Custom</span>
+                    <span class="appliance-range">Manual watts input</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">Calculate CO2 Emissions</h3>
+            <div class="calc-form">
+                <div class="field">
+                    <label for="power-watts">Power (Watts)</label>
+                    <input id="power-watts" type="number" min="1" step="1" required>
+                </div>
+                <div class="field">
+                    <label for="usage-hours">Usage Duration (hours)</label>
+                    <input id="usage-hours" type="number" min="0.1" step="0.1" required>
+                </div>
+                <div class="field">
+                    <label for="grid-source">Energy Source / Grid</label>
+                    <select id="grid-source">
+                        {% for source in grid_sources %}
+                        <option value="{{ source.co2_factor }}" data-name="{{ source.name }}">{{ source.name }} ({{ source.co2_factor }} kg/kWh)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="num-units">Number of Units</label>
+                    <input id="num-units" type="number" min="1" step="1" value="1" required>
+                </div>
+                <button class="btn btn-primary" type="button" id="calc-btn">Calculate CO2 Emissions</button>
+                <div class="result-box" id="result-box"></div>
+                <button class="btn btn-log" type="button" id="log-btn">Log this activity</button>
+            </div>
+
+            <form id="log-form" method="post" action="{{ url_for('electricity.electricity_log') }}" style="display:none;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="appliance_name" id="log-appliance-name">
+                <input type="hidden" name="power_watts" id="log-power-watts">
+                <input type="hidden" name="duration_hours" id="log-duration-hours">
+                <input type="hidden" name="num_units" id="log-num-units">
+                <input type="hidden" name="grid_source" id="log-grid-source">
+                <input type="hidden" name="grid_factor" id="log-grid-factor">
+                <input type="hidden" name="energy_kwh" id="log-energy-kwh">
+                <input type="hidden" name="co2_kg" id="log-co2-kg">
+            </form>
+        </div>
+    </div>
+
+    <div class="row-three">
+        <div class="card">
+            <h3 class="card-title">Emissions by Appliance</h3>
+            <div class="bar-list">
+                {% if chart_data %}
+                    {% for row in chart_data %}
+                    <div class="bar-row">
+                        <div>{{ row.appliance_name }}</div>
+                        <div class="bar-track">
+                            <div class="bar-fill {% if loop.first %}top{% endif %}" style="width: {{ row.percentage }}%;"></div>
+                        </div>
+                        <div>{{ "%.1f"|format(row.percentage) }}%</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty">No electricity logs yet for this month.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">Energy Saving Tips</h3>
+            <ul class="tips-list">
+                <li><span class="dot"></span><span>Switch to LED bulbs uses 80% less energy</span></li>
+                <li><span class="dot"></span><span>Set AC to 24-28C to cut usage by 30%</span></li>
+                <li><span class="dot"></span><span>Unplug standby devices they use 5-10% of bill</span></li>
+                <li><span class="dot"></span><span>Nepal has excellent solar potential year-round</span></li>
+                <li><span class="dot"></span><span>Wash in cold water saves 90% washing energy</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">Activity Log</h3>
+        <div class="activity-list">
+            {% if activity_logs %}
+                {% for log in activity_logs %}
+                <div class="activity-item">
+                    <div class="activity-icon">{{ appliance_icons.get(log.appliance_name, '⚡') }}</div>
+                    <div class="activity-main">
+                        <div>{{ log.appliance_name }}</div>
+                        <div class="activity-sub">{{ "%.2f"|format(log.duration_hours) }} hr · {{ log.power_watts }}W · x{{ log.num_units }}</div>
+                    </div>
+                    <div class="activity-co2">{{ "%.3f"|format(log.co2_kg) }} kg</div>
+                    <div class="activity-time">{{ log.logged_at.strftime('%Y-%m-%d %H:%M') if log.logged_at else '' }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">No electricity activities logged yet.</div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+    const applianceButtons = Array.from(document.querySelectorAll(".appliance-card"));
+    const powerInput = document.getElementById("power-watts");
+    const hoursInput = document.getElementById("usage-hours");
+    const unitsInput = document.getElementById("num-units");
+    const gridSelect = document.getElementById("grid-source");
+    const calcBtn = document.getElementById("calc-btn");
+    const logBtn = document.getElementById("log-btn");
+    const resultBox = document.getElementById("result-box");
+    const logForm = document.getElementById("log-form");
+
+    let selectedAppliance = "Custom";
+    let latestResult = null;
+
+    const csrfToken = "{{ csrf_token() }}";
+
+    applianceButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            applianceButtons.forEach((card) => card.classList.remove("active"));
+            btn.classList.add("active");
+
+            const min = Number(btn.dataset.min || 0);
+            const max = Number(btn.dataset.max || 0);
+            selectedAppliance = btn.dataset.name || "Custom";
+
+            if (selectedAppliance !== "Custom" && min > 0 && max >= min) {
+                powerInput.value = Math.round((min + max) / 2);
+            }
+        });
+    });
+
+    calcBtn.addEventListener("click", async () => {
+        const watts = Number(powerInput.value || 0);
+        const hours = Number(hoursInput.value || 0);
+        const units = Number(unitsInput.value || 1);
+        const gridFactor = Number(gridSelect.value || 0);
+
+        if (watts <= 0 || hours <= 0 || units <= 0) {
+            resultBox.style.display = "block";
+            resultBox.textContent = "Please enter valid watts, duration, and units.";
+            resultBox.style.color = "#f85149";
+            logBtn.style.display = "none";
+            return;
+        }
+
+        calcBtn.disabled = true;
+        calcBtn.textContent = "Calculating...";
+
+        try {
+            const response = await fetch("{{ url_for('electricity.electricity_calculate') }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({
+                    watts: watts,
+                    hours: hours,
+                    units: units,
+                    grid_factor: gridFactor,
+                }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to calculate emissions");
+            }
+
+            latestResult = data;
+            resultBox.style.display = "block";
+            resultBox.style.color = "#3fb950";
+            resultBox.innerHTML = `
+                <div>Energy used: ${data.energy_kwh.toFixed(4)} kWh</div>
+                <div>CO2 emitted: ${data.co2_kg.toFixed(4)} kg</div>
+                <div>Monthly estimate: ${data.monthly_estimate.toFixed(4)} kg</div>
+            `;
+            logBtn.style.display = "block";
+        } catch (error) {
+            resultBox.style.display = "block";
+            resultBox.style.color = "#f85149";
+            resultBox.textContent = error.message;
+            logBtn.style.display = "none";
+        } finally {
+            calcBtn.disabled = false;
+            calcBtn.textContent = "Calculate CO2 Emissions";
+        }
+    });
+
+    logBtn.addEventListener("click", () => {
+        if (!latestResult) {
+            return;
+        }
+
+        const selectedOption = gridSelect.options[gridSelect.selectedIndex];
+        document.getElementById("log-appliance-name").value = selectedAppliance;
+        document.getElementById("log-power-watts").value = powerInput.value;
+        document.getElementById("log-duration-hours").value = hoursInput.value;
+        document.getElementById("log-num-units").value = unitsInput.value;
+        document.getElementById("log-grid-source").value = selectedOption?.dataset.name || "Nepal Grid";
+        document.getElementById("log-grid-factor").value = gridSelect.value;
+        document.getElementById("log-energy-kwh").value = latestResult.energy_kwh;
+        document.getElementById("log-co2-kg").value = latestResult.co2_kg;
+
+        logForm.submit();
+    });
+})();
+</script>
+{% endblock %}
+

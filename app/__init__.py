@@ -385,6 +385,51 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_electricity_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS electricity_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    appliance_name VARCHAR(100) NOT NULL,
+                    power_watts INT NOT NULL,
+                    duration_hours DECIMAL(8,2) NOT NULL,
+                    num_units INT NOT NULL DEFAULT 1,
+                    grid_source VARCHAR(100) NOT NULL,
+                    grid_factor DECIMAL(8,4) NOT NULL,
+                    energy_kwh DECIMAL(10,4) NOT NULL,
+                    co2_kg DECIMAL(10,4) NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_electricity_logs_user_logged (user_id, logged_at),
+                    CONSTRAINT fk_electricity_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS grid_sources (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL UNIQUE,
+                    co2_factor DECIMAL(8,4) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            cursor.executemany(
+                "INSERT IGNORE INTO grid_sources (name, co2_factor) VALUES (%s, %s)",
+                [
+                    ("Nepal Grid", 0.04),
+                    ("Hydropower", 0.01),
+                    ("Solar", 0.0),
+                    ("Diesel Generator", 0.78),
+                ],
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
@@ -392,6 +437,7 @@ def create_app():
         ensure_food_tables()
         ensure_monthly_trends_tables()
         ensure_eco_tips_cache_table()
+        ensure_electricity_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -412,6 +458,7 @@ def create_app():
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
+    from app.controllers.electricity_controller import electricity_bp
     from app.controllers.transport_controller import transport_bp
 
     app.register_blueprint(auth_bp)
@@ -429,6 +476,7 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
+    app.register_blueprint(electricity_bp)
     app.register_blueprint(transport_bp)
 
     @app.before_request
