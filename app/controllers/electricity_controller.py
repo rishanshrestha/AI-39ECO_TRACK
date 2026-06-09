@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from app.utils.extensions import get_db_connection
 
@@ -27,7 +27,10 @@ DEFAULT_GRID_SOURCES = [
 
 
 def _get_user_id() -> int | None:
-    user_id = session.get("user_id")
+    # Prefer Flask-Login identity, then fall back to legacy session storage.
+    user_id = current_user.get_id() if getattr(current_user, "is_authenticated", False) else None
+    if not user_id:
+        user_id = session.get("user_id")
     try:
         return int(user_id)
     except (TypeError, ValueError):
