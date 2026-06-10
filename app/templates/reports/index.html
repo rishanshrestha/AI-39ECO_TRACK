@@ -1,0 +1,654 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block head_extra %}
+<style>
+	.reports-page {
+		display: grid;
+		gap: 18px;
+		color: #e5f3ee;
+	}
+
+	.reports-head h1 {
+		margin: 0;
+		font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+		color: #f8fafc;
+	}
+
+	.reports-head p {
+		margin: 6px 0 0;
+		color: #9db6ad;
+		font-size: 0.95rem;
+	}
+
+	.reports-card {
+		background: #0f1117;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 14px;
+		padding: 14px;
+	}
+
+	.range-form {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		align-items: center;
+	}
+
+	.range-buttons {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.range-btn {
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		background: #131a22;
+		color: #d6e4e0;
+		border-radius: 999px;
+		padding: 8px 12px;
+		font-size: 0.85rem;
+		cursor: pointer;
+	}
+
+	.range-btn.active {
+		background: rgba(0, 200, 150, 0.2);
+		border-color: #00c896;
+		color: #7ef8d2;
+		font-weight: 600;
+	}
+
+	.range-custom {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		margin-left: auto;
+	}
+
+	.range-custom input,
+	.range-custom button {
+		border-radius: 10px;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		background: #0b1220;
+		color: #e6f3ee;
+		padding: 8px 10px;
+	}
+
+	.range-custom button {
+		background: #00c896;
+		color: #04110d;
+		font-weight: 700;
+		cursor: pointer;
+		border-color: transparent;
+	}
+
+	.summary-grid {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	.summary-card {
+		background: #0f1720;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 12px;
+		padding: 12px;
+	}
+
+	.summary-label {
+		font-size: 0.75rem;
+		color: #9bb1a7;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.summary-value {
+		margin-top: 6px;
+		font-size: 1.15rem;
+		font-weight: 700;
+		color: #f4faf8;
+	}
+
+	.summary-meta {
+		margin-top: 4px;
+		color: #95aeb1;
+		font-size: 0.8rem;
+	}
+
+	.risk-banner {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 10px;
+		border-radius: 12px;
+		padding: 12px 14px;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	.risk-banner.green {
+		background: rgba(22, 163, 74, 0.18);
+		border-color: rgba(74, 222, 128, 0.38);
+	}
+
+	.risk-banner.yellow {
+		background: rgba(245, 158, 11, 0.16);
+		border-color: rgba(245, 158, 11, 0.4);
+	}
+
+	.risk-banner.red {
+		background: rgba(239, 68, 68, 0.16);
+		border-color: rgba(239, 68, 68, 0.42);
+	}
+
+	.risk-title {
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		min-width: 680px;
+	}
+
+	th,
+	td {
+		text-align: left;
+		padding: 10px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		font-size: 0.9rem;
+	}
+
+	thead th {
+		color: #8fdcc4;
+		font-size: 0.78rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		background: rgba(11, 18, 30, 0.9);
+	}
+
+	.row-transport td:first-child {
+		color: #22c55e;
+		font-weight: 600;
+	}
+
+	.row-electricity td:first-child {
+		color: #3b82f6;
+		font-weight: 600;
+	}
+
+	.row-food td:first-child {
+		color: #f59e0b;
+		font-weight: 600;
+	}
+
+	.row-other td:first-child {
+		color: #ef4444;
+		font-weight: 600;
+	}
+
+	.status-chip {
+		display: inline-flex;
+		align-items: center;
+		border-radius: 999px;
+		padding: 4px 9px;
+		font-size: 0.76rem;
+		font-weight: 700;
+	}
+
+	.status-chip.under {
+		background: rgba(34, 197, 94, 0.2);
+		color: #7cf0a8;
+	}
+
+	.status-chip.near {
+		background: rgba(245, 158, 11, 0.2);
+		color: #ffd58a;
+	}
+
+	.status-chip.over {
+		background: rgba(239, 68, 68, 0.2);
+		color: #ffb2b2;
+	}
+
+	.pagination {
+		margin-top: 10px;
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	.pagination a,
+	.pagination span {
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		border-radius: 8px;
+		padding: 6px 10px;
+		text-decoration: none;
+		color: #d7ece5;
+		font-size: 0.85rem;
+	}
+
+	.insights-list {
+		display: grid;
+		gap: 10px;
+	}
+
+	.insight-item {
+		background: #0b1220;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 10px;
+		padding: 10px;
+		display: grid;
+		gap: 4px;
+	}
+
+	.insight-meta {
+		font-size: 0.75rem;
+		color: #91aab9;
+	}
+
+	.footer-actions {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.btn-export {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		padding: 10px 14px;
+		border-radius: 10px;
+		text-decoration: none;
+		background: #00c896;
+		color: #04120c;
+		font-weight: 700;
+	}
+
+	.back-link {
+		color: #8adfc4;
+		text-decoration: none;
+		font-weight: 600;
+	}
+
+	.empty-note {
+		padding: 14px;
+		border-radius: 10px;
+		border: 1px dashed rgba(255, 255, 255, 0.2);
+		color: #b2c8c0;
+		text-align: center;
+	}
+
+	[data-theme="light"] .reports-page {
+		color: #0f172a;
+	}
+
+	[data-theme="light"] .reports-head h1 {
+		color: #0f172a;
+	}
+
+	[data-theme="light"] .reports-head p {
+		color: #475569;
+	}
+
+	[data-theme="light"] .reports-card {
+		background: #ffffff;
+		border: 1px solid #dbe7df;
+		box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+	}
+
+	[data-theme="light"] .range-btn {
+		background: #f8fafc;
+		color: #1f2937;
+		border-color: #cbd5e1;
+	}
+
+	[data-theme="light"] .range-btn.active {
+		background: rgba(0, 200, 150, 0.16);
+		border-color: #00c896;
+		color: #065f46;
+	}
+
+	[data-theme="light"] .range-custom input {
+		background: #ffffff;
+		color: #0f172a;
+		border-color: #cbd5e1;
+	}
+
+	[data-theme="light"] .range-custom button {
+		background: #00c896;
+		color: #04261b;
+	}
+
+	[data-theme="light"] .summary-card {
+		background: #ffffff;
+		border-color: #dbe7df;
+	}
+
+	[data-theme="light"] .summary-label {
+		color: #64748b;
+	}
+
+	[data-theme="light"] .summary-value {
+		color: #0f172a;
+	}
+
+	[data-theme="light"] .summary-meta {
+		color: #334155;
+	}
+
+	[data-theme="light"] .risk-banner {
+		color: #0f172a;
+		border-width: 1px;
+	}
+
+	[data-theme="light"] .risk-banner.green {
+		background: #ecfdf3;
+		border-color: #86efac;
+		color: #166534;
+	}
+
+	[data-theme="light"] .risk-banner.yellow {
+		background: #fffbeb;
+		border-color: #fcd34d;
+		color: #92400e;
+	}
+
+	[data-theme="light"] .risk-banner.red {
+		background: #fef2f2;
+		border-color: #fca5a5;
+		color: #991b1b;
+	}
+
+	[data-theme="light"] th,
+	[data-theme="light"] td {
+		color: #0f172a;
+		border-bottom-color: #e2e8f0;
+	}
+
+	[data-theme="light"] thead th {
+		background: #f8fafc;
+		color: #0f766e;
+	}
+
+	[data-theme="light"] .status-chip.under {
+		background: #dcfce7;
+		color: #166534;
+	}
+
+	[data-theme="light"] .status-chip.near {
+		background: #fef3c7;
+		color: #92400e;
+	}
+
+	[data-theme="light"] .status-chip.over {
+		background: #fee2e2;
+		color: #991b1b;
+	}
+
+	[data-theme="light"] .pagination a,
+	[data-theme="light"] .pagination span {
+		border-color: #cbd5e1;
+		color: #1f2937;
+		background: #f8fafc;
+	}
+
+	[data-theme="light"] .insight-item {
+		background: #f8fafc;
+		border-color: #dbe7df;
+		color: #0f172a;
+	}
+
+	[data-theme="light"] .insight-meta {
+		color: #64748b;
+	}
+
+	[data-theme="light"] .back-link {
+		color: #0f766e;
+	}
+
+	[data-theme="light"] .empty-note {
+		border-color: #cbd5e1;
+		color: #475569;
+		background: #f8fafc;
+	}
+
+	@media (max-width: 1200px) {
+		.summary-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 700px) {
+		.summary-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.range-custom {
+			margin-left: 0;
+		}
+	}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="reports-page">
+	<header class="reports-head">
+		<h1>Carbon Footprint Report</h1>
+		<p>{{ start_date_display }} - {{ end_date_display }}</p>
+	</header>
+
+	<section class="reports-card">
+		<form class="range-form" method="get" action="{{ url_for('reports.reports_page') }}">
+			<div class="range-buttons">
+				{% for range_val in ['7', '30', '90'] %}
+					<button
+						type="submit"
+						name="range"
+						value="{{ range_val }}"
+						class="range-btn {% if selected_range == range_val %}active{% endif %}"
+					>
+						{{ range_val }} Days
+					</button>
+				{% endfor %}
+			</div>
+
+			<div class="range-custom">
+				<input type="date" name="from" value="{{ from_date }}" aria-label="From date">
+				<input type="date" name="to" value="{{ to_date }}" aria-label="To date">
+				<button type="submit">Apply</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="summary-grid">
+		<article class="summary-card">
+			<div class="summary-label">Total CO2</div>
+			<div class="summary-value">{{ '%.2f'|format(stats.total_co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Daily Average</div>
+			<div class="summary-value">{{ '%.2f'|format(stats.daily_avg) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Peak Day</div>
+			<div class="summary-value">{{ stats.peak_day.date_display }}</div>
+			<div class="summary-meta">{{ '%.2f'|format(stats.peak_day.co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Best Day</div>
+			<div class="summary-value">{{ stats.best_day.date_display }}</div>
+			<div class="summary-meta">{{ '%.2f'|format(stats.best_day.co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Days on Target</div>
+			<div class="summary-value">{{ stats.days_on_target }} / {{ stats.total_days }}</div>
+		</article>
+	</section>
+
+	<section class="risk-banner {{ stats.risk_color }}">
+		<div class="risk-title">
+			{% if stats.risk_color == 'green' %}
+				🟢 Low Risk
+			{% elif stats.risk_color == 'yellow' %}
+				🟡 Moderate Risk
+			{% else %}
+				🔴 High Risk
+			{% endif %}
+		</div>
+		<div>Your emissions vs your daily goal of {{ '%.2f'|format(daily_limit) }} kg</div>
+	</section>
+
+	<section class="reports-card">
+		<h3>Emissions Breakdown</h3>
+		<div class="table-wrap">
+			<table>
+				<thead>
+					<tr>
+						<th>Source</th>
+						<th>CO2 (kg)</th>
+						<th>% of Total</th>
+						<th>Status vs Goal</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for row in breakdown_rows %}
+						<tr class="row-{{ row.category }}">
+							<td>{{ row.category|capitalize }}</td>
+							<td>{{ '%.2f'|format(row.kg) }}</td>
+							<td>{{ '%.2f'|format(row.pct) }}%</td>
+							<td>{{ row.goal_status }}</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<section class="reports-card">
+		<h3>Activity Log Detail</h3>
+		{% if has_logs %}
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Date</th>
+							<th>Category</th>
+							<th>Activity</th>
+							<th>Amount</th>
+							<th>Unit</th>
+							<th>CO2 (kg)</th>
+							<th>Threshold</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for log in logs %}
+							<tr>
+								<td>{{ log.logged_at_display }}</td>
+								<td>{{ log.category|capitalize }}</td>
+								<td>{{ log.activity_name or '-' }}</td>
+								<td>{{ '%.2f'|format(log.amount|float) }}</td>
+								<td>{{ log.unit or '-' }}</td>
+								<td>{{ '%.2f'|format(log.co2_kg|float) }}</td>
+								<td>{{ '%.2f'|format(daily_limit) }}</td>
+								<td>
+									<span class="status-chip {{ log.status }}">
+										{% if log.status == 'under' %}
+											✅ {{ log.status_label }}
+										{% elif log.status == 'near' %}
+											⚠️ {{ log.status_label }}
+										{% else %}
+											❌ {{ log.status_label }}
+										{% endif %}
+									</span>
+								</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+
+			<div class="pagination">
+				{% if page > 1 %}
+					<a href="{{ url_for('reports.reports_page') }}?{{ prev_page_query }}">Prev</a>
+				{% endif %}
+				<span>Page {{ page }} / {{ total_pages }}</span>
+				{% if page < total_pages %}
+					<a href="{{ url_for('reports.reports_page') }}?{{ next_page_query }}">Next</a>
+				{% endif %}
+			</div>
+		{% else %}
+			<div class="empty-note">No activity logs found for this date range.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card">
+		<h3>Monthly Trend Summary</h3>
+		{% if monthly_trends %}
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Month</th>
+							<th>Total CO2 (kg)</th>
+							<th>Avg/Day</th>
+							<th>Days Logged</th>
+							<th>vs Goal</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for row in monthly_trends %}
+							<tr>
+								<td>{{ row.month }}</td>
+								<td>{{ '%.2f'|format(row.total_co2) }}</td>
+								<td>{{ '%.2f'|format(row.avg_day) }}</td>
+								<td>{{ row.days_logged }}</td>
+								<td>{{ row.vs_goal }}</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		{% else %}
+			<div class="empty-note">No monthly trends yet.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card">
+		<h3>AI Insights</h3>
+		{% if ai_insights %}
+			<div class="insights-list">
+				{% for item in ai_insights %}
+					<article class="insight-item">
+						<div>
+							{% if item.insight_type == 'warning' %}
+								⚠️
+							{% elif item.insight_type == 'recommendation' %}
+								💡
+							{% else %}
+								🤖
+							{% endif %}
+							{{ item.message }}
+						</div>
+						<div class="insight-meta">{{ item.insight_type|default('general')|capitalize }} · {{ item.created_at_display }}</div>
+					</article>
+				{% endfor %}
+			</div>
+		{% else %}
+			<div class="empty-note">No insights yet.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card footer-actions">
+		<a class="btn-export" href="{{ url_for('reports.export_pdf') }}?{{ export_query }}">🖨 Export as PDF</a>
+		<a class="back-link" href="{{ url_for('dashboard.dashboard') }}">↩ Back to Dashboard</a>
+	</section>
+</section>
+{% endblock %}

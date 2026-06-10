@@ -1,0 +1,332 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import mysql.connector
+from mysql.connector import Error as MySQLError
+
+from app.config import Config
+
+CATEGORY_ORDER = ("transport", "electricity", "food", "other")
+
+
+def get_db_connection():
+    """Create a raw mysql-connector connection using app config/env values."""
+    return mysql.connector.connect(
+        host=Config.MYSQL_HOST,
+        user=Config.MYSQL_USER,
+        password=Config.MYSQL_PASSWORD,
+        database=Config.MYSQL_DB,
+        port=int(Config.MYSQL_PORT),
+    )
+
+
+def _table_exists(cursor, table_name: str) -> bool:
+    cursor.execute("SHOW TABLES LIKE %s", (table_name,))
+    return cursor.fetchone() is not None
+
+
+def _table_columns(cursor, table_name: str) -> set[str]:
+    cursor.execute(f"SHOW COLUMNS FROM {table_name}")
+    return {str(row.get("Field") or "").lower() for row in (cursor.fetchall() or [])}
+
+
+def _co2_row(
+    row_id: int,
+    log_dt: date,
+    category: str,
+    co2_value: float,
+    activity_name: str,
+) -> dict[str, Any]:
+    return {
+        "id": row_id,
+        "category": category,
+        "activity_name": activity_name,
+        "amount": round(co2_value, 2),
+        "unit": "kg",
+        "co2_kg": round(co2_value, 2),
+        "logged_at": log_dt,
+    }
+
+
+def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[dict[str, Any]]:
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        if _table_exists(cursor, "activity_logs"):
+            cursor.execute(
+                """
+                SELECT id, category, activity_name, amount, unit, co2_kg, logged_at
+                FROM activity_logs
+                WHERE user_id=%s AND DATE(logged_at) BETWEEN %s AND %s
+                ORDER BY logged_at DESC
+                """,
+                (user_id, start_date, end_date),
+            )
+            rows = cursor.fetchall() or []
+            for row in rows:
+                row["co2_kg"] = float(row.get("co2_kg") or 0)
+                row["amount"] = float(row.get("amount") or 0)
+                row["category"] = (row.get("category") or "other").lower()
+            return rows
+
+        if not _table_exists(cursor, "emission_logs"):
+            return []
+
+        columns = _table_columns(cursor, "emission_logs")
+        date_column = "log_date" if "log_date" in columns else "logged_at" if "logged_at" in columns else "created_at" if "created_at" in columns else None
+        if not date_column:
+            return []
+
+        source_columns = [
+            "transport_kg" if "transport_kg" in columns else None,
+            "electricity_kg" if "electricity_kg" in columns else None,
+            "food_kg" if "food_kg" in columns else None,
+            "other_kg" if "other_kg" in columns else None,
+            "total_kg" if "total_kg" in columns else None,
+        ]
+        select_columns = [date_column] + [col for col in source_columns if col]
+
+        cursor.execute(
+            f"""
+            SELECT {", ".join(select_columns)}
+            FROM emission_logs
+            WHERE user_id=%s AND DATE({date_column}) BETWEEN %s AND %s
+            ORDER BY {date_column} DESC
+            """,
+            (user_id, start_date, end_date),
+        )
+        rows = cursor.fetchall() or []
+
+        normalized: list[dict[str, Any]] = []
+        seq = 1
+        for row in rows:
+            raw_dt = row.get(date_column)
+            if isinstance(raw_dt, datetime):
+                log_dt = raw_dt.date()
+            elif isinstance(raw_dt, date):
+                log_dt = raw_dt
+            else:
+                log_dt = datetime.strptime(str(raw_dt), "%Y-%m-%d").date()
+
+            transport = float(row.get("transport_kg") or 0)
+            electricity = float(row.get("electricity_kg") or 0)
+            food = float(row.get("food_kg") or 0)
+            other = float(row.get("other_kg") or 0)
+            total = float(row.get("total_kg") or 0)
+
+            remainder_other = max(total - (transport + electricity + food + other), 0.0)
+            other_total = other + remainder_other
+
+            for category, value, label in (
+                ("transport", transport, "Daily transport total"),
+                ("electricity", electricity, "Daily electricity total"),
+                ("food", food, "Daily food total"),
+                ("other", other_total, "Daily other total"),
+            ):
+                if value <= 0:
+                    continue
+                normalized.append(_co2_row(seq, log_dt, category, value, label))
+                seq += 1
+
+        return normalized
+    except MySQLError:
+        return []
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+def get_daily_goal(user_id: int) -> float:
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        if not _table_exists(cursor, "daily_goals"):
+            return 10.0
+        cursor.execute(
+            "SELECT daily_limit_kg FROM daily_goals WHERE user_id=%s",
+            (user_id,),
+        )
+        row = cursor.fetchone()
+        if not row or row.get("daily_limit_kg") is None:
+            return 10.0
+        return float(row.get("daily_limit_kg") or 10.0)
+    except MySQLError:
+        return 10.0
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+def get_ai_insights(user_id: int, limit: int = 5) -> list[dict[str, Any]]:
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        if not _table_exists(cursor, "ai_insights"):
+            return []
+        cursor.execute(
+            """
+            SELECT message, insight_type, created_at
+            FROM ai_insights
+            WHERE user_id=%s
+            ORDER BY created_at DESC
+            LIMIT %s
+            """,
+            (user_id, int(limit)),
+        )
+        return cursor.fetchall() or []
+    except MySQLError:
+        return []
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
+def _to_date(value: Any) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.strptime(str(value), "%Y-%m-%d").date()
+
+
+def compute_report_stats(
+    logs: list[dict[str, Any]],
+    daily_limit: float,
+    start_date: date,
+    end_date: date,
+) -> dict[str, Any]:
+    start_day = _to_date(start_date)
+    end_day = _to_date(end_date)
+    total_days = max((end_day - start_day).days + 1, 1)
+
+    daily_totals: dict[date, float] = {}
+    cursor_day = start_day
+    while cursor_day <= end_day:
+        daily_totals[cursor_day] = 0.0
+        cursor_day += timedelta(days=1)
+
+    category_totals = {key: 0.0 for key in CATEGORY_ORDER}
+
+    for row in logs:
+        log_date = _to_date(row.get("logged_at"))
+        co2_value = float(row.get("co2_kg") or 0)
+        if log_date in daily_totals:
+            daily_totals[log_date] += co2_value
+
+        category = (row.get("category") or "other").lower()
+        if category not in category_totals:
+            category = "other"
+        category_totals[category] += co2_value
+
+    total_co2 = sum(category_totals.values())
+    daily_avg = total_co2 / total_days
+
+    if daily_totals:
+        peak_date, peak_val = max(daily_totals.items(), key=lambda item: item[1])
+    else:
+        peak_date, peak_val = start_day, 0.0
+
+    non_zero_days = [(day, val) for day, val in daily_totals.items() if val > 0]
+    if non_zero_days:
+        best_date, best_val = min(non_zero_days, key=lambda item: item[1])
+    elif daily_totals:
+        best_date, best_val = min(daily_totals.items(), key=lambda item: item[1])
+    else:
+        best_date, best_val = start_day, 0.0
+
+    days_on_target = sum(1 for val in daily_totals.values() if val <= daily_limit)
+    period_goal = daily_limit * total_days
+
+    if total_co2 <= period_goal * 0.75:
+        risk_badge = "Low"
+        risk_color = "green"
+    elif total_co2 <= period_goal:
+        risk_badge = "Moderate"
+        risk_color = "yellow"
+    else:
+        risk_badge = "High"
+        risk_color = "red"
+
+    breakdown = {}
+    for category in CATEGORY_ORDER:
+        kg = category_totals[category]
+        pct = (kg / total_co2 * 100) if total_co2 > 0 else 0
+        breakdown[category] = {"kg": round(kg, 2), "pct": round(pct, 2)}
+
+    return {
+        "total_co2": round(total_co2, 2),
+        "daily_avg": round(daily_avg, 2),
+        "peak_day": {"date": peak_date, "co2": round(peak_val, 2)},
+        "best_day": {"date": best_date, "co2": round(best_val, 2)},
+        "days_on_target": int(days_on_target),
+        "total_days": int(total_days),
+        "breakdown": breakdown,
+        "risk_badge": risk_badge,
+        "risk_color": risk_color,
+    }
+
+
+def enrich_logs_with_status(logs: list[dict[str, Any]], daily_limit: float) -> list[dict[str, Any]]:
+    enriched: list[dict[str, Any]] = []
+    for row in logs:
+        co2_value = float(row.get("co2_kg") or 0)
+        item = dict(row)
+        if co2_value > daily_limit:
+            item["status"] = "over"
+        elif co2_value > daily_limit * 0.8:
+            item["status"] = "near"
+        else:
+            item["status"] = "under"
+        enriched.append(item)
+    return enriched
+
+
+def build_monthly_trends(logs: list[dict[str, Any]], daily_limit: float) -> list[dict[str, Any]]:
+    grouped: dict[str, dict[str, Any]] = defaultdict(lambda: {"total": 0.0, "days": set()})
+
+    for row in logs:
+        log_dt = row.get("logged_at")
+        log_day = _to_date(log_dt)
+        key = log_day.strftime("%Y-%m")
+        grouped[key]["total"] += float(row.get("co2_kg") or 0)
+        grouped[key]["days"].add(log_day)
+
+    output: list[dict[str, Any]] = []
+    for key in sorted(grouped.keys(), reverse=True):
+        year, month = key.split("-")
+        month_day = date(int(year), int(month), 1)
+        total = grouped[key]["total"]
+        days_logged = max(len(grouped[key]["days"]), 1)
+        avg_day = total / days_logged
+        goal_for_logged_days = daily_limit * days_logged
+        if total <= goal_for_logged_days:
+            vs_goal = f"On target ({goal_for_logged_days - total:.2f} kg below)"
+        else:
+            vs_goal = f"Over target (+{total - goal_for_logged_days:.2f} kg)"
+
+        output.append(
+            {
+                "month": month_day.strftime("%b %Y"),
+                "total_co2": round(total, 2),
+                "avg_day": round(avg_day, 2),
+                "days_logged": days_logged,
+                "vs_goal": vs_goal,
+            }
+        )
+
+    return output
