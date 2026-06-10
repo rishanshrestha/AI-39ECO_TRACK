@@ -523,7 +523,7 @@
       <div class="chatbot-body">
         <div class="chatbot-message-list" id="chatbotMessages" aria-live="polite" aria-label="Chat messages"></div>
 
-        <div class="chatbot-composer">
+        <div class="chatbot-composer" id="message-section">
           <form id="chatbotForm" autocomplete="off">
             <textarea
               id="chatbotInput"
@@ -787,6 +787,14 @@
     input.focus();
   };
 
+  const focusComposer = () => {
+    const messageSection = document.getElementById("message-section");
+    if (messageSection) {
+      messageSection.scrollIntoView({ block: "end", behavior: "smooth" });
+    }
+    input.focus({ preventScroll: true });
+  };
+
   state.history = loadHistory();
   renderStoredHistory();
 
@@ -816,6 +824,7 @@
   });
 
   resizeInput();
+  window.addEventListener("load", focusComposer, { once: true });
 })();
 </script>
 {% endblock %}

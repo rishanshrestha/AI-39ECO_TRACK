@@ -10,7 +10,9 @@ from flask import Blueprint, current_app, jsonify, render_template, request, ses
 from flask_login import current_user, login_required
 
 from app.controllers import chatbot_controller
+from app.controllers import alerts_controller
 from app.extensions import csrf, mysql
+from app.models.monthly_trends import get_monthly_summaries
 
 chatbot_bp = Blueprint("chatbot", __name__, url_prefix="/chatbot")
 chat_api_bp = Blueprint("chat_api", __name__)
@@ -40,6 +42,24 @@ def _sum_query(cursor, query: str, params: tuple[Any, ...]) -> float:
     cursor.execute(query, params)
     row = cursor.fetchone() or {}
     return float(row.get("total") or 0.0)
+
+
+def _coerce_float(value: Any, default: float = 0.0) -> float:
+    try:
+        if value is None:
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _coerce_int(value: Any, default: int = 0) -> int:
+    try:
+        if value is None:
+            return default
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
 
 
 def _month_stats(user_id: int) -> dict[str, Any]:
@@ -184,6 +204,294 @@ def _month_stats(user_id: int) -> dict[str, Any]:
         }
     finally:
         cursor.close()
+
+
+def _dashboard_context(user_id: int, provided: dict[str, Any] | None = None) -> dict[str, Any]:
+    base = {
+        "today_kg": 0.0,
+        "month_kg": 0.0,
+        "month_change": 0.0,
+        "pct_below": 0.0,
+        "transport_kg": 0.0,
+        "electricity_kg": 0.0,
+        "food_kg": 0.0,
+        "other_kg": 0.0,
+        "transport_pct": 0.0,
+        "electricity_pct": 0.0,
+        "food_pct": 0.0,
+        "other_pct": 0.0,
+        "forecast_kg": 0.0,
+        "alert_count": 0,
+        "high_severity": 0,
+        "score": 0,
+    }
+
+    if isinstance(provided, dict):
+        for key in base:
+            if key in provided:
+                if key in {"alert_count", "high_severity", "score"}:
+                    base[key] = _coerce_int(provided.get(key), base[key])
+                else:
+                    base[key] = _coerce_float(provided.get(key), base[key])
+
+    today = date.today()
+    this_month_start, next_month_start, days_in_month = _month_window(today)
+    prev_month_end = this_month_start - timedelta(days=1)
+    prev_month_start, _, _ = _month_window(prev_month_end)
+    daily_goal = 10.0
+    global_avg = 13.7
+
+    cursor = mysql.connection.cursor()
+    try:
+        has_transport_logs = _table_exists(cursor, "transport_logs")
+        has_electricity_logs = _table_exists(cursor, "electricity_logs")
+        has_user_activity = _table_exists(cursor, "user_activity")
+
+        month_transport = 0.0
+        month_electricity = 0.0
+        month_food = 0.0
+        month_other = 0.0
+        prev_month_total = 0.0
+
+        if has_transport_logs:
+            if not base["transport_kg"]:
+                base["transport_kg"] = _sum_query(
+                    cursor,
+                    """
+                    SELECT COALESCE(SUM(co2_kg), 0) AS total
+                    FROM transport_logs
+                    WHERE user_id = %s AND DATE(created_at) = %s
+                    """,
+                    (user_id, today),
+                )
+            month_transport = _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM transport_logs
+                WHERE user_id = %s AND DATE(created_at) >= %s AND DATE(created_at) < %s
+                """,
+                (user_id, this_month_start, next_month_start),
+            )
+            prev_month_total += _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM transport_logs
+                WHERE user_id = %s AND DATE(created_at) >= %s AND DATE(created_at) < %s
+                """,
+                (user_id, prev_month_start, this_month_start),
+            )
+
+        if has_electricity_logs:
+            if not base["electricity_kg"]:
+                base["electricity_kg"] = _sum_query(
+                    cursor,
+                    """
+                    SELECT COALESCE(SUM(co2_kg), 0) AS total
+                    FROM electricity_logs
+                    WHERE user_id = %s AND DATE(logged_at) = %s
+                    """,
+                    (user_id, today),
+                )
+            month_electricity = _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM electricity_logs
+                WHERE user_id = %s AND DATE(logged_at) >= %s AND DATE(logged_at) < %s
+                """,
+                (user_id, this_month_start, next_month_start),
+            )
+            prev_month_total += _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM electricity_logs
+                WHERE user_id = %s AND DATE(logged_at) >= %s AND DATE(logged_at) < %s
+                """,
+                (user_id, prev_month_start, this_month_start),
+            )
+
+        if has_user_activity:
+            if not base["food_kg"]:
+                base["food_kg"] = _sum_query(
+                    cursor,
+                    """
+                    SELECT COALESCE(SUM(co2_kg), 0) AS total
+                    FROM user_activity
+                    WHERE user_id = %s
+                      AND LOWER(category) = 'food'
+                      AND (activity_date = %s OR (activity_date IS NULL AND DATE(created_at) = %s))
+                    """,
+                    (user_id, today, today),
+                )
+            if not base["other_kg"]:
+                base["other_kg"] = _sum_query(
+                    cursor,
+                    """
+                    SELECT COALESCE(SUM(co2_kg), 0) AS total
+                    FROM user_activity
+                    WHERE user_id = %s
+                      AND LOWER(category) NOT IN ('food', 'transport', 'electricity')
+                      AND (activity_date = %s OR (activity_date IS NULL AND DATE(created_at) = %s))
+                    """,
+                    (user_id, today, today),
+                )
+            month_food = _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM user_activity
+                WHERE user_id = %s
+                  AND LOWER(category) = 'food'
+                  AND COALESCE(activity_date, DATE(created_at)) >= %s
+                  AND COALESCE(activity_date, DATE(created_at)) < %s
+                """,
+                (user_id, this_month_start, next_month_start),
+            )
+            month_other = _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM user_activity
+                WHERE user_id = %s
+                  AND LOWER(category) NOT IN ('food', 'transport', 'electricity')
+                  AND COALESCE(activity_date, DATE(created_at)) >= %s
+                  AND COALESCE(activity_date, DATE(created_at)) < %s
+                """,
+                (user_id, this_month_start, next_month_start),
+            )
+            prev_month_total += _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM user_activity
+                WHERE user_id = %s
+                  AND LOWER(category) = 'food'
+                  AND COALESCE(activity_date, DATE(created_at)) >= %s
+                  AND COALESCE(activity_date, DATE(created_at)) < %s
+                """,
+                (user_id, prev_month_start, this_month_start),
+            )
+            prev_month_total += _sum_query(
+                cursor,
+                """
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM user_activity
+                WHERE user_id = %s
+                  AND LOWER(category) NOT IN ('food', 'transport', 'electricity')
+                  AND COALESCE(activity_date, DATE(created_at)) >= %s
+                  AND COALESCE(activity_date, DATE(created_at)) < %s
+                """,
+                (user_id, prev_month_start, this_month_start),
+            )
+
+        today_kg = round(base["transport_kg"] + base["electricity_kg"] + base["food_kg"] + base["other_kg"], 2)
+        month_kg = round(month_transport + month_electricity + month_food + month_other, 2)
+        month_change = round(((month_kg - prev_month_total) / prev_month_total) * 100, 1) if prev_month_total > 0 else 0.0
+        pct_below = round(max(0.0, ((global_avg - today_kg) / global_avg) * 100), 1) if global_avg else 0.0
+
+        base.update(
+            {
+                "today_kg": today_kg,
+                "month_kg": month_kg,
+                "month_change": month_change,
+                "pct_below": pct_below,
+                "transport_kg": round(base["transport_kg"], 2),
+                "electricity_kg": round(base["electricity_kg"], 2),
+                "food_kg": round(base["food_kg"], 2),
+                "other_kg": round(base["other_kg"], 2),
+                "transport_pct": round((base["transport_kg"] / today_kg) * 100, 1) if today_kg else 0.0,
+                "electricity_pct": round((base["electricity_kg"] / today_kg) * 100, 1) if today_kg else 0.0,
+                "food_pct": round((base["food_kg"] / today_kg) * 100, 1) if today_kg else 0.0,
+                "other_pct": round((base["other_kg"] / today_kg) * 100, 1) if today_kg else 0.0,
+            }
+        )
+
+        alert_counts = alerts_controller.get_alert_counts(user_id)
+        base["alert_count"] = int(alert_counts.get("unread", 0) or 0)
+        base["high_severity"] = int(alert_counts.get("high_severity", 0) or 0)
+
+        rows = get_monthly_summaries(user_id, limit=6)
+        if rows:
+            avg_monthly = sum(float(row.get("total_kg") or 0.0) for row in rows) / len(rows)
+            base["forecast_kg"] = round(avg_monthly * 6, 1)
+        else:
+            base["forecast_kg"] = round(month_kg * 6, 1)
+
+        days_on_target = min(today.day, days_in_month)
+        score = 100.0
+        score -= min(28.0, max(0.0, today_kg - global_avg) * 1.8)
+        score -= min(18.0, max(0.0, month_change) * 0.45)
+        score -= min(20.0, base["alert_count"] * 3.2)
+        score -= min(12.0, base["high_severity"] * 4.0)
+        score += min(12.0, (days_on_target / max(days_in_month, 1)) * 12.0)
+        base["score"] = int(round(max(0.0, min(100.0, score))))
+        base["daily_goal"] = daily_goal
+        base["monthly_goal"] = round(daily_goal * days_in_month, 1)
+        return base
+    except Exception as exc:
+        current_app.logger.error(f"Dashboard data fallback failed: {exc}", exc_info=True)
+        base.update(
+            {
+                "today_kg": 0.0,
+                "month_kg": 0.0,
+                "month_change": 0.0,
+                "pct_below": 0.0,
+                "transport_kg": 0.0,
+                "electricity_kg": 0.0,
+                "food_kg": 0.0,
+                "other_kg": 0.0,
+                "transport_pct": 0.0,
+                "electricity_pct": 0.0,
+                "food_pct": 0.0,
+                "other_pct": 0.0,
+                "forecast_kg": 0.0,
+                "alert_count": 0,
+                "high_severity": 0,
+                "score": 0,
+                "daily_goal": daily_goal,
+                "monthly_goal": round(daily_goal * days_in_month, 1),
+            }
+        )
+        return base
+    finally:
+        cursor.close()
+
+
+def _build_ask_ai_prompt(data: dict[str, Any]) -> str:
+    return (
+        "You are EcoTrack AI, a friendly and expert personal carbon footprint coach.\n"
+        "The user's live dashboard data is:\n"
+        f"- Today's emissions: {data['today_kg']:.2f} kg CO2 ({data['pct_below']:.1f}% below global average)\n"
+        f"- This month: {data['month_kg']:.2f} kg CO2 ({data['month_change']:+.1f}% vs last month)\n"
+        f"- Breakdown today: Electricity {data['electricity_kg']:.2f}kg ({data['electricity_pct']:.1f}%), "
+        f"Food {data['food_kg']:.2f}kg ({data['food_pct']:.1f}%), Transport {data['transport_kg']:.2f}kg ({data['transport_pct']:.1f}%)\n"
+        f"- 6-month forecast: {data['forecast_kg']:.1f} kg\n"
+        f"- Active alerts: {int(data['alert_count'])} ({int(data['high_severity'])} high severity)\n"
+        f"- AI sustainability score: {int(data['score'])}/100\n"
+        "Be specific, reference the numbers above, and give actionable advice.\n"
+        "Keep replies concise (2-4 sentences). Use a warm, encouraging tone."
+    )
+
+
+def _normalize_ask_ai_history(raw_history: Any) -> list[dict[str, list[str]]]:
+    if not isinstance(raw_history, list):
+        return []
+
+    normalized: list[dict[str, list[str]]] = []
+    for item in raw_history[-12:]:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role", "")).strip().lower()
+        if role not in {"user", "assistant"}:
+            continue
+        content = str(item.get("content", "") or item.get("parts", "")).strip()
+        if not content:
+            continue
+        normalized.append({"role": role, "parts": [content]})
+    return normalized
 
 
 def _normalize_history(history: Any) -> list[dict[str, str]]:
@@ -416,3 +724,46 @@ def chat():
                 "suggestions": []
             }
         ), 200
+
+
+@chat_api_bp.post("/api/ask-ai")
+@csrf.exempt
+@login_required
+def ask_ai():
+    try:
+        payload = request.get_json(force=True) or {}
+        message = str(payload.get("message", "")).strip()
+        if not message:
+            return jsonify({"reply": "Something went wrong, try again."}), 200
+
+        user_id = _coerce_int(session.get("user_id") or current_user.id)
+        provided_dashboard = payload.get("dashboard_data")
+        dashboard_data = _dashboard_context(user_id, provided_dashboard if isinstance(provided_dashboard, dict) else None)
+        history = _normalize_ask_ai_history(payload.get("history"))
+
+        genai.configure(api_key=current_app.config["GEMINI_API_KEY"])
+        model = genai.GenerativeModel(
+            model_name="gemini-2.5-flash",
+            system_instruction=_build_ask_ai_prompt(dashboard_data),
+        )
+        gemini_history = [
+            {
+                "role": "model" if item["role"] == "assistant" else "user",
+                "parts": [item["content"]],
+            }
+            for item in history[:-1]
+            if item.get("content")
+        ]
+        chat = model.start_chat(history=gemini_history)
+        response = chat.send_message(
+            message,
+            generation_config=genai.types.GenerationConfig(
+                max_output_tokens=350,
+                temperature=0.7,
+            ),
+        )
+        reply = (response.text or "").strip() or "Something went wrong, try again."
+        return jsonify({"reply": reply}), 200
+    except Exception as exc:
+        current_app.logger.error(f"Ask AI error: {exc}", exc_info=True)
+        return jsonify({"reply": "Something went wrong, try again."}), 200

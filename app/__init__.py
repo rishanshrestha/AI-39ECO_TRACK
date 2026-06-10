@@ -49,6 +49,15 @@ def create_app():
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["STATIC_VERSION"] = str(int(time.time()))
 
+    gemini_key = str(app.config.get("GEMINI_API_KEY") or "")
+    if gemini_key:
+        masked_key = f"{gemini_key[:4]}...{gemini_key[-4:]}" if len(gemini_key) > 8 else "***"
+        app.logger.info("GEMINI_API_KEY loaded: %s (len=%d)", masked_key, len(gemini_key))
+        print(f"GEMINI_API_KEY loaded: {masked_key} (len={len(gemini_key)})")
+    else:
+        app.logger.warning("GEMINI_API_KEY is missing or empty")
+        print("GEMINI_API_KEY is missing or empty")
+
     mysql.init_app(app)
     csrf.init_app(app)
     login_manager.init_app(app)
