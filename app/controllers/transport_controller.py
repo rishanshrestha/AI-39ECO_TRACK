@@ -4,6 +4,8 @@ import requests as http_requests
 
 from app.controllers import alerts_controller
 from app.models.transport_model import (
+    get_transport_history,
+    get_transport_stats,
     get_recent_logs,
     get_today_co2,
     get_total_trips,
@@ -40,7 +42,7 @@ def transport():
         today_co2=round(today_co2, 3),
         total_trips=total_trips,
         co2_saved=round(co2_saved, 3),
-        ors_enabled=bool(current_app.config.get("ORS_API_KEY")),
+        ors_api_key=(current_app.config.get("ORS_API_KEY") or "").strip(),
     )
 
 
@@ -139,17 +141,20 @@ def get_distance():
 
 
 @transport_bp.route("/api/log-transport", methods=["POST"])
+@transport_bp.route("/transport/log", methods=["POST"])
 @login_required
 def log_transport():
-    body = request.get_json(silent=True) or {}
-    transport_mode = body.get("transport_mode", "")
+    body = request.get_json(silent=True) or request.form or {}
+    transport_mode = body.get("transport_mode", "") or body.get("mode", "")
     distance_km = body.get("distance_km", 0)
     co2_kg = body.get("co2_kg", 0)
-    route_label = body.get("route_label", "")
+    origin_name = body.get("origin_name", "")
+    destination_name = body.get("destination_name", "")
     if not transport_mode:
         return jsonify({"error": "Missing required fields"}), 400
     try:
         distance_value = float(distance_km)
+        co2_value = float(co2_kg)
     except (TypeError, ValueError):
         return jsonify({"error": "Missing required fields"}), 400
     if distance_value <= 0:
@@ -158,12 +163,36 @@ def log_transport():
     new_id = insert_transport_log(
         current_user.id,
         transport_mode,
+        origin_name,
+        destination_name,
         distance_value,
-        float(co2_kg),
-        route_label,
+        co2_value,
     )
     try:
         alerts_controller.check_and_generate_alerts(current_user.id)
     except Exception:
         current_app.logger.exception("Alert generation failed after transport log")
-    return jsonify({"success": True, "id": new_id})
+    stats = get_transport_stats(current_user.id)
+    return jsonify({"success": True, "id": new_id, "stats": stats})
+
+
+@transport_bp.route("/transport/history", methods=["GET"])
+@login_required
+def transport_history():
+    rows = get_transport_history(current_user.id, limit=10)
+    output = []
+    for row in rows:
+        created_at = row.get("created_at")
+        output.append(
+            {
+                **row,
+                "created_at": created_at.isoformat() if created_at else None,
+            }
+        )
+    return jsonify({"trips": output})
+
+
+@transport_bp.route("/transport/stats", methods=["GET"])
+@login_required
+def transport_stats():
+    return jsonify(get_transport_stats(current_user.id))
