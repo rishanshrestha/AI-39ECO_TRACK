@@ -6,9 +6,10 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 import google.generativeai as genai
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request, session
 from flask_login import current_user, login_required
 
+from app.controllers import chatbot_controller
 from app.extensions import csrf, mysql
 
 chatbot_bp = Blueprint("chatbot", __name__, url_prefix="/chatbot")
@@ -386,15 +387,26 @@ def health():
 @login_required
 def chat():
     payload = request.get_json(silent=True) or {}
+    action = str(payload.get("action", "")).strip().lower()
+    if action == "clear" or payload.get("clear_chat"):
+        session.pop("chat_history", None)
+        session.modified = True
+        return jsonify({"reply": "", "suggestions": []}), 200
+
     message = str(payload.get("message", "")).strip()
-    history = _normalize_history(payload.get("history"))
 
     if not message:
         return jsonify({"reply": "", "suggestions": [], "error": "Message is required."}), 200
 
-    stats = _month_stats(int(current_user.id))
+    if not session.get("chat_history") and isinstance(payload.get("history"), list):
+        session["chat_history"] = [
+            {"role": item["role"], "parts": [item["content"]]}
+            for item in _normalize_history(payload.get("history"))
+        ]
+        session.modified = True
+
     try:
-        reply, suggestions = _call_openai(message, history, stats)
+        reply, suggestions = chatbot_controller.get_ai_response(message, int(current_user.id))
         return jsonify({"reply": reply, "suggestions": suggestions}), 200
     except Exception as exc:
         current_app.logger.error(f"chatbot request failed\n{exc}")
