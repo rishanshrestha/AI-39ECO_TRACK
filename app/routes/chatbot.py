@@ -5,9 +5,9 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any
 
+import google.generativeai as genai
 from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
-from openai import OpenAI
 
 from app.extensions import csrf, mysql
 
@@ -294,33 +294,42 @@ def build_system_prompt(stats: dict[str, Any]) -> str:
 
 def _call_openai(message, history, stats):
     try:
-        client = OpenAI(api_key=current_app.config["OPENAI_API_KEY"])
+        genai.configure(api_key=current_app.config['GEMINI_API_KEY'])
 
-        clean_history = []
-        for msg in history[-10:]:
-            if msg.get("role") in ("user", "assistant"):
-                clean_history.append(
-                    {
-                        "role": msg["role"],
-                        "content": str(msg["content"]),
-                    }
-                )
-
-        messages = [{"role": "system", "content": build_system_prompt(stats)}]
-        messages.extend(clean_history)
-        messages.append({"role": "user", "content": message})
-
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            max_tokens=400,
-            temperature=0.7,
-            messages=messages,
+        model = genai.GenerativeModel(
+            model_name="gemini-2.5-flash",
+            system_instruction=build_system_prompt(stats)
         )
 
-        full_reply = (response.choices[0].message.content or "").strip()
+        gemini_history = []
+        for msg in history[-10:]:
+            role = msg.get('role', '')
+            content = str(msg.get('content', ''))
+            if role == 'user':
+                gemini_history.append({
+                    "role": "user",
+                    "parts": [content]
+                })
+            elif role == 'assistant':
+                gemini_history.append({
+                    "role": "model",
+                    "parts": [content]
+                })
+
+        chat = model.start_chat(history=gemini_history)
+
+        response = chat.send_message(
+            message,
+            generation_config=genai.types.GenerationConfig(
+                max_output_tokens=400,
+                temperature=0.7,
+            )
+        )
+
+        full_reply = response.text
 
         if "SUGGESTIONS:" in full_reply:
-            parts = full_reply.split("SUGGESTIONS:", 1)
+            parts = full_reply.split("SUGGESTIONS:")
             reply = parts[0].strip()
             try:
                 suggestions = json.loads(parts[1].strip())
@@ -335,11 +344,23 @@ def _call_openai(message, history, stats):
         return reply, suggestions
 
     except Exception as e:
-        current_app.logger.error(f"chatbot unexpected error: {e}")
-        return (
-            "Something went wrong. Please try again.",
-            []
-        )
+        current_app.logger.error(f"Gemini API error: {e}")
+        error_msg = str(e).lower()
+        if "quota" in error_msg or "429" in error_msg:
+            return (
+                "⚠️ AI is temporarily busy. Please try again in a moment.",
+                ["Try again", "View my dashboard"]
+            )
+        elif "api_key" in error_msg or "auth" in error_msg:
+            return (
+                "⚠️ AI configuration error. Please contact support.",
+                []
+            )
+        else:
+            return (
+                "Something went wrong. Please try again.",
+                []
+            )
 
 
 @chatbot_bp.get("")
@@ -355,7 +376,7 @@ def health():
     return jsonify(
         {
             "status": "ok",
-            "api_key_configured": bool(current_app.config.get("OPENAI_API_KEY")),
+            "api_key_configured": bool(current_app.config.get("GEMINI_API_KEY")),
         }
     )
 
@@ -369,12 +390,12 @@ def chat():
     history = _normalize_history(payload.get("history"))
 
     if not message:
-        return jsonify({"reply": "", "suggestions": [], "error": "Message is required."}), 400
+        return jsonify({"reply": "", "suggestions": [], "error": "Message is required."}), 200
 
     stats = _month_stats(int(current_user.id))
     try:
         reply, suggestions = _call_openai(message, history, stats)
-        return jsonify({"reply": reply, "suggestions": suggestions})
+        return jsonify({"reply": reply, "suggestions": suggestions}), 200
     except Exception as exc:
         current_app.logger.error(f"chatbot request failed\n{exc}")
         return jsonify(
