@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Air Quality (Live) — EcoTrack{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/aqi.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="aqi-page">
+
+  <!-- Top bar -->
+  <div class="aqi-topbar">
+    <div class="aqi-topbar-left">
+      <span class="aqi-breadcrumb">Environment · Air Quality</span>
+      <h1 class="aqi-title">Air Quality <span class="accent">Live</span></h1>
+      <p class="aqi-subtitle">Real-time AQI from WAQI monitoring stations</p>
+    </div>
+    <div class="aqi-badges">
+      <span class="badge badge-live">&#x2022; Live</span>
+      {% if aqi.source == 'live' %}
+        <span class="badge badge-verify">&#10003; Verified</span>
+        <span class="badge badge-open">Open Weather</span>
+      {% else %}
+        <span class="badge badge-ai">AI Estimate</span>
+      {% endif %}
+      <span class="refresh-hint">Refreshing every hour</span>
+    </div>
+  </div>
+
+  <!-- Hero: main AQI card + trend chart -->
+  <div class="aqi-hero">
+
+    <div class="aqi-main-card"
+         style="border-color:{{ aqi.level.color }}55;
+                background:linear-gradient(135deg,#0d1f35 60%,{{ aqi.level.glow }});">
+      <div class="aqi-city-row">
+        <span class="city-dot" style="background:{{ aqi.level.color }}"></span>
+        <span class="city-name">{{ aqi.city | upper }}</span>
+      </div>
+      <div class="aqi-score-row">
+        <span class="aqi-big-num" style="color:{{ aqi.level.color }}">{{ aqi.aqi }}</span>
+        <div class="aqi-score-meta">
+          <div class="aqi-score-label">AQI INDEX</div>
+          <span class="aqi-severity-badge"
+                style="color:{{ aqi.level.color }};border-color:{{ aqi.level.color }}55">
+            {{ aqi.level.label }}
+          </span>
+        </div>
+      </div>
+      <div class="spectrum-wrap">
+        <div class="spectrum-bar"></div>
+        <div class="spectrum-indicator" style="left:calc({{ aqi.level.pct }}% - 6px)">
+          <div class="spectrum-dot"
+               style="background:{{ aqi.level.color }};border-color:#0d1f35"></div>
+        </div>
+        <div class="spectrum-labels">
+          <span>Good</span><span>Moderate</span><span>Sensitive</span>
+          <span>Unhealthy</span><span>Hazardous</span>
+        </div>
+      </div>
+      <div class="aqi-weather-row">
+        <div class="wx-item"><i class="ti ti-temperature"></i><span>{{ aqi.temp }}°C</span></div>
+        <div class="wx-item"><i class="ti ti-droplet"></i><span>{{ aqi.humidity }}%</span></div>
+        <div class="wx-item"><i class="ti ti-wind"></i><span>{{ aqi.wind }} km/h</span></div>
+        <div class="wx-item muted"><i class="ti ti-clock"></i><span>Updated just now</span></div>
+      </div>
+    </div>
+
+    <div class="aqi-trend-card">
+      <div class="trend-header">
+        <div>
+          <div class="trend-title">14-Day AQI Trend</div>
+          <div class="trend-sub">{{ aqi.city }} · Updated every hour</div>
+        </div>
+        <div class="trend-legend">
+          <span class="leg-item"><span class="leg-line orange"></span>AQI</span>
+          <span class="leg-item"><span class="leg-line red dashed"></span>Unhealthy</span>
+          <span class="leg-item"><span class="leg-line green dashed"></span>Safe</span>
+        </div>
+      </div>
+      <div class="trend-chart-wrap">
+        <canvas id="trendChart"
+                role="img"
+                aria-label="14-day AQI trend for {{ aqi.city }}">14-day AQI trend.</canvas>
+      </div>
+    </div>
+
+  </div><!-- /.aqi-hero -->
+
+  <!-- Pollutant cards -->
+  <div class="poll-grid">
+    {% set pollutants = [
+      {"key":"pm25","label":"PM2.5","unit":"μg/m³","verified":true},
+      {"key":"pm10","label":"PM10", "unit":"μg/m³","verified":false},
+      {"key":"o3",  "label":"O3",   "unit":"ppb",  "verified":true},
+      {"key":"no2", "label":"NO2",  "unit":"ppb",  "verified":true},
+    ] %}
+    {% for p in pollutants %}
+    <div class="poll-card">
+      <div class="poll-top">
+        <span class="poll-name">{{ p.label }}</span>
+        {% if p.verified %}
+          <span class="badge badge-verify" style="font-size:10px">&#10003; Verified</span>
+        {% else %}
+          <span class="badge badge-ai" style="font-size:10px">AI Est</span>
+        {% endif %}
+      </div>
+      <div class="poll-num" style="color:{{ aqi[p.key ~ '_color'] }}">{{ aqi[p.key] }}</div>
+      <div class="poll-unit">{{ p.unit }}</div>
+      <div class="poll-status" style="color:{{ aqi[p.key ~ '_color'] }}">{{ aqi.level.label }}</div>
+      <div class="poll-bar-wrap">
+        <div class="poll-bar-fill"
+             style="width:{{ aqi[p.key ~ '_pct'] }}%;background:{{ aqi[p.key ~ '_color'] }}">
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Advisory + Weather snapshot -->
+  <div class="aqi-bottom">
+
+    <div class="advisory-card">
+      <div class="advisory-header">
+        <span class="adv-dot" style="background:{{ aqi.level.color }}"></span>
+        <span class="adv-title">Today's Health Advisory</span>
+      </div>
+      <p class="adv-sub">Based on current AQI · {{ aqi.level.label }}</p>
+      <div class="adv-grid">
+        {% if aqi.aqi > 100 %}
+          {% set tips = [
+            {"icon":"ti-mask",            "label":"Wear a mask",        "desc":"FFP2 or surgical mask recommended outdoors"},
+            {"icon":"ti-walk",            "label":"Limit time outside", "desc":"Keep outdoor exposure under 1 hour"},
+            {"icon":"ti-window",          "label":"Close windows",      "desc":"Worst hours: 8–10am, 6–9pm"},
+            {"icon":"ti-air-conditioning","label":"Use air purifier",   "desc":"HEPA filter recommended indoors"},
+          ] %}
+        {% elif aqi.aqi > 50 %}
+          {% set tips = [
+            {"icon":"ti-walk",  "label":"Moderate caution", "desc":"Sensitive groups reduce outdoor time"},
+            {"icon":"ti-window","label":"Keep windows open", "desc":"Air circulation is beneficial today"},
+          ] %}
+        {% else %}
+          {% set tips = [
+            {"icon":"ti-sun","label":"Air quality is good","desc":"Safe for all outdoor activities today"},
+          ] %}
+        {% endif %}
+        {% for tip in tips %}
+        <div class="adv-item">
+          <div class="adv-item-top">
+            <div class="adv-icon"><i class="ti {{ tip.icon }}"></i></div>
+            <span class="adv-rec">Recommended</span>
+          </div>
+          <div class="adv-label">{{ tip.label }}</div>
+          <div class="adv-desc">{{ tip.desc }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="weather-card">
+      <div class="wc-header">
+        <span class="wc-title">Weather Snapshot</span>
+        <span class="wc-src">{{ aqi.weather_updated }} · {{ aqi.weather_source }}</span>
+      </div>
+      <div class="wc-loc">
+        <span class="wc-loc-dot"></span>
+        <span class="wc-city">{{ aqi.weather_city }}</span>
+      </div>
+      <div class="wc-temp">{{ aqi.temp }}°C</div>
+      <div class="wc-est">{{ aqi.weather_note }}</div>
+      <div class="wc-stats">
+        <div class="wc-stat">
+          <div class="wc-val">{{ aqi.humidity }}%</div>
+          <div class="wc-label"><i class="ti ti-droplet"></i> Humidity</div>
+        </div>
+        <div class="wc-stat">
+          <div class="wc-val">{{ aqi.wind }}</div>
+          <div class="wc-label"><i class="ti ti-wind"></i> km/h Wind</div>
+        </div>
+        <div class="wc-stat">
+          <div class="wc-val">{{ aqi.rain }} mm</div>
+          <div class="wc-label"><i class="ti ti-cloud-rain"></i> 1h Rain</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.aqi-bottom -->
+
+  <!-- Footer -->
+  <div class="aqi-footer">
+    <span>Last updated: {{ aqi.updated }} · Data from WAQI</span>
+    <a href="{{ url_for('environment.aqi_live') }}" class="aqi-refresh-link">
+      <i class="ti ti-refresh"></i> Refresh now
+    </a>
+  </div>
+
+</div><!-- /.aqi-page -->
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const historyData = {{ aqi.history | tojson }};
+  const canvas = document.getElementById('trendChart');
+  if (!canvas || !historyData.length) return;
+
+  const labels = historyData.map(d => d.date);
+  const values = historyData.map(d => d.aqi);
+
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'AQI',
+          data: values,
+          borderColor: '#ff9800',
+          backgroundColor: 'rgba(255,152,0,0.08)',
+          borderWidth: 2,
+          pointBackgroundColor: values.map((_, i) => i === values.length - 1 ? '#ff9800' : 'transparent'),
+          pointBorderColor:     values.map((_, i) => i === values.length - 1 ? '#ff9800' : 'transparent'),
+          pointRadius:          values.map((_, i) => i === values.length - 1 ? 5 : 0),
+          tension: 0.4,
+          fill: true,
+        },
+        {
+          label: 'Unhealthy threshold',
+          data: Array(labels.length).fill(150),
+          borderColor: 'rgba(244,67,54,0.45)',
+          borderWidth: 1,
+          borderDash: [5, 5],
+          pointRadius: 0,
+          fill: false,
+        },
+        {
+          label: 'Safe limit',
+          data: Array(labels.length).fill(100),
+          borderColor: 'rgba(0,200,83,0.45)',
+          borderWidth: 1,
+          borderDash: [5, 5],
+          pointRadius: 0,
+          fill: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d1f35',
+          borderColor: '#1a3a55',
+          borderWidth: 1,
+          titleColor: '#6b8fa0',
+          bodyColor: '#ff9800',
+          callbacks: { label: ctx => ' AQI ' + ctx.parsed.y }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#4a6a7a', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
+          grid:  { color: 'rgba(255,255,255,0.04)' },
+          border:{ display: false }
+        },
+        y: {
+          min: 0, max: 300,
+          ticks: { color: '#4a6a7a', font: { size: 10 }, stepSize: 50 },
+          grid:  { color: 'rgba(255,255,255,0.04)' },
+          border:{ display: false }
+        }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}
