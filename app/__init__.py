@@ -1,5 +1,6 @@
 """EcoTrack AI Flask application factory."""
 import time
+from datetime import datetime
 
 import pymysql
 from dotenv import load_dotenv
@@ -14,12 +15,35 @@ from app.models.user import User
 pymysql.install_as_MySQLdb()
 
 
+def timeago_filter(value):
+    if value is None:
+        return "Just now"
+    if not isinstance(value, datetime):
+        return str(value)
+
+    delta = datetime.utcnow() - value
+    seconds = int(delta.total_seconds())
+    if seconds < 60:
+        return "Just now"
+    if seconds < 3600:
+        mins = seconds // 60
+        return f"{mins} min ago"
+    if seconds < 86400:
+        hours = seconds // 3600
+        return f"{hours} hrs ago"
+    if seconds < 172800:
+        return "Yesterday"
+    days = seconds // 86400
+    return f"{days} days ago"
+
+
 def create_app():
     """Create and configure the EcoTrack Flask app."""
     load_dotenv()
 
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object("app.config.Config")
+    app.jinja_env.filters["timeago"] = timeago_filter
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.jinja_env.auto_reload = True
     app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -445,6 +469,7 @@ def create_app():
         return User.from_row(row) if row else None
 
     from app.routes.ai_routes import ai_bp
+    from app.routes.alerts import alerts_bp
     from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
@@ -465,6 +490,7 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(footprint_bp)
     app.register_blueprint(ai_bp)
+    app.register_blueprint(alerts_bp)
     app.register_blueprint(account_bp)
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
@@ -497,9 +523,18 @@ def create_app():
 
     @app.context_processor
     def inject_static_version():
+        unread_count = 0
+        if current_user.is_authenticated:
+            try:
+                from app.controllers import alerts_controller
+
+                unread_count = alerts_controller.unread_alerts_count(int(current_user.id))
+            except Exception:
+                unread_count = 0
         return {
             "static_version": app.config.get("STATIC_VERSION", "dev"),
             "current_user": current_user,
+            "unread_count": unread_count,
         }
 
     @app.after_request

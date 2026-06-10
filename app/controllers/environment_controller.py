@@ -7,7 +7,9 @@ from datetime import date
 
 import requests
 from flask import current_app, render_template
+from flask_login import current_user
 
+from app.controllers import alerts_controller
 from app.extensions import mysql
 
 
@@ -268,5 +270,11 @@ def aqi_live() -> str:
             color, pct = "#4a6a7a", 0
         aqi_data[f"{key}_color"] = color
         aqi_data[f"{key}_pct"]   = pct
+
+    if getattr(current_user, "is_authenticated", False):
+        try:
+            alerts_controller.check_and_generate_alerts(int(current_user.id), aqi_data=aqi_data)
+        except Exception:
+            pass
 
     return render_template("environment/aqi.html", aqi=aqi_data)

@@ -148,6 +148,46 @@ body {
   color: var(--text-secondary);
 }
 
+.nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #05210f;
+  background: #00c853;
+  border: 1px solid #00e676;
+  line-height: 1;
+}
+
+.nav-badge.is-hidden {
+  display: none;
+}
+
+.nav-badge.high {
+  color: #ffffff;
+  background: #ef4444;
+  border-color: #f87171;
+}
+
+.nav-badge.amber {
+  color: #111827;
+  background: #f59e0b;
+  border-color: #fbbf24;
+}
+
+[data-theme="light"] .nav-badge,
+body.light-mode .nav-badge {
+  color: #ffffff;
+  background: #16a34a;
+  border-color: #22c55e;
+}
+
 [data-theme="light"] .nav-item {
   color: var(--text-primary);
 }

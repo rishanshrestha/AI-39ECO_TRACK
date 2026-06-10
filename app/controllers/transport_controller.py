@@ -2,6 +2,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 import requests as http_requests
 
+from app.controllers import alerts_controller
 from app.models.transport_model import (
     get_recent_logs,
     get_today_co2,
@@ -161,4 +162,8 @@ def log_transport():
         float(co2_kg),
         route_label,
     )
+    try:
+        alerts_controller.check_and_generate_alerts(current_user.id)
+    except Exception:
+        current_app.logger.exception("Alert generation failed after transport log")
     return jsonify({"success": True, "id": new_id})
