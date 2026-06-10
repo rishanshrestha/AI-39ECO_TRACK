@@ -23,6 +23,7 @@ class Config:
     WAQI_CITY = os.getenv("WAQI_CITY", "kathmandu")
     WEATHER_API_KEY = os.getenv("WEATHER_API_KEY", "")
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
     ORS_API_KEY = os.getenv("ORS_API_KEY", "")
     MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.gmail.com")
     MAIL_PORT = int(os.getenv("MAIL_PORT", 587))

@@ -6,415 +6,1086 @@
 
 {% block content %}
 <style>
-.transport-shell {
-  --page-bg: #0d1117;
-  --card-bg: #131d2e;
-  --card-border: #1e3050;
-  --text: #e2e8f0;
-  --muted: #64748b;
-  --green: #4caf50;
-  --high: #ef4444;
-  --medium: #f59e0b;
-  --low: #3b82f6;
-  --input-bg: #0d1117;
-  color: var(--text);
-}
-
-.transport-shell .stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.transport-shell .stat-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.transport-shell .metric-value {
-  font-size: 28px;
-  font-weight: 700;
-}
-
-.transport-shell .metric-label {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
-.transport-grid {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 16px;
-}
-
-.transport-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.transport-card h3 {
-  margin: 0 0 12px;
-  font-size: 16px;
-}
-
-.mode-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mode-btn {
-  background: #0e1626;
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 10px;
-  color: var(--text);
-  cursor: pointer;
-  text-align: center;
-}
-
-.mode-btn.active {
-  border-color: var(--green);
-  box-shadow: 0 0 0 1px rgba(76, 175, 80, 0.32);
-}
-
-.mode-btn .factor {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.tab-btn {
-  background: transparent;
-  border: 1px solid var(--card-border);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 6px 12px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.tab-btn.active {
-  border-color: var(--green);
-  color: var(--green);
-  background: rgba(76, 175, 80, 0.1);
-}
-
-.tab-panel {
-  display: none;
-}
-
-.tab-panel.active {
-  display: block;
-}
-
-#transport-map {
-  width: 100%;
-  height: 400px;
-  border-radius: 10px;
-  z-index: 1;
-  border: 1px solid var(--card-border);
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: #131d2e;
-  color: #e2e8f0;
-  border: 1px solid #1e3050;
-  border-radius: 8px;
-}
-
-.field {
-  margin-bottom: 10px;
-  position: relative;
-}
-
-.field label {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-
-.field input {
-  width: 100%;
-  background: var(--input-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 9px;
-  color: var(--text);
-  padding: 10px;
-  outline: none;
-}
-
-.field input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.16);
-}
-
-.field input.input-error {
-  border-color: var(--high);
-  animation: shake 0.32s linear;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
-}
-
-.suggestions {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  background: #131d2e;
-  border: 1px solid #1e3050;
-  border-radius: 8px;
-  z-index: 9999;
-  max-height: 210px;
-  overflow-y: auto;
-  display: none;
-}
-
-.suggestions.show {
-  display: block;
-}
-
-.suggestion-item {
-  padding: 12px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.suggestion-item:hover {
-  background: #1e3050;
-}
-
-.swap-btn,
-.action-btn,
-.log-btn {
-  border-radius: 9px;
-  cursor: pointer;
-  border: 1px solid var(--card-border);
-  background: #0e1626;
-  color: var(--text);
-  padding: 10px 12px;
-  font-weight: 600;
-}
-
-.action-btn.primary,
-.log-btn {
-  background: #0d2218;
-  border-color: #4caf50;
-  color: #4caf50;
-}
-
-.action-btn[disabled],
-.log-btn[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.inline-error {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--high);
-  min-height: 16px;
-}
-
-.result-panel .row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.result-main {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--green);
-}
-
-.result-meta {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.log-list {
-  display: grid;
-  gap: 8px;
-}
-
-.log-item {
-  border: 1px solid var(--card-border);
-  border-radius: 9px;
-  padding: 10px;
-  background: #0e1626;
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.log-route {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.log-meta {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.empty-state {
-  border: 1px dashed var(--card-border);
-  border-radius: 9px;
-  padding: 16px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  background: #0d2218;
-  border: 1px solid #4caf50;
-  color: #4caf50;
-  padding: 10px 12px;
-  border-radius: 8px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-  z-index: 9999;
-}
-
-.toast.show {
-  opacity: 1;
-}
-
-@media (max-width: 900px) {
-  .transport-shell .stats-row,
-  .transport-grid {
-    grid-template-columns: 1fr;
+  :root {
+    --page-bg: #0b0f1a;
+    --panel-bg: #111827;
+    --section-bg: #0d1117;
+    --deep-bg: #0a1020;
+    --border: #1e3050;
+    --border-hover: #334155;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --hint: #334155;
+    --green: #4caf50;
+    --green-bg: #0d2218;
+    --green-border: #1a4a2a;
+    --blue: #3b82f6;
+    --blue-bg: #0a1628;
+    --amber: #f59e0b;
+    --amber-bg: #1e1506;
+    --red: #ef4444;
+    --red-bg: #1e0808;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-btn: 8px;
+    --font: Inter, system-ui, sans-serif;
   }
-}
+
+  body {
+    background: radial-gradient(circle at top, #121a2f 0, var(--page-bg) 55%);
+    color: var(--text);
+    font-family: var(--font);
+  }
+
+  .transport-page {
+    padding: 0;
+  }
+
+  .transport-topbar {
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .transport-kicker {
+    color: var(--green);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .transport-title {
+    margin-top: 2px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .transport-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel-bg);
+    color: var(--muted);
+  }
+
+  .badge.badge-location {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+
+  .transport-shell {
+    padding-bottom: 24px;
+  }
+
+  .transport-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px 24px;
+  }
+
+  .stat-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 82px;
+  }
+
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    font-size: 18px;
+  }
+
+  .stat-icon.green { background: var(--green-bg); color: var(--green); }
+  .stat-icon.blue { background: var(--blue-bg); color: var(--blue); }
+  .stat-icon.amber { background: var(--amber-bg); color: var(--amber); }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--amber); }
+
+  .stat-unit {
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  .transport-main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    align-items: start;
+    gap: 0;
+    margin: 0 24px;
+    border: 1px solid var(--border);
+    background: var(--panel-bg);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .transport-left {
+    min-width: 0;
+    padding: 0;
+    background: var(--panel-bg);
+  }
+
+  .transport-right {
+    width: 340px;
+    border-left: 1px solid var(--border);
+    background: #0f1624;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+
+  .section-label {
+    background: var(--deep-bg);
+    border-bottom: 1px solid var(--border);
+    color: var(--hint);
+    padding: 8px 14px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .mode-btn {
+    background: #1a1f2e;
+    border: 1px solid #2a2f3e;
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text);
+    transition: all 0.2s ease;
+  }
+
+  .mode-btn:hover {
+    border-color: #00ff88;
+    background: #1f2937;
+    transform: translateY(-2px);
+  }
+
+  .mode-btn.active {
+    border-color: #00ff88;
+    background: rgba(0, 255, 136, 0.08);
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.2);
+  }
+
+  .mode-emoji {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+
+  .mode-name {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .mode-factor {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: #94a3b8;
+  }
+
+  .mode-zero {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 8px;
+    border: 1px solid #00ff88;
+    background: #00ff88;
+    color: #000;
+    font-weight: 700;
+  }
+
+  .route-tabs {
+    padding: 12px 14px 0;
+    display: flex;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: #475569;
+    border-radius: 6px 6px 0 0;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--panel-bg);
+    border-color: var(--border);
+    border-bottom: none;
+    color: var(--green);
+  }
+
+  .tab-panel {
+    padding: 14px;
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  #transport-map,
+  #map {
+    width: 100%;
+    height: 400px !important;
+    border-top: 1px solid var(--border);
+    background: #0c1320;
+    visibility: visible;
+    z-index: 1;
+  }
+
+  #transport-map.is-hidden,
+  #map.is-hidden {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: #111827;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .inputs-wrap {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .field-label {
+    color: #475569;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .input-shell {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+
+  .dot.green { background: var(--green); }
+  .dot.red { background: var(--red); }
+
+  .text-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .text-input::placeholder {
+    color: var(--hint);
+  }
+
+  .dropdown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 9999;
+    background: #131d2e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: none;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .dropdown.show {
+    display: block;
+  }
+
+  .dropdown-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  }
+
+  .dropdown-item:hover {
+    background: #1e3050;
+  }
+
+  .dropdown-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .dropdown-region {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .swap-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .swap-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .swap-divider {
+    height: 1px;
+    background: var(--border);
+    flex: 1;
+  }
+
+  .actions {
+    padding: 14px;
+    display: flex;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .action-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--green);
+    background: var(--green-bg);
+    color: var(--green);
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .action-btn.secondary {
+    background: var(--section-bg);
+    border-color: var(--border);
+    color: var(--hint);
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .action-btn.secondary.enabled {
+    opacity: 1;
+    cursor: pointer;
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .action-btn.loading {
+    cursor: wait;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(76, 175, 80, 0.28);
+    border-top-color: var(--green);
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .inline-error {
+    min-height: 16px;
+    margin-top: 8px;
+    color: var(--red);
+    font-size: 12px;
+  }
+
+  .warning-banner {
+    margin: 12px 14px 0;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.1);
+    color: #fbbf24;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    display: none;
+  }
+
+  .warning-banner.show {
+    display: block;
+  }
+
+  .manual-panel {
+    padding: 14px;
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .manual-panel.active {
+    display: block;
+  }
+
+  .manual-stack {
+    display: grid;
+    gap: 10px;
+  }
+
+  .right-header {
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .right-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .right-subtitle {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #475569;
+  }
+
+  .result-empty {
+    padding: 30px 18px;
+    text-align: center;
+    color: var(--hint);
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+  }
+
+  .result-empty .icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    opacity: 0.8;
+  }
+
+  .result-card {
+    display: none;
+    padding: 0 18px 14px;
+  }
+
+  .result-card.active {
+    display: block;
+  }
+
+  .result-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .result-mode-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex: 0 0 auto;
+  }
+
+  .result-mode-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .result-route {
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+
+  .result-big {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .result-big-value {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--green);
+  }
+
+  .result-big-value.red { color: var(--red); }
+  .result-big-value.amber { color: var(--amber); }
+  .result-big-unit {
+    margin-top: 4px;
+    color: #475569;
+    font-size: 13px;
+  }
+  .result-big-label {
+    margin-top: 2px;
+    color: #475569;
+    font-size: 11px;
+  }
+
+  .impact-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .impact-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 74px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border: 1px solid transparent;
+  }
+
+  .impact-badge.low {
+    color: #00ff88;
+    border-color: #1a4a2a;
+    background: rgba(0, 255, 136, 0.1);
+  }
+
+  .impact-badge.medium {
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.1);
+  }
+
+  .impact-badge.high {
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+  .impact-bar {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: #0d1525;
+    overflow: hidden;
+    border: 1px solid #1e3050;
+  }
+
+  .impact-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    background: #00ff88;
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+
+  .result-metrics {
+    display: grid;
+    gap: 0;
+  }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #0d1525;
+  }
+
+  .metric-row:last-child {
+    border-bottom: none;
+  }
+
+  .metric-label {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  .metric-value {
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .metric-value.green { color: var(--green); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.muted { color: #64748b; }
+
+  .log-trip-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    border: none;
+    background: var(--green);
+    color: #000;
+    font-weight: 800;
+    cursor: pointer;
+    display: none;
+  }
+
+  .recent-header {
+    padding: 14px 18px 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .recent-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .recent-link {
+    color: var(--green);
+    font-size: 11px;
+    text-decoration: none;
+  }
+
+  .recent-list {
+    overflow: hidden;
+  }
+
+  .trip-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-bottom: 1px solid #0d1525;
+  }
+
+  .trip-row:last-child {
+    border-bottom: none;
+  }
+
+  .trip-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: var(--green-bg);
+    flex: 0 0 auto;
+    font-size: 14px;
+  }
+
+  .trip-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .trip-route {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .trip-meta {
+    margin-top: 3px;
+    color: #475569;
+    font-size: 10px;
+  }
+
+  .trip-co2 {
+    font-size: 12px;
+    font-weight: 800;
+    min-width: 54px;
+    text-align: right;
+  }
+
+  .trip-co2.red { color: var(--red); }
+  .trip-co2.amber { color: var(--amber); }
+  .trip-co2.green { color: var(--green); }
+
+  .trip-empty {
+    padding: 18px;
+    text-align: center;
+    color: #334155;
+    font-size: 12px;
+  }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid transparent;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 9999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .toast.success {
+    background: var(--green-bg);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .toast.error {
+    background: var(--red-bg);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  @media (max-width: 1200px) {
+    .transport-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .transport-main {
+      grid-template-columns: 1fr;
+    }
+
+    .transport-right {
+      width: 100%;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      position: static;
+      max-height: none;
+    }
+  }
+
+  @media (max-width: 780px) {
+    .transport-topbar,
+    .transport-stats,
+    .transport-main {
+      margin-left: 0;
+      margin-right: 0;
+      border-radius: 0;
+    }
+
+    .transport-topbar {
+      padding: 12px 16px;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .transport-stats {
+      padding: 14px 16px;
+      grid-template-columns: 1fr;
+    }
+
+    .mode-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 </style>
 
-<section class="transport-shell">
-  <input id="transportCsrf" type="hidden" value="{{ csrf_token() }}" />
+{% set mode_emojis = {
+  'Car': '🚗',
+  'Bus': '🚌',
+  'Train': '🚆',
+  'Flight': '✈️',
+  'Motorbike': '🏍️',
+  'Taxi': '🚕',
+  'E-Bike': '⚡',
+  'Bicycle': '🚲',
+  'Walking': '🚶'
+} %}
 
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="metric-value" id="todayCo2Card">{{ "%.3f"|format(today_co2) }} kg</div>
-      <div class="metric-label">Today's Transport CO2</div>
+<section class="transport-page">
+  <div class="transport-topbar">
+    <div>
+      <div class="transport-kicker">Personal Footprint · Transport</div>
+      <div class="transport-title">Transport Emissions</div>
     </div>
-    <div class="stat-card">
-      <div class="metric-value" id="totalTripsCard">{{ total_trips }}</div>
-      <div class="metric-label">Total Trips Logged</div>
-    </div>
-    <div class="stat-card">
-      <div class="metric-value" id="co2SavedCard">{{ "%.3f"|format(co2_saved) }} kg</div>
-      <div class="metric-label">CO2 Saved vs Car</div>
+    <div class="transport-badges">
+      <span class="badge badge-location">📍 Nepal · Kathmandu</span>
+      <span class="badge">🗓️ {{ month_label }}</span>
     </div>
   </div>
 
-  <div class="transport-grid">
-    <div>
-      <div class="transport-card">
-        <h3>Transport Mode Selector</h3>
-        <div class="mode-grid" id="modeGrid">
-          <button class="mode-btn" type="button" data-mode="Car" data-factor="0.171">Car<div class="factor">0.171 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Bus" data-factor="0.089">Bus<div class="factor">0.089 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Train" data-factor="0.041">Train<div class="factor">0.041 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Flight" data-factor="0.255">Flight<div class="factor">0.255 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Motorbike" data-factor="0.114">Motorbike<div class="factor">0.114 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Taxi" data-factor="0.171">Taxi<div class="factor">0.171 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="E-Bike" data-factor="0.022">E-Bike<div class="factor">0.022 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Bicycle" data-factor="0.000">Bicycle<div class="factor">0.000 kg/km</div></button>
-          <button class="mode-btn" type="button" data-mode="Walking" data-factor="0.000">Walking<div class="factor">0.000 kg/km</div></button>
-        </div>
+  <div class="transport-stats">
+    <div class="stat-card">
+      <div class="stat-icon green">🚗</div>
+      <div>
+        <div class="stat-label">Today's CO₂</div>
+        <div class="stat-value green" id="stat-today-co2">{{ "%.3f"|format(today_co2) }}<span class="stat-unit">kg</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">🛣️</div>
+      <div>
+        <div class="stat-label">Total Trips</div>
+        <div class="stat-value" id="stat-total-trips">{{ total_trips }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber">📉</div>
+      <div>
+        <div class="stat-label">This Month</div>
+        <div class="stat-value amber" id="stat-month-co2">{{ "%.3f"|format(month_co2) }}<span class="stat-unit">kg</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">🌿</div>
+      <div>
+        <div class="stat-label">CO₂ Saved vs Car</div>
+        <div class="stat-value green" id="stat-co2-saved">{{ "%.3f"|format(co2_saved) }}<span class="stat-unit">kg</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="transport-main">
+    <div class="transport-left">
+      <div class="section-label">Select Transport Mode</div>
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-btn" type="button" data-mode="Motorbike Petrol" data-factor="0.089" data-profile="driving-car"><span class="mode-emoji">🏍️</span><span class="mode-name">Motorbike Petrol</span><span class="mode-factor">0.089 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Motorbike Electric" data-factor="0.011" data-profile="driving-car"><span class="mode-emoji">⚡</span><span class="mode-name">Motorbike Electric</span><span class="mode-factor">0.011 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Car Petrol" data-factor="0.171" data-profile="driving-car"><span class="mode-emoji">⛽</span><span class="mode-name">Car Petrol</span><span class="mode-factor">0.171 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Car Diesel" data-factor="0.158" data-profile="driving-car"><span class="mode-emoji">🚗</span><span class="mode-name">Car Diesel</span><span class="mode-factor">0.158 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Car Electric" data-factor="0.042" data-profile="driving-car"><span class="mode-emoji">🔋</span><span class="mode-name">Car Electric</span><span class="mode-factor">0.042 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Microbus" data-factor="0.028" data-profile="driving-car"><span class="mode-emoji">🚐</span><span class="mode-name">Microbus</span><span class="mode-factor">0.028 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Tempo" data-factor="0.032" data-profile="driving-car"><span class="mode-emoji">🛺</span><span class="mode-name">Tempo</span><span class="mode-factor">0.032 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Rickshaw Electric" data-factor="0.008" data-profile="driving-car"><span class="mode-emoji">⚡</span><span class="mode-name">Rickshaw Electric</span><span class="mode-factor">0.008 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Walking" data-factor="0.000" data-profile="foot-walking"><span class="mode-emoji">🚶</span><span class="mode-name">Walking</span><span class="mode-factor">0.000 kg/km</span><span class="mode-zero">ZERO</span></button>
+        <button class="mode-btn" type="button" data-mode="Cycling" data-factor="0.000" data-profile="cycling-regular"><span class="mode-emoji">🚴</span><span class="mode-name">Cycling</span><span class="mode-factor">0.000 kg/km</span><span class="mode-zero">ZERO</span></button>
+        <button class="mode-btn" type="button" data-mode="Bicycle" data-factor="0.000" data-profile="cycling-regular"><span class="mode-emoji">🚲</span><span class="mode-name">Bicycle</span><span class="mode-factor">0.000 kg/km</span><span class="mode-zero">ZERO</span></button>
+        <button class="mode-btn" type="button" data-mode="Flight Domestic" data-factor="0.255" data-profile="flight"><span class="mode-emoji">✈️</span><span class="mode-name">Flight Domestic</span><span class="mode-factor">0.255 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Flight International" data-factor="0.195" data-profile="flight"><span class="mode-emoji">✈️</span><span class="mode-name">Flight International</span><span class="mode-factor">0.195 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Bus" data-factor="0.089" data-profile="driving-car"><span class="mode-emoji">🚌</span><span class="mode-name">Bus</span><span class="mode-factor">0.089 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="Taxi" data-factor="0.171" data-profile="driving-car"><span class="mode-emoji">🚕</span><span class="mode-name">Taxi</span><span class="mode-factor">0.171 kg/km</span></button>
+        <button class="mode-btn" type="button" data-mode="E-Bike" data-factor="0.022" data-profile="cycling-electric"><span class="mode-emoji">⚡</span><span class="mode-name">E-Bike</span><span class="mode-factor">0.022 kg/km</span></button>
       </div>
 
-      <div class="transport-card" style="margin-top: 16px;">
-        <div class="tabs">
-          <button class="tab-btn active" data-tab="map" type="button">Map Route</button>
-          <button class="tab-btn" data-tab="manual" type="button">Manual Entry</button>
+      <div class="route-tabs">
+        <button class="tab-btn active" type="button" data-tab="map">Map Route</button>
+        <button class="tab-btn" type="button" data-tab="manual">Manual Entry</button>
+      </div>
+
+      <div id="mapPanel" class="tab-panel active" style="padding-top:0;">
+        <div id="map"></div>
+        <div id="mapWarning" class="warning-banner"></div>
+        <div id="offlineWarning" class="warning-banner">You appear to be offline. Route calculation unavailable.</div>
+
+        <div class="inputs-wrap">
+          <div class="field-label">Origin</div>
+          <div class="input-shell">
+            <span class="dot green"></span>
+            <input id="origin-input" class="text-input" type="text" autocomplete="off" placeholder="Search origin in Nepal..." />
+            <div id="origin-dropdown" class="dropdown"></div>
+          </div>
+
+          <div class="swap-row">
+            <button id="swapBtn" class="swap-btn" type="button">↕ Swap</button>
+            <div class="swap-divider"></div>
+          </div>
+
+          <div class="field-label">Destination</div>
+          <div class="input-shell">
+            <span class="dot red"></span>
+            <input id="destination-input" class="text-input" type="text" autocomplete="off" placeholder="Search destination in Nepal..." />
+            <div id="destination-dropdown" class="dropdown"></div>
+          </div>
         </div>
 
-        <div id="mapTab" class="tab-panel active">
-          <div id="transport-map"></div>
-
-          <div class="field">
-            <label for="originInput">Origin</label>
-            <input id="originInput" type="text" autocomplete="off" placeholder="Search origin in Nepal" />
-            <div id="originSuggestions" class="suggestions"></div>
-          </div>
-
-          <button id="swapBtn" class="swap-btn" type="button">Swap</button>
-
-          <div class="field" style="margin-top: 10px;">
-            <label for="destinationInput">Destination</label>
-            <input id="destinationInput" type="text" autocomplete="off" placeholder="Search destination in Nepal" />
-            <div id="destinationSuggestions" class="suggestions"></div>
-          </div>
-
-          <button id="distanceBtn" class="action-btn primary" type="button">Calculate Distance</button>
-          <div id="distanceError" class="inline-error"></div>
+        <div class="actions">
+          <button id="btn-calculate" class="action-btn" type="button"><span>🛣️</span><span>Calculate Distance</span></button>
+          <button id="btn-co2" class="action-btn secondary" type="button" disabled><span>🌿</span><span>Calculate CO₂</span></button>
         </div>
+        <div id="routeError" class="inline-error"></div>
+      </div>
 
-        <div id="manualTab" class="tab-panel">
-          <div class="field">
-            <label for="manualOrigin">Origin label</label>
-            <input id="manualOrigin" type="text" placeholder="e.g., Home" />
+      <div id="manualPanel" class="manual-panel">
+        <div class="manual-stack">
+          <div>
+            <div class="field-label">Origin</div>
+            <div class="input-shell"><span class="dot green"></span><input id="manual-origin" class="text-input" type="text" placeholder="Manual origin" /></div>
           </div>
-          <div class="field">
-            <label for="manualDestination">Destination label</label>
-            <input id="manualDestination" type="text" placeholder="e.g., Office" />
+          <div>
+            <div class="field-label">Destination</div>
+            <div class="input-shell"><span class="dot red"></span><input id="manual-destination" class="text-input" type="text" placeholder="Manual destination" /></div>
           </div>
-          <div class="field">
-            <label for="manualDistance">Distance (km)</label>
-            <input id="manualDistance" type="number" min="0" step="0.1" placeholder="Enter km" />
+          <div>
+            <div class="field-label">Distance (km)</div>
+            <div class="input-shell"><span class="dot green"></span><input id="manual-distance" class="text-input" type="number" min="0" step="0.1" placeholder="Enter distance" /></div>
           </div>
-          <div id="manualError" class="inline-error"></div>
         </div>
-
-        <button id="calcCo2Btn" class="action-btn" type="button" disabled style="margin-top: 10px; width: 100%;">Calculate CO2 Emissions</button>
+        <div id="manualError" class="inline-error"></div>
       </div>
     </div>
 
-    <div>
-      <div class="transport-card result-panel" id="resultPanel">
-        <h3>Result Panel</h3>
-        <div class="row">
-          <div class="result-meta" id="modeLabel">Select mode and distance</div>
-          <div class="result-main" id="co2Value">0.000 kg</div>
+    <aside class="transport-right">
+      <div class="right-header">
+        <div class="right-title">Result Panel</div>
+        <div class="right-subtitle">Trip carbon impact</div>
+      </div>
+      <div id="resultEmpty" class="result-empty">
+        <div class="icon">🧭</div>
+        <div>Select a mode and set your route to see CO₂ impact.</div>
+      </div>
+      <div id="resultCard" class="result-card">
+        <div class="result-head">
+          <div class="result-mode-badge" id="resultModeBadge">🚗</div>
+          <div style="min-width:0;">
+            <div id="resultModeName" class="result-mode-name"></div>
+            <div id="resultRouteLabel" class="result-route"></div>
+          </div>
         </div>
-        <div class="result-meta" id="distanceValue">Distance: -</div>
-        <div class="result-meta" id="savedValue">CO2 saved vs Car: -</div>
-        <button id="logTripBtn" class="log-btn" type="button" style="margin-top: 12px; width: 100%;" disabled>Log this trip</button>
+        <div class="result-big">
+          <div id="resultCo2Big" class="result-big-value">0.000</div>
+          <div class="result-big-unit">kg CO₂</div>
+          <div class="result-big-label">this trip</div>
+        </div>
+        <div class="impact-row">
+          <div id="resultImpactBadge" class="impact-badge low">LOW</div>
+          <div class="impact-bar"><div id="resultImpactFill" class="impact-fill"></div></div>
+        </div>
+        <div class="result-metrics">
+          <div class="metric-row">
+            <div class="metric-label">Road distance</div>
+            <div id="resultDistance" class="metric-value">0.00 km</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Emission factor</div>
+            <div id="resultFactor" class="metric-value muted">0.000 kg/km</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Saved vs Car</div>
+            <div id="resultSaved" class="metric-value muted">0.000 kg</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Trees to offset</div>
+            <div id="resultTrees" class="metric-value amber">0.00</div>
+          </div>
+        </div>
+        <button id="logTripBtn" class="log-trip-btn" type="button">Log this trip</button>
       </div>
 
-      <div class="transport-card" style="margin-top: 16px;">
-        <h3>Activity Log</h3>
-        <div class="log-list" id="activityLog">
-          <div class="empty-state">Loading trips...</div>
-        </div>
+      <div class="recent-header">
+        <div class="recent-title">🕘 Recent trips</div>
+        <a class="recent-link" href="#">View all</a>
       </div>
-    </div>
+      <div id="recentTrips" class="recent-list"></div>
+    </aside>
   </div>
 </section>
 
@@ -422,65 +1093,153 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-(() => {
-  const ORS_API_KEY = {{ ors_api_key|tojson }};
-  const MODE_ICONS = {
-    Car: '🚗', Bus: '🚌', Train: '🚂', Flight: '✈️', Motorbike: '🏍️', Taxi: '🚕', 'E-Bike': '⚡', Bicycle: '🚲', Walking: '🚶'
+document.addEventListener('DOMContentLoaded', () => {
+  const ORS_API_KEY = "{{ ors_api_key | e }}";
+  const initialRecentTrips = {{ recent_trips | tojson }};
+  const initialStats = {
+    today_co2: {{ today_co2 | tojson }},
+    total_trips: {{ total_trips | tojson }},
+    month_co2: {{ month_co2 | tojson }},
+    co2_saved: {{ co2_saved | tojson }},
   };
-  const EMISSION_FACTORS = {
-    Car: 0.171, Bus: 0.089, Train: 0.041, Flight: 0.255, Motorbike: 0.114, Taxi: 0.171, 'E-Bike': 0.022, Bicycle: 0.0, Walking: 0.0
-  };
-  const PROFILE_MAP = {
-    Car: 'driving-car', Taxi: 'driving-car', Bus: 'driving-car', Motorbike: 'driving-hgv', Bicycle: 'cycling-regular', 'E-Bike': 'cycling-regular', Walking: 'foot-walking'
+  const modeEmojis = {
+    'Motorbike Petrol': '🏍️',
+    'Motorbike Electric': '⚡',
+    'Car Petrol': '⛽',
+    'Car Diesel': '🚗',
+    'Car Electric': '🔋',
+    Microbus: '🚐',
+    Tempo: '🛺',
+    'Rickshaw Electric': '⚡',
+    Walking: '🚶',
+    Cycling: '🚴',
+    Bicycle: '🚲',
+    'Flight Domestic': '✈️',
+    'Flight International': '✈️',
+    Bus: '🚌',
+    Taxi: '🚕',
+    'E-Bike': '⚡',
   };
 
   const csrf = document.getElementById('transportCsrf').value;
-  const originInput = document.getElementById('originInput');
-  const destinationInput = document.getElementById('destinationInput');
-  const originSuggestions = document.getElementById('originSuggestions');
-  const destinationSuggestions = document.getElementById('destinationSuggestions');
-  const distanceBtn = document.getElementById('distanceBtn');
-  const calcCo2Btn = document.getElementById('calcCo2Btn');
-  const logTripBtn = document.getElementById('logTripBtn');
-  const distanceError = document.getElementById('distanceError');
+  const mapWarning = document.getElementById('mapWarning');
+  const offlineWarning = document.getElementById('offlineWarning');
+  const routeError = document.getElementById('routeError');
   const manualError = document.getElementById('manualError');
-  const manualDistanceInput = document.getElementById('manualDistance');
-  const mapTabBtn = document.querySelector('[data-tab="map"]');
-  const manualTabBtn = document.querySelector('[data-tab="manual"]');
-  const mapTab = document.getElementById('mapTab');
-  const manualTab = document.getElementById('manualTab');
+  const originInput = document.getElementById('origin-input');
+  const destinationInput = document.getElementById('destination-input');
+  const originDropdown = document.getElementById('origin-dropdown');
+  const destinationDropdown = document.getElementById('destination-dropdown');
+  const manualOrigin = document.getElementById('manual-origin');
+  const manualDestination = document.getElementById('manual-destination');
+  const manualDistance = document.getElementById('manual-distance');
+  const btnCalculate = document.getElementById('btn-calculate');
+  const btnCo2 = document.getElementById('btn-co2');
+  const logTripBtn = document.getElementById('logTripBtn');
+  const resultEmpty = document.getElementById('resultEmpty');
+  const resultCard = document.getElementById('resultCard');
+  const resultModeBadge = document.getElementById('resultModeBadge');
+  const resultModeName = document.getElementById('resultModeName');
+  const resultRouteLabel = document.getElementById('resultRouteLabel');
+  const resultCo2Big = document.getElementById('resultCo2Big');
+  const resultDistance = document.getElementById('resultDistance');
+  const resultFactor = document.getElementById('resultFactor');
+  const resultSaved = document.getElementById('resultSaved');
+  const resultTrees = document.getElementById('resultTrees');
+  const resultImpactBadge = document.getElementById('resultImpactBadge');
+  const resultImpactFill = document.getElementById('resultImpactFill');
+  const recentTripsRoot = document.getElementById('recentTrips');
+  const transportMapEl = document.getElementById('map');
+  const mapPanel = document.getElementById('mapPanel');
+  const manualPanel = document.getElementById('manualPanel');
+  const swapBtn = document.getElementById('swapBtn');
 
   let selectedMode = null;
-  let selectedFactor = 0;
-  let selectedDistanceKm = null;
-  let currentTrip = null;
-
+  let selectedCo2PerKm = 0;
+  let selectedProfile = null;
   let originCoords = null;
   let destinationCoords = null;
   let originMarker = null;
   let destinationMarker = null;
-  let routeLine = null;
+  let currentRoute = null;
+  let activeTab = 'map';
+  let computedDistanceKm = null;
+  let computedCo2Kg = null;
+  const geocodeCache = new Map();
 
-  const map = L.map('transport-map').setView([27.7172, 85.3240], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const map = L.map('map', { zoomControl: false }).setView([27.7172, 85.3240], 13);
+  window._map = map;
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.attribution({ position: 'bottomleft' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
     maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
+    attribution: '© OpenStreetMap contributors © CARTO',
   }).addTo(map);
 
-  const toast = (message) => {
-    const node = document.getElementById('transportToast');
-    node.textContent = message;
-    node.classList.add('show');
-    setTimeout(() => node.classList.remove('show'), 3000);
+  const originIcon = L.divIcon({
+    className: '',
+    html: '<div style="width:12px;height:12px;background:#4caf50;border:2px solid #fff;border-radius:50%"></div>',
+    iconSize: [12, 12],
+    iconAnchor: [6, 6],
+  });
+  const destinationIcon = L.divIcon({
+    className: '',
+    html: '<div style="width:12px;height:12px;background:#ef4444;border:2px solid #fff;border-radius:50%"></div>',
+    iconSize: [12, 12],
+    iconAnchor: [6, 6],
+  });
+
+  const showToast = (message, type = 'success') => {
+    const toast = document.getElementById('transportToast');
+    toast.textContent = message;
+    toast.className = `toast ${type}`;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 3000);
   };
 
-  const setInlineError = (target, message) => {
-    target.textContent = message || '';
+  const showMapWarning = (message) => {
+    mapWarning.textContent = message;
+    mapWarning.classList.add('show');
   };
 
-  const markInputError = (input) => {
-    input.classList.add('input-error');
-    setTimeout(() => input.classList.remove('input-error'), 400);
+  const hideMapWarning = () => {
+    mapWarning.textContent = '';
+    mapWarning.classList.remove('show');
+  };
+
+  const clearError = () => {
+    routeError.textContent = '';
+    manualError.textContent = '';
+  };
+
+  const setRouteError = (message) => {
+    routeError.textContent = message;
+  };
+
+  const setManualError = (message) => {
+    manualError.textContent = message;
+  };
+
+  const haversine = (lat1, lon1, lat2, lon2) => {
+    const radius = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  const timeago = (iso) => {
+    if (!iso) return 'Just now';
+    const value = new Date(iso);
+    const seconds = Math.floor((Date.now() - value.getTime()) / 1000);
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} hrs ago`;
+    if (seconds < 172800) return 'Yesterday';
+    return `${Math.floor(seconds / 86400)} days ago`;
   };
 
   const debounce = (fn, wait = 400) => {
@@ -491,413 +1250,570 @@
     };
   };
 
-  const createMarkerIcon = (color) => L.divIcon({
-    className: '',
-    html: `<span style="display:block;width:16px;height:16px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);"></span>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-  });
-
-  const fitToMarkers = () => {
-    const points = [];
-    if (originCoords) points.push([originCoords[1], originCoords[0]]);
-    if (destinationCoords) points.push([destinationCoords[1], destinationCoords[0]]);
-    if (points.length === 2) {
-      map.fitBounds(points, { padding: [25, 25] });
-    } else if (points.length === 1) {
-      map.setView(points[0], 13);
+  const parseJSON = async (response) => {
+    const raw = await response.text();
+    try {
+      return raw ? JSON.parse(raw) : {};
+    } catch (_error) {
+      return {};
     }
   };
 
-  const updateMarker = (kind, coords, label) => {
-    const latLng = [coords[1], coords[0]];
-    if (kind === 'origin') {
-      if (originMarker) originMarker.remove();
-      originMarker = L.marker(latLng, { icon: createMarkerIcon('#4caf50') }).addTo(map).bindPopup(label || 'Origin');
-    } else {
-      if (destinationMarker) destinationMarker.remove();
-      destinationMarker = L.marker(latLng, { icon: createMarkerIcon('#ef4444') }).addTo(map).bindPopup(label || 'Destination');
-    }
-    fitToMarkers();
-  };
+  const normalizeModeName = (name) => String(name || '').trim().toLowerCase().replace(/[\s-]+/g, '');
+  const modeEmoji = (name) => modeEmojis[name] || '🚗';
 
   const clearRoute = () => {
-    if (routeLine) {
-      routeLine.remove();
-      routeLine = null;
+    if (currentRoute) {
+      currentRoute.remove();
+      currentRoute = null;
     }
   };
 
-  const geocodeNepal = async (text) => {
+  const drawRoute = (latLngs, style) => {
+    clearRoute();
+    currentRoute = L.polyline(latLngs, style).addTo(map);
+    map.fitBounds(currentRoute.getBounds(), { padding: [40, 40] });
+  };
+
+  const drawFlightArc = (from, to) => {
+    const [lat1, lng1] = from;
+    const [lat2, lng2] = to;
+    const controlLat = (lat1 + lat2) / 2 + 0.25;
+    const controlLng = (lng1 + lng2) / 2;
+    const points = [];
+    for (let t = 0; t <= 1.001; t += 0.05) {
+      const a = (1 - t) * (1 - t);
+      const b = 2 * (1 - t) * t;
+      const c = t * t;
+      points.push([a * lat1 + b * controlLat + c * lat2, a * lng1 + b * controlLng + c * lng2]);
+    }
+    return points;
+  };
+
+  const setMarker = (kind, coords, label) => {
+    const latLng = [coords[0], coords[1]];
+    if (kind === 'origin') {
+      if (originMarker) originMarker.remove();
+      originMarker = L.marker(latLng, { icon: originIcon }).addTo(map).bindPopup(label || 'Origin');
+    } else {
+      if (destinationMarker) destinationMarker.remove();
+      destinationMarker = L.marker(latLng, { icon: destinationIcon }).addTo(map).bindPopup(label || 'Destination');
+    }
+    if (originCoords && destinationCoords) {
+      map.fitBounds([originCoords, destinationCoords], { padding: [24, 24] });
+    } else {
+      map.setView(latLng, 13);
+    }
+  };
+
+  const showEmptyResult = () => {
+    resultEmpty.style.display = 'grid';
+    resultCard.classList.remove('active');
+    logTripBtn.style.display = 'none';
+  };
+
+  const showResultCard = () => {
+    resultEmpty.style.display = 'none';
+    resultCard.classList.add('active');
+  };
+
+  const updateButtons = () => {
+    const hasDistance = Number.isFinite(computedDistanceKm) && computedDistanceKm > 0;
+    btnCo2.disabled = !hasDistance;
+    btnCo2.classList.toggle('enabled', hasDistance);
+  };
+
+  const renderRecentTrips = (trips) => {
+    if (!trips || !trips.length) {
+      recentTripsRoot.innerHTML = '<div class="trip-empty">No trips logged yet.</div>';
+      return;
+    }
+    recentTripsRoot.innerHTML = trips.map((trip) => {
+      const co2 = Number(trip.co2_kg || 0);
+      const co2Class = co2 > 1 ? 'red' : co2 >= 0.1 ? 'amber' : 'green';
+      const route = `${trip.origin || 'Origin'} → ${trip.destination || 'Destination'}`;
+      const meta = `${Number(trip.distance_km || 0).toFixed(1)} km · ${trip.mode || 'Mode'} · ${timeago(trip.created_at || trip.trip_date)}`;
+      return `
+        <div class="trip-row">
+          <div class="trip-icon">${modeEmoji(trip.mode)}</div>
+          <div class="trip-info">
+            <div class="trip-route">${route}</div>
+            <div class="trip-meta">${meta}</div>
+          </div>
+          <div class="trip-co2 ${co2Class}">${co2.toFixed(1)} kg</div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  const refreshHistory = async () => {
+    try {
+      const response = await fetch('{{ url_for("transport.transport_history") }}', { credentials: 'same-origin' });
+      const payload = await response.json();
+      renderRecentTrips((payload.trips || []).slice(0, 5));
+    } catch (_error) {
+      renderRecentTrips(initialRecentTrips || []);
+    }
+  };
+
+  const refreshStats = async () => {
+    try {
+      const response = await fetch('{{ url_for("transport.transport_stats") }}', { credentials: 'same-origin' });
+      const payload = await response.json();
+      document.getElementById('stat-today-co2').innerHTML = `${Number(payload.today_co2 || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+      document.getElementById('stat-total-trips').textContent = String(payload.total_trips || 0);
+      document.getElementById('stat-month-co2').innerHTML = `${Number(payload.month_co2 || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+      document.getElementById('stat-co2-saved').innerHTML = `${Number(payload.co2_saved || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+    } catch (_error) {
+      document.getElementById('stat-today-co2').innerHTML = `${Number(initialStats.today_co2 || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+      document.getElementById('stat-total-trips').textContent = String(initialStats.total_trips || 0);
+      document.getElementById('stat-month-co2').innerHTML = `${Number(initialStats.month_co2 || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+      document.getElementById('stat-co2-saved').innerHTML = `${Number(initialStats.co2_saved || 0).toFixed(3)}<span class="stat-unit">kg</span>`;
+    }
+  };
+
+  const setActiveModeButton = (button) => {
+    document.querySelectorAll('.mode-btn').forEach((node) => node.classList.remove('active'));
+    button.classList.add('active');
+  };
+
+  const geocodeFetch = async (text) => {
+    const cacheKey = text.trim().toLowerCase();
+    if (geocodeCache.has(cacheKey)) {
+      return geocodeCache.get(cacheKey);
+    }
+    if (!ORS_API_KEY || !ORS_API_KEY.trim()) {
+      throw new Error('ORS API key missing.');
+    }
     const url = new URL('https://api.openrouteservice.org/geocode/search');
-    url.searchParams.set('api_key', ORS_API_KEY);
+    url.searchParams.set('api_key', ORS_API_KEY.trim());
     url.searchParams.set('text', text);
     url.searchParams.set('boundary.country', 'NPL');
-    url.searchParams.set('size', '5');
-
-    const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
-    const data = await response.json();
+    url.searchParams.set('layers', 'locality,street,venue,neighbourhood');
+    url.searchParams.set('size', '6');
+    const response = await fetch(url.toString(), {
+      headers: { Accept: 'application/json' },
+    });
+    const payload = await parseJSON(response);
     if (!response.ok) {
-      throw new Error('Map routing unavailable. Please configure ORS_API_KEY.');
+      throw new Error(payload.error || 'Could not search locations.');
     }
-    return data.features || [];
+    geocodeCache.set(cacheKey, payload.features || []);
+    return payload.features || [];
   };
 
-  const renderSuggestions = (target, features, onSelect) => {
-    target.innerHTML = '';
+  const renderDropdown = (dropdown, features, picker) => {
+    dropdown.innerHTML = '';
     if (!features.length) {
-      const empty = document.createElement('div');
-      empty.className = 'suggestion-item';
-      empty.textContent = 'No locations found in Nepal';
-      target.appendChild(empty);
-      target.classList.add('show');
+      dropdown.innerHTML = '<div class="dropdown-item"><div class="dropdown-name">No locations found. Try another search.</div></div>';
+      dropdown.classList.add('show');
       return;
     }
     features.forEach((feature) => {
-      const item = document.createElement('div');
-      item.className = 'suggestion-item';
-      item.textContent = feature.properties?.label || 'Unknown location';
-      item.addEventListener('click', () => {
-        onSelect(feature);
-        target.classList.remove('show');
-        target.innerHTML = '';
+      const name = feature.properties?.name || feature.properties?.label || 'Unknown';
+      const region = feature.properties?.region || feature.properties?.country || 'Nepal';
+      const row = document.createElement('div');
+      row.className = 'dropdown-item';
+      row.innerHTML = `<div class="dropdown-name">${name}</div><span class="dropdown-region">${region}</span>`;
+      row.addEventListener('click', () => {
+        picker(feature);
+        dropdown.classList.remove('show');
       });
-      target.appendChild(item);
+      dropdown.appendChild(row);
     });
-    target.classList.add('show');
+    dropdown.classList.add('show');
   };
 
-  const bindAutocomplete = (input, target, type) => {
-    const load = debounce(async () => {
-      const q = input.value.trim();
-      if (!q) {
-        target.classList.remove('show');
-        target.innerHTML = '';
+  const bindAutocomplete = (input, dropdown, kind) => {
+    const run = debounce(async () => {
+      clearError();
+      const query = input.value.trim();
+      if (query.length < 2) {
+        dropdown.classList.remove('show');
+        dropdown.innerHTML = '';
         return;
       }
+      dropdown.innerHTML = '<div class="dropdown-item"><div class="dropdown-name">Searching...</div></div>';
+      dropdown.classList.add('show');
       try {
-        const features = await geocodeNepal(q);
-        renderSuggestions(target, features, (feature) => {
-          const label = feature.properties?.label || q;
+        const features = await geocodeFetch(query);
+        renderDropdown(dropdown, features, (feature) => {
           const [lng, lat] = feature.geometry.coordinates;
+          const label = feature.properties?.label || feature.properties?.name || query;
           input.value = label;
-          if (type === 'origin') {
-            originCoords = [lng, lat];
+          if (kind === 'origin') {
+            originCoords = [lat, lng];
+            setMarker('origin', originCoords, label);
           } else {
-            destinationCoords = [lng, lat];
+            destinationCoords = [lat, lng];
+            setMarker('destination', destinationCoords, label);
           }
-          updateMarker(type, [lng, lat], label);
-          selectedDistanceKm = null;
           clearRoute();
-          calcCo2Btn.disabled = true;
+          computedDistanceKm = null;
+          computedCo2Kg = null;
+          updateButtons();
+          showEmptyResult();
         });
-      } catch (err) {
-        setInlineError(distanceError, err.message);
+      } catch (error) {
+        dropdown.classList.remove('show');
+        setRouteError(error.message || 'Location search is temporarily unavailable.');
       }
     }, 400);
-
-    input.addEventListener('input', load);
-    input.addEventListener('blur', () => setTimeout(() => target.classList.remove('show'), 150));
+    input.addEventListener('input', run);
   };
 
-  bindAutocomplete(originInput, originSuggestions, 'origin');
-  bindAutocomplete(destinationInput, destinationSuggestions, 'destination');
-
-  document.getElementById('swapBtn').addEventListener('click', () => {
-    const originText = originInput.value;
-    const destText = destinationInput.value;
-    originInput.value = destText;
-    destinationInput.value = originText;
-
-    const tmpCoords = originCoords;
-    originCoords = destinationCoords;
-    destinationCoords = tmpCoords;
-
-    const originPopup = destinationMarker ? destinationMarker.getPopup()?.getContent() : 'Origin';
-    const destinationPopup = originMarker ? originMarker.getPopup()?.getContent() : 'Destination';
-
-    if (originCoords) updateMarker('origin', originCoords, originPopup);
-    else if (originMarker) { originMarker.remove(); originMarker = null; }
-
-    if (destinationCoords) updateMarker('destination', destinationCoords, destinationPopup);
-    else if (destinationMarker) { destinationMarker.remove(); destinationMarker = null; }
-
-    clearRoute();
-    selectedDistanceKm = null;
-    calcCo2Btn.disabled = true;
-  });
-
-  document.getElementById('modeGrid').addEventListener('click', (event) => {
-    const btn = event.target.closest('.mode-btn');
-    if (!btn) return;
-    document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedMode = btn.dataset.mode;
-    selectedFactor = Number(btn.dataset.factor || 0);
-    if (selectedDistanceKm && selectedDistanceKm > 0) calcCo2Btn.disabled = false;
-  });
-
-  mapTabBtn.addEventListener('click', () => {
-    mapTabBtn.classList.add('active');
-    manualTabBtn.classList.remove('active');
-    mapTab.classList.add('active');
-    manualTab.classList.remove('active');
-    setTimeout(() => map.invalidateSize(), 0);
-    calcCo2Btn.disabled = !(selectedMode && selectedDistanceKm && selectedDistanceKm > 0);
-  });
-
-  manualTabBtn.addEventListener('click', () => {
-    manualTabBtn.classList.add('active');
-    mapTabBtn.classList.remove('active');
-    manualTab.classList.add('active');
-    mapTab.classList.remove('active');
-    calcCo2Btn.disabled = !(selectedMode && Number(manualDistanceInput.value) > 0);
-  });
-
-  const haversineKm = (lat1, lon1, lat2, lon2) => {
-    const toRad = (v) => (v * Math.PI) / 180;
-    const R = 6371;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  };
-
-  distanceBtn.addEventListener('click', async () => {
-    setInlineError(distanceError, '');
-    if (!ORS_API_KEY) {
-      setInlineError(distanceError, 'Map routing unavailable. Please configure ORS_API_KEY.');
-      return;
-    }
-
-    if (!originCoords || !destinationCoords) {
-      if (!originCoords) markInputError(originInput);
-      if (!destinationCoords) markInputError(destinationInput);
-      setInlineError(distanceError, 'Please select both locations from suggestions.');
-      return;
-    }
-
-    if (!selectedMode) {
-      setInlineError(distanceError, 'Please choose a transport mode first.');
-      return;
-    }
-
-    distanceBtn.disabled = true;
-    clearRoute();
-
-    try {
-      if (selectedMode === 'Train' || selectedMode === 'Flight') {
-        selectedDistanceKm = haversineKm(originCoords[1], originCoords[0], destinationCoords[1], destinationCoords[0]);
-        setInlineError(distanceError, `Straight-line estimate: ${selectedDistanceKm.toFixed(2)} km`);
-        calcCo2Btn.disabled = false;
-      } else {
-        const profile = PROFILE_MAP[selectedMode] || 'driving-car';
-        const response = await fetch(`https://api.openrouteservice.org/v2/directions/${profile}/geojson`, {
-          method: 'POST',
-          headers: {
-            Authorization: ORS_API_KEY,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ coordinates: [originCoords, destinationCoords] }),
-        });
-
-        const data = await response.json();
-        if (!response.ok || !data.features || !data.features.length) {
-          throw new Error('Route unavailable. Try Manual Entry mode.');
-        }
-
-        const feature = data.features[0];
-        const distanceM = Number(feature.properties?.summary?.distance || 0);
-        if (!distanceM) throw new Error('Route unavailable. Try Manual Entry mode.');
-
-        selectedDistanceKm = distanceM / 1000;
-        routeLine = L.geoJSON(feature, { style: { color: '#4caf50', weight: 4 } }).addTo(map);
-        map.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
-        setInlineError(distanceError, `Route distance: ${selectedDistanceKm.toFixed(2)} km`);
-        calcCo2Btn.disabled = false;
-      }
-    } catch (err) {
-      selectedDistanceKm = null;
-      calcCo2Btn.disabled = true;
-      setInlineError(distanceError, err.message || 'Route unavailable. Try Manual Entry mode.');
-    } finally {
-      distanceBtn.disabled = false;
-    }
-  });
-
-  manualDistanceInput.addEventListener('input', () => {
-    if (manualTab.classList.contains('active')) {
-      calcCo2Btn.disabled = !(selectedMode && Number(manualDistanceInput.value) > 0);
-    }
-  });
-
-  const updateResult = ({ mode, distanceKm, co2Kg }) => {
-    const saved = Math.max(0, distanceKm * 0.171 - co2Kg);
-    document.getElementById('modeLabel').textContent = `${MODE_ICONS[mode] || ''} ${mode}`;
-    document.getElementById('co2Value').textContent = `${co2Kg.toFixed(3)} kg`;
-    document.getElementById('distanceValue').textContent = `Distance: ${distanceKm.toFixed(2)} km`;
-    document.getElementById('savedValue').textContent = `CO2 saved vs Car: ${saved.toFixed(3)} kg`;
-  };
-
-  calcCo2Btn.addEventListener('click', () => {
-    setInlineError(manualError, '');
-    if (!selectedMode) {
-      setInlineError(distanceError, 'Please choose a transport mode.');
-      return;
-    }
-
-    let distanceKm = 0;
-    let originName = originInput.value.trim();
-    let destinationName = destinationInput.value.trim();
-
-    if (manualTab.classList.contains('active')) {
-      distanceKm = Number(manualDistanceInput.value || 0);
-      originName = document.getElementById('manualOrigin').value.trim() || 'Manual origin';
-      destinationName = document.getElementById('manualDestination').value.trim() || 'Manual destination';
-      if (!distanceKm || distanceKm <= 0) {
-        markInputError(manualDistanceInput);
-        setInlineError(manualError, 'Enter a valid manual distance in km.');
-        return;
-      }
+  const updateResultPanel = () => {
+    const emoji = modeEmoji(selectedMode);
+    resultModeBadge.textContent = emoji;
+    resultModeName.textContent = selectedMode || 'Transport';
+    const originLabel = activeTab === 'manual' ? (manualOrigin.value.trim() || 'Origin') : (originInput.value.trim() || 'Origin');
+    const destinationLabel = activeTab === 'manual' ? (manualDestination.value.trim() || 'Destination') : (destinationInput.value.trim() || 'Destination');
+    resultRouteLabel.textContent = `${originLabel} → ${destinationLabel}`;
+    resultDistance.textContent = `${Number(computedDistanceKm || 0).toFixed(2)} km`;
+    resultFactor.textContent = `${Number(selectedCo2PerKm || 0).toFixed(3)} kg/km`;
+    const savedVsCar = Math.max(0, (Number(computedDistanceKm || 0) * 0.171) - Number(computedCo2Kg || 0));
+    resultSaved.textContent = `${savedVsCar.toFixed(3)} kg`;
+    resultSaved.className = `metric-value ${savedVsCar > 0 ? 'green' : 'muted'}`;
+    const trees = Number(computedCo2Kg || 0) / 21.77;
+    resultTrees.textContent = trees.toFixed(2);
+    resultTrees.className = 'metric-value amber';
+    const emissions = Number(computedCo2Kg || 0);
+    if (emissions > 2) {
+      resultImpactBadge.className = 'impact-badge high';
+      resultImpactBadge.textContent = 'HIGH';
+      resultImpactFill.style.width = '100%';
+      resultImpactFill.style.background = '#ef4444';
+      resultCo2Big.className = 'result-big-value red';
+    } else if (emissions >= 0.5) {
+      resultImpactBadge.className = 'impact-badge medium';
+      resultImpactBadge.textContent = 'MEDIUM';
+      resultImpactFill.style.width = '62%';
+      resultImpactFill.style.background = '#f59e0b';
+      resultCo2Big.className = 'result-big-value amber';
     } else {
-      if (!selectedDistanceKm || selectedDistanceKm <= 0) {
-        setInlineError(distanceError, 'Please calculate distance first.');
-        return;
-      }
-      distanceKm = selectedDistanceKm;
-      if (!originName || !destinationName) {
-        if (!originName) markInputError(originInput);
-        if (!destinationName) markInputError(destinationInput);
-        setInlineError(distanceError, 'Please select both locations.');
-        return;
-      }
+      resultImpactBadge.className = 'impact-badge low';
+      resultImpactBadge.textContent = 'LOW';
+      resultImpactFill.style.width = `${Math.min(100, Math.max(8, emissions * 180))}%`;
+      resultImpactFill.style.background = '#00ff88';
+      resultCo2Big.className = 'result-big-value';
     }
-
-    const co2Kg = distanceKm * selectedFactor;
-    currentTrip = {
-      mode: selectedMode,
-      origin_name: originName,
-      destination_name: destinationName,
-      distance_km: Number(distanceKm.toFixed(2)),
-      co2_kg: Number(co2Kg.toFixed(4)),
-    };
-
-    updateResult({ mode: selectedMode, distanceKm, co2Kg });
-    logTripBtn.disabled = false;
-  });
-
-  const toTimeAgo = (iso) => {
-    if (!iso) return '';
-    const date = new Date(iso);
-    const diff = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-    if (diff < 60) return 'Just now';
-    if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)} hrs ago`;
-    if (diff < 172800) return 'Yesterday';
-    return `${Math.floor(diff / 86400)} days ago`;
+    resultCo2Big.textContent = emissions.toFixed(3);
+    showResultCard();
   };
 
-  const renderHistory = (trips) => {
-    const root = document.getElementById('activityLog');
-    if (!trips.length) {
-      root.innerHTML = '<div class="empty-state">No trips logged yet.</div>';
-      return;
+  const resetOutputs = () => {
+    computedDistanceKm = null;
+    computedCo2Kg = null;
+    updateButtons();
+    showEmptyResult();
+    clearRoute();
+    if (originMarker) {
+      originMarker.remove();
+      originMarker = null;
     }
-    root.innerHTML = '';
-    trips.forEach((trip) => {
-      const item = document.createElement('div');
-      item.className = 'log-item';
-      item.innerHTML = `
-        <div>
-          <div class="log-route">${MODE_ICONS[trip.transport_mode] || '🛰️'} ${trip.origin_name} -> ${trip.destination_name}</div>
-          <div class="log-meta">${Number(trip.distance_km).toFixed(2)} km | ${Number(trip.co2_kg).toFixed(4)} kg CO2</div>
-        </div>
-        <div class="log-meta">${toTimeAgo(trip.created_at)}</div>
-      `;
-      root.appendChild(item);
-    });
-  };
-
-  const loadHistory = async () => {
-    const response = await fetch('{{ url_for("transport.transport_history") }}', { credentials: 'same-origin' });
-    const data = await response.json();
-    renderHistory(data.trips || []);
-  };
-
-  const applyStats = (stats) => {
-    document.getElementById('todayCo2Card').textContent = `${Number(stats.today_co2 || 0).toFixed(3)} kg`;
-    document.getElementById('totalTripsCard').textContent = String(stats.total_trips || 0);
-    document.getElementById('co2SavedCard').textContent = `${Number(stats.co2_saved || 0).toFixed(3)} kg`;
-  };
-
-  const loadStats = async () => {
-    const response = await fetch('{{ url_for("transport.transport_stats") }}', { credentials: 'same-origin' });
-    const data = await response.json();
-    applyStats(data);
-  };
-
-  const resetForm = () => {
-    originInput.value = '';
-    destinationInput.value = '';
-    document.getElementById('manualOrigin').value = '';
-    document.getElementById('manualDestination').value = '';
-    manualDistanceInput.value = '';
+    if (destinationMarker) {
+      destinationMarker.remove();
+      destinationMarker = null;
+    }
     originCoords = null;
     destinationCoords = null;
-    selectedDistanceKm = null;
-    currentTrip = null;
-    if (originMarker) { originMarker.remove(); originMarker = null; }
-    if (destinationMarker) { destinationMarker.remove(); destinationMarker = null; }
-    clearRoute();
-    setInlineError(distanceError, '');
-    setInlineError(manualError, '');
-    calcCo2Btn.disabled = true;
-    logTripBtn.disabled = true;
+    originInput.value = '';
+    destinationInput.value = '';
+    manualOrigin.value = '';
+    manualDestination.value = '';
+    manualDistance.value = '';
   };
 
-  logTripBtn.addEventListener('click', async () => {
-    if (!currentTrip) return;
-    logTripBtn.disabled = true;
-    try {
-      const body = new URLSearchParams();
-      body.set('csrf_token', csrf);
-      body.set('mode', currentTrip.mode);
-      body.set('origin_name', currentTrip.origin_name);
-      body.set('destination_name', currentTrip.destination_name);
-      body.set('distance_km', String(currentTrip.distance_km));
-      body.set('co2_kg', String(currentTrip.co2_kg));
+  document.getElementById('modeGrid').addEventListener('click', (event) => {
+    const button = event.target.closest('.mode-btn');
+    if (!button) return;
+    setActiveModeButton(button);
+    selectedMode = button.dataset.mode;
+    selectedCo2PerKm = Number(button.dataset.factor || 0);
+    selectedProfile = button.dataset.profile || 'driving-car';
+    computedDistanceKm = null;
+    computedCo2Kg = null;
+    clearError();
+    resultModeName.textContent = selectedMode;
+    resultModeBadge.textContent = modeEmoji(selectedMode);
+    updateButtons();
+    showEmptyResult();
+  });
 
+  document.querySelectorAll('.tab-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      activeTab = button.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      mapPanel.classList.toggle('active', activeTab === 'map');
+      manualPanel.classList.toggle('active', activeTab === 'manual');
+      transportMapEl.classList.toggle('is-hidden', activeTab === 'manual');
+      if (activeTab === 'map') {
+        setTimeout(() => window._map.invalidateSize(), 150);
+      }
+      clearError();
+      updateButtons();
+      showEmptyResult();
+    });
+  });
+
+  bindAutocomplete(originInput, originDropdown, 'origin');
+  bindAutocomplete(destinationInput, destinationDropdown, 'destination');
+
+  document.addEventListener('click', (event) => {
+    if (!originDropdown.contains(event.target) && event.target !== originInput) originDropdown.classList.remove('show');
+    if (!destinationDropdown.contains(event.target) && event.target !== destinationInput) destinationDropdown.classList.remove('show');
+  });
+
+  swapBtn.addEventListener('click', () => {
+    const originValue = originInput.value;
+    originInput.value = destinationInput.value;
+    destinationInput.value = originValue;
+    const tempCoords = originCoords;
+    originCoords = destinationCoords;
+    destinationCoords = tempCoords;
+    if (originCoords) setMarker('origin', originCoords, originInput.value || 'Origin');
+    if (destinationCoords) setMarker('destination', destinationCoords, destinationInput.value || 'Destination');
+    clearRoute();
+    computedDistanceKm = null;
+    computedCo2Kg = null;
+    updateButtons();
+    showEmptyResult();
+  });
+
+  btnCalculate.addEventListener('click', async () => {
+    clearError();
+    computedDistanceKm = null;
+    computedCo2Kg = null;
+    updateButtons();
+
+    if (!selectedMode) {
+      setRouteError('Select a transport mode first.');
+      return;
+    }
+
+    if (activeTab === 'manual') {
+      const manualDistanceValue = Number(manualDistance.value);
+      if (!manualDistanceValue || manualDistanceValue <= 0) {
+        setManualError('Enter a valid manual distance in km.');
+        return;
+      }
+      computedDistanceKm = manualDistanceValue;
+      const originLabel = manualOrigin.value.trim() || 'Origin';
+      const destinationLabel = manualDestination.value.trim() || 'Destination';
+      clearRoute();
+      resultModeBadge.textContent = modeEmoji(selectedMode);
+      resultModeName.textContent = selectedMode;
+      resultRouteLabel.textContent = `${originLabel} → ${destinationLabel}`;
+      resultDistance.textContent = `${computedDistanceKm.toFixed(2)} km`;
+      resultFactor.textContent = `${selectedCo2PerKm.toFixed(3)} kg/km`;
+      resultSaved.textContent = `0.000 kg`;
+      resultTrees.textContent = '0.00';
+      resultImpactBadge.className = 'impact-badge low';
+      resultImpactBadge.textContent = 'LOW';
+      resultImpactFill.style.width = '10%';
+      resultImpactFill.style.background = '#00ff88';
+      showResultCard();
+      updateButtons();
+      return;
+    }
+
+    if (!originInput.value.trim() || !destinationInput.value.trim()) {
+      setRouteError('Please enter both origin and destination.');
+      return;
+    }
+
+    if (!navigator.onLine) {
+      offlineWarning.classList.add('show');
+      setRouteError('You appear to be offline. Route calculation unavailable.');
+      return;
+    }
+
+    offlineWarning.classList.remove('show');
+    btnCalculate.classList.add('loading');
+    btnCalculate.innerHTML = '<span class="spinner"></span><span>Calculating...</span>';
+
+    try {
+      const resolvedOrigin = originCoords || await (async () => {
+        const features = await geocodeFetch(originInput.value.trim());
+        if (!features.length) throw new Error('Origin not found.');
+        const [lng, lat] = features[0].geometry.coordinates;
+        return [lat, lng];
+      })();
+      const resolvedDestination = destinationCoords || await (async () => {
+        const features = await geocodeFetch(destinationInput.value.trim());
+        if (!features.length) throw new Error('Destination not found.');
+        const [lng, lat] = features[0].geometry.coordinates;
+        return [lat, lng];
+      })();
+
+      originCoords = resolvedOrigin;
+      destinationCoords = resolvedDestination;
+      setMarker('origin', originCoords, originInput.value.trim() || 'Origin');
+      setMarker('destination', destinationCoords, destinationInput.value.trim() || 'Destination');
+
+      if (selectedMode.startsWith('Flight')) {
+        computedDistanceKm = haversine(originCoords[0], originCoords[1], destinationCoords[0], destinationCoords[1]);
+        const routeCoords = drawFlightArc(originCoords, destinationCoords);
+        drawRoute(routeCoords, { color: '#ffffff', weight: 2, dashArray: '8 6', opacity: 0.82 });
+      } else {
+        const response = await fetch(`https://api.openrouteservice.org/v2/directions/${selectedProfile || 'driving-car'}/geojson`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': ORS_API_KEY.trim(),
+            'Accept': 'application/json, application/geo+json',
+          },
+          body: JSON.stringify({
+            coordinates: [
+              [originCoords[1], originCoords[0]],
+              [destinationCoords[1], destinationCoords[0]],
+            ],
+            instructions: false,
+            preference: 'recommended',
+          }),
+        });
+        const payload = await parseJSON(response);
+        if (!response.ok) {
+          if (response.status === 403) {
+            setRouteError('Invalid ORS API key.');
+          } else if (response.status === 404) {
+            setRouteError('No road route found. Try Manual Entry.');
+          } else {
+            setRouteError(payload.error || 'Routing failed.');
+          }
+          return;
+        }
+
+        const routeFeature = payload.features && payload.features[0];
+        const distanceMeters = routeFeature?.properties?.summary?.distance;
+        if (!distanceMeters) {
+          setRouteError('Routing error: ORS returned no route distance.');
+          return;
+        }
+        computedDistanceKm = Number((distanceMeters / 1000).toFixed(2));
+        const routeCoords = (routeFeature?.geometry?.coordinates || []).map((coord) => [coord[1], coord[0]]);
+        if (routeCoords.length > 1) drawRoute(routeCoords, { color: '#4caf50', weight: 4, opacity: 0.85 });
+        hideMapWarning();
+      }
+
+      computedCo2Kg = null;
+      resultModeBadge.textContent = modeEmoji(selectedMode);
+      resultModeName.textContent = selectedMode;
+      resultRouteLabel.textContent = `${originInput.value.trim() || 'Origin'} → ${destinationInput.value.trim() || 'Destination'}`;
+      resultDistance.textContent = `${computedDistanceKm.toFixed(2)} km`;
+      resultFactor.textContent = `${selectedCo2PerKm.toFixed(3)} kg/km`;
+      resultCo2Big.textContent = '0.000';
+      resultImpactBadge.className = 'impact-badge low';
+      resultImpactBadge.textContent = 'LOW';
+      resultImpactFill.style.width = '10%';
+      resultImpactFill.style.background = '#00ff88';
+      resultSaved.textContent = '0.000 kg';
+      resultTrees.textContent = '0.00';
+      showResultCard();
+      updateButtons();
+    } catch (error) {
+      setRouteError(error.message || 'Could not calculate route at the moment.');
+    } finally {
+      btnCalculate.classList.remove('loading');
+      btnCalculate.innerHTML = '<span>🛣️</span><span>Calculate Distance</span>';
+    }
+  });
+
+  btnCo2.addEventListener('click', () => {
+    clearError();
+    if (!selectedMode) {
+      setRouteError('Select a transport mode first.');
+      return;
+    }
+
+    let distanceKm = computedDistanceKm;
+    let originLabel = originInput.value.trim() || 'Origin';
+    let destinationLabel = destinationInput.value.trim() || 'Destination';
+
+    if (activeTab === 'manual') {
+      distanceKm = Number(manualDistance.value);
+      originLabel = manualOrigin.value.trim() || 'Origin';
+      destinationLabel = manualDestination.value.trim() || 'Destination';
+      if (!distanceKm || distanceKm <= 0) {
+        setManualError('Enter a valid manual distance in km.');
+        return;
+      }
+      computedDistanceKm = distanceKm;
+    }
+
+    if (!distanceKm || distanceKm <= 0) {
+      setRouteError('Calculate distance first.');
+      return;
+    }
+
+    computedCo2Kg = Number((distanceKm * selectedCo2PerKm).toFixed(4));
+    resultModeBadge.textContent = modeEmoji(selectedMode);
+    resultModeName.textContent = selectedMode;
+    resultRouteLabel.textContent = `${originLabel} → ${destinationLabel}`;
+    resultDistance.textContent = `${distanceKm.toFixed(2)} km`;
+    resultFactor.textContent = `${selectedCo2PerKm.toFixed(3)} kg/km`;
+    resultCo2Big.textContent = computedCo2Kg.toFixed(3);
+    resultCo2Big.className = computedCo2Kg > 1 ? 'result-big-value red' : computedCo2Kg >= 0.5 ? 'result-big-value amber' : 'result-big-value';
+    const savedVsCar = Math.max(0, distanceKm * 0.171 - computedCo2Kg);
+    resultSaved.textContent = `${savedVsCar.toFixed(3)} kg`;
+    resultSaved.className = `metric-value ${savedVsCar > 0 ? 'green' : 'muted'}`;
+    resultTrees.textContent = (computedCo2Kg / 21.77).toFixed(2);
+    showResultCard();
+    logTripBtn.style.display = 'block';
+    updateButtons();
+  });
+
+  logTripBtn.addEventListener('click', async () => {
+    if (!selectedMode || !computedDistanceKm || !Number.isFinite(computedCo2Kg)) return;
+
+    const originLabel = activeTab === 'manual' ? (manualOrigin.value.trim() || 'Manual origin') : (originInput.value.trim() || 'Origin');
+    const destinationLabel = activeTab === 'manual' ? (manualDestination.value.trim() || 'Manual destination') : (destinationInput.value.trim() || 'Destination');
+
+    try {
       const response = await fetch('{{ url_for("transport.log_transport") }}', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'Content-Type': 'application/json',
           'X-CSRFToken': csrf,
         },
-        body: body.toString(),
+        body: JSON.stringify({
+          transport_mode: selectedMode,
+          mode: selectedMode,
+          origin_name: originLabel,
+          destination_name: destinationLabel,
+          origin: originLabel,
+          destination: destinationLabel,
+          distance_km: Number(computedDistanceKm.toFixed(2)),
+          co2_kg: Number(computedCo2Kg.toFixed(4)),
+        }),
         credentials: 'same-origin',
       });
-
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Unable to log trip.');
+      const payload = await parseJSON(response);
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || 'Failed to save trip.');
       }
 
-      toast('Trip logged successfully!');
-      await Promise.all([loadHistory(), loadStats()]);
-      resetForm();
-    } catch (err) {
-      toast(err.message || 'Unable to log trip.');
-      logTripBtn.disabled = false;
+      showToast(`✓ Trip logged — ${Number(payload.co2_kg || computedCo2Kg).toFixed(3)} kg CO₂ recorded`, 'success');
+      await Promise.all([refreshHistory(), refreshStats()]);
+      resetOutputs();
+    } catch (error) {
+      showToast(error.message || 'Failed to save trip.', 'error');
     }
   });
 
-  if (!ORS_API_KEY) {
-    setInlineError(distanceError, 'Map routing unavailable. Please configure ORS_API_KEY.');
+  window.addEventListener('offline', () => offlineWarning.classList.add('show'));
+  window.addEventListener('online', () => offlineWarning.classList.remove('show'));
+
+  if (!ORS_API_KEY || ORS_API_KEY.trim() === '') {
+    showMapWarning('ORS API key missing. Add ORS_API_KEY to your Flask config.');
   }
 
-  loadHistory();
-  loadStats();
-})();
+  renderRecentTrips(initialRecentTrips || []);
+  refreshStats();
+  showEmptyResult();
+  updateButtons();
+
+});
 </script>
 {% endblock %}
