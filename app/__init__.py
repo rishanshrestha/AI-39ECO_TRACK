@@ -454,7 +454,7 @@ def create_app():
     from app.routes.industry import industry_bp
     from app.routes.legal import legal_bp
     from app.routes.monthly_trends import monthly_trends_bp
-    from app.routes.reports import reports_bp
+    from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
