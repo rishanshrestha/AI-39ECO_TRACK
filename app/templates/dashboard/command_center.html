@@ -463,6 +463,27 @@
     color: #739383;
   }
 
+  .insight-card-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 14px;
+  }
+
+  .insight-card-link article {
+    height: 100%;
+  }
+
+  .insight-card-link:hover article {
+    border-color: rgba(34, 197, 94, 0.4);
+    transform: translateY(-1px);
+  }
+
+  .insight-card-link:focus-visible {
+    outline: 2px solid rgba(34, 197, 94, 0.5);
+    outline-offset: 3px;
+  }
+
   .ai-tool-btn {
     width: 40px;
     height: 40px;
@@ -822,18 +843,27 @@
       <span class="chip chip-ai">LIVE</span>
     </header>
     <div class="insight-list">
-      <article>
-        <h4><span class="insight-icon good msr">eco</span>Switch 2 car trips/week to metro <span class="insight-go msr">arrow_forward</span></h4>
-        <p>-18.4 kg/mo</p>
-      </article>
-      <article>
-        <h4><span class="insight-icon warn msr">warning</span>Electricity spike on Apr 12 (z=3.4) <span class="insight-go msr">arrow_forward</span></h4>
-        <p>Investigate</p>
-      </article>
-      <article>
-        <h4><span class="insight-icon info msr">trending_down</span>On track to beat target by 6% <span class="insight-go msr">arrow_forward</span></h4>
-        <p>Keep going</p>
-      </article>
+      {% if ai_insights %}
+        {% for insight in ai_insights %}
+        <a class="insight-card-link" href="{{ insight.href or '/ai/insights' }}">
+          <article>
+            <h4>
+              <span class="insight-icon {{ insight.tone }} msr">{{ insight.icon }}</span>
+              {{ insight.message }}
+              <span class="insight-go msr">arrow_forward</span>
+            </h4>
+            <p>{{ insight.detail }}</p>
+          </article>
+        </a>
+        {% endfor %}
+      {% else %}
+        <a class="insight-card-link" href="/ai/insights">
+          <article>
+            <h4><span class="insight-icon info msr">auto_awesome</span>Keep logging transport, electricity, and food <span class="insight-go msr">arrow_forward</span></h4>
+            <p>Personalized AI insights appear as soon as footprint data is available.</p>
+          </article>
+        </a>
+      {% endif %}
     </div>
   </article>
 </section>

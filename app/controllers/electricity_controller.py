@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 
 from app.controllers import alerts_controller
 from app.utils.extensions import get_db_connection
+from app.utils.eco_tips_service import invalidate_tips_cache
 
 
 electricity_bp = Blueprint("electricity", __name__, url_prefix="/footprint")
@@ -255,6 +256,11 @@ def electricity_log():
 
     try:
         alerts_controller.check_and_generate_alerts(user_id)
+    except Exception:
+        pass
+
+    try:
+        invalidate_tips_cache(user_id)
     except Exception:
         pass
 

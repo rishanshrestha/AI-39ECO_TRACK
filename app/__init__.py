@@ -1,5 +1,6 @@
 """EcoTrack AI Flask application factory."""
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pymysql
@@ -50,6 +51,7 @@ def create_app():
     app.jinja_env.auto_reload = True
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["STATIC_VERSION"] = str(int(time.time()))
+    app.jinja_env.filters["timeago"] = timeago_filter
 
     gemini_key = str(app.config.get("GEMINI_API_KEY") or "")
     if gemini_key:
@@ -410,12 +412,17 @@ def create_app():
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT NOT NULL,
                     top_source VARCHAR(50) NOT NULL,
+                    context_signature VARCHAR(64) NULL,
                     tips_json TEXT NOT NULL,
                     generated_at DATETIME NOT NULL,
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                 )
                 """
             )
+            cursor.execute("SHOW COLUMNS FROM eco_tips_cache")
+            columns = {str(row["Field"]).lower() for row in (cursor.fetchall() or [])}
+            if "context_signature" not in columns:
+                cursor.execute("ALTER TABLE eco_tips_cache ADD COLUMN context_signature VARCHAR(64) NULL AFTER top_source")
             mysql.connection.commit()
         finally:
             cursor.close()
