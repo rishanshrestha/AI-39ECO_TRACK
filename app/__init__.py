@@ -1,5 +1,6 @@
 """EcoTrack AI Flask application factory."""
 import time
+from datetime import datetime
 
 import pymysql
 from dotenv import load_dotenv
@@ -14,16 +15,48 @@ from app.models.user import User
 pymysql.install_as_MySQLdb()
 
 
+def timeago_filter(value):
+    if value is None:
+        return "Just now"
+    if not isinstance(value, datetime):
+        return str(value)
+
+    delta = datetime.utcnow() - value
+    seconds = int(delta.total_seconds())
+    if seconds < 60:
+        return "Just now"
+    if seconds < 3600:
+        mins = seconds // 60
+        return f"{mins} min ago"
+    if seconds < 86400:
+        hours = seconds // 3600
+        return f"{hours} hrs ago"
+    if seconds < 172800:
+        return "Yesterday"
+    days = seconds // 86400
+    return f"{days} days ago"
+
+
 def create_app():
     """Create and configure the EcoTrack Flask app."""
     load_dotenv()
 
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object("app.config.Config")
+    app.jinja_env.filters["timeago"] = timeago_filter
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.jinja_env.auto_reload = True
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["STATIC_VERSION"] = str(int(time.time()))
+
+    gemini_key = str(app.config.get("GEMINI_API_KEY") or "")
+    if gemini_key:
+        masked_key = f"{gemini_key[:4]}...{gemini_key[-4:]}" if len(gemini_key) > 8 else "***"
+        app.logger.info("GEMINI_API_KEY loaded: %s (len=%d)", masked_key, len(gemini_key))
+        print(f"GEMINI_API_KEY loaded: {masked_key} (len={len(gemini_key)})")
+    else:
+        app.logger.warning("GEMINI_API_KEY is missing or empty")
+        print("GEMINI_API_KEY is missing or empty")
 
     mysql.init_app(app)
     csrf.init_app(app)
@@ -430,6 +463,36 @@ def create_app():
         finally:
             cursor.close()
 
+    def seed_transport_modes() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute("SHOW TABLES LIKE 'transport_modes'")
+            if cursor.fetchone() is None:
+                app.logger.warning("transport_modes table missing; skipping transport seed")
+                return
+
+            cursor.executemany(
+                """
+                INSERT IGNORE INTO transport_modes
+                    (name, icon_class, fuel_type, co2_per_km, is_active)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                [
+                    ("Car", "fa-car", "petrol", 0.1710, 1),
+                    ("Bus", "fa-bus", "diesel", 0.0890, 1),
+                    ("Train", "fa-train", "electric", 0.0410, 1),
+                    ("Flight", "fa-plane", "jet_fuel", 0.2550, 1),
+                    ("Motorbike", "fa-motorcycle", "petrol", 0.1140, 1),
+                    ("Taxi", "fa-taxi", "petrol", 0.1710, 1),
+                    ("E-Bike", "fa-bicycle", "electric", 0.0220, 1),
+                    ("Bicycle", "fa-bicycle", "none", 0.0, 1),
+                    ("Walking", "fa-person-walking", "none", 0.0, 1),
+                ],
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         ensure_user_profile_columns()
         ensure_chat_tables()
@@ -438,6 +501,7 @@ def create_app():
         ensure_monthly_trends_tables()
         ensure_eco_tips_cache_table()
         ensure_electricity_tables()
+        seed_transport_modes()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -445,6 +509,7 @@ def create_app():
         return User.from_row(row) if row else None
 
     from app.routes.ai_routes import ai_bp
+    from app.routes.alerts import alerts_bp
     from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
@@ -465,6 +530,7 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(footprint_bp)
     app.register_blueprint(ai_bp)
+    app.register_blueprint(alerts_bp)
     app.register_blueprint(account_bp)
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
@@ -497,9 +563,18 @@ def create_app():
 
     @app.context_processor
     def inject_static_version():
+        unread_count = 0
+        if current_user.is_authenticated:
+            try:
+                from app.controllers import alerts_controller
+
+                unread_count = alerts_controller.unread_alerts_count(int(current_user.id))
+            except Exception:
+                unread_count = 0
         return {
             "static_version": app.config.get("STATIC_VERSION", "dev"),
             "current_user": current_user,
+            "unread_count": unread_count,
         }
 
     @app.after_request

@@ -1,0 +1,254 @@
+/* ─── AQI Live Page ──────────────────────────────────────────────────────── */
+
+.aqi-page { padding: 24px; color: #fff; max-width: 1200px; }
+
+/* Top bar */
+.aqi-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+.aqi-breadcrumb {
+  font-size: 11px; color: #4a7c6a; letter-spacing: .08em;
+  text-transform: uppercase; display: block; margin-bottom: 4px;
+}
+.aqi-title { font-size: 24px; font-weight: 700; color: #fff; margin: 0 0 4px; }
+.aqi-title .accent { color: #00c853; }
+.aqi-subtitle { font-size: 13px; color: #6b8fa0; }
+.aqi-badges {
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap; justify-content: flex-end;
+}
+
+/* Badges */
+.badge {
+  font-size: 11px; padding: 4px 10px; border-radius: 99px;
+  font-weight: 500; border: 1px solid transparent;
+}
+.badge-live   { background: #00c85318; color: #00c853; border-color: #00c85355; }
+.badge-verify { background: #00c85318; color: #00c853; border-color: #00c85355; }
+.badge-open   { background: #3b82f618; color: #60a5fa; border-color: #3b82f655; }
+.badge-ai     { background: #3b82f618; color: #60a5fa; border-color: #3b82f655; }
+.refresh-hint { font-size: 11px; color: #4a6a7a; }
+
+/* Hero grid */
+.aqi-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* Main AQI card */
+.aqi-main-card {
+  border: 1px solid; border-radius: 14px; padding: 24px;
+  position: relative; overflow: hidden;
+  transition: border-color .5s, background .5s;
+}
+.aqi-city-row  { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.city-dot      { width: 8px; height: 8px; border-radius: 50%; }
+.city-name     { font-size: 11px; letter-spacing: .12em; color: #6b8fa0; text-transform: uppercase; font-weight: 500; }
+.aqi-score-row { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+.aqi-big-num   { font-size: 72px; font-weight: 700; line-height: 1; }
+.aqi-score-label { font-size: 11px; color: #4a6a7a; margin-bottom: 6px; }
+.aqi-severity-badge {
+  font-size: 12px; font-weight: 500; border: 1px solid;
+  border-radius: 99px; padding: 3px 10px; display: inline-block;
+}
+
+/* AQI spectrum bar */
+.spectrum-wrap    { margin-bottom: 16px; }
+.spectrum-bar     {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg,#00c853 0%,#ffd600 35%,#ff9800 55%,#f44336 75%,#9c27b0 100%);
+}
+.spectrum-indicator { position: relative; margin-top: -4px; }
+.spectrum-dot       {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid; position: absolute; top: -4px;
+}
+.spectrum-labels {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: #4a6a7a; margin-top: 8px;
+}
+
+/* Weather mini-row */
+.aqi-weather-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.wx-item { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #a0bfcf; font-weight: 500; }
+.wx-item i { color: #60a5fa; font-size: 14px; }
+.wx-item.muted   { color: #4a6a7a; font-size: 11px; }
+.wx-item.muted i { color: #4a6a7a; }
+
+/* Trend card */
+.aqi-trend-card {
+  background: #0d1f35; border: 1px solid #1a3a55;
+  border-radius: 14px; padding: 20px;
+}
+.trend-header {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; margin-bottom: 14px;
+}
+.trend-title { font-size: 13px; font-weight: 600; color: #a0bfcf; }
+.trend-sub   { font-size: 11px; color: #4a6a7a; }
+.trend-legend { display: flex; gap: 12px; flex-wrap: wrap; }
+.leg-item    { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #6b8fa0; }
+.leg-line    { width: 20px; height: 2px; border-radius: 1px; display: inline-block; }
+.leg-line.orange { background: #ff9800; }
+.leg-line.red    { background: rgba(244,67,54,.5); }
+.leg-line.green  { background: rgba(0,200,83,.5); }
+.leg-line.dashed { border-top: 2px dashed; background: transparent; }
+.trend-chart-wrap { position: relative; height: 200px; }
+
+/* Pollutant grid */
+.poll-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.poll-card  {
+  background: #0d1f35; border: 1px solid #1a3a55;
+  border-radius: 12px; padding: 16px;
+}
+.poll-top   { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.poll-name  { font-size: 12px; font-weight: 600; color: #6b8fa0; letter-spacing: .06em; }
+.poll-num   { font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 2px; }
+.poll-unit  { font-size: 10px; color: #4a6a7a; margin-bottom: 4px; }
+.poll-status { font-size: 10px; margin-bottom: 8px; }
+.poll-bar-wrap { height: 3px; background: #0a1628; border-radius: 2px; }
+.poll-bar-fill { height: 100%; border-radius: 2px; transition: width .8s ease; }
+
+/* Bottom grid: advisory + weather */
+.aqi-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Advisory card */
+.advisory-card {
+  background: #0d1f35; border: 1px solid #1a3a55;
+  border-radius: 14px; padding: 20px;
+}
+.advisory-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.adv-dot   { width: 8px; height: 8px; border-radius: 50%; }
+.adv-title { font-size: 14px; font-weight: 600; color: #fff; }
+.adv-sub   { font-size: 11px; color: #4a6a7a; margin-bottom: 14px; }
+.adv-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.adv-item  {
+  background: #0a1628; border: 1px solid #1a3a55;
+  border-radius: 10px; padding: 12px;
+}
+.adv-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.adv-icon  {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: #ffd60015; display: flex; align-items: center; justify-content: center;
+}
+.adv-icon i { font-size: 16px; color: #ffd600; }
+.adv-rec   { font-size: 10px; color: #ffd600; border: 1px solid #ffd60044; border-radius: 99px; padding: 2px 7px; }
+.adv-label { font-size: 12px; font-weight: 500; color: #c0d8e8; margin-bottom: 3px; }
+.adv-desc  { font-size: 11px; color: #4a6a7a; line-height: 1.4; }
+
+/* Weather card */
+.weather-card {
+  background: #0d1f35; border: 1px solid #1a3a55;
+  border-radius: 14px; padding: 20px;
+}
+.wc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.wc-title  { font-size: 14px; font-weight: 600; color: #fff; }
+.wc-src    { font-size: 10px; color: #4a6a7a; }
+.wc-loc    { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.wc-loc-dot { width: 6px; height: 6px; border-radius: 50%; background: #f44336; }
+.wc-city   { font-size: 12px; color: #6b8fa0; }
+.wc-temp   { font-size: 38px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+.wc-est    { font-size: 11px; color: #4a6a7a; margin-bottom: 16px; }
+.wc-stats  { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wc-stat   { background: #0a1628; border-radius: 8px; padding: 10px; text-align: center; }
+.wc-val    { font-size: 16px; font-weight: 600; color: #a0bfcf; }
+.wc-label  { font-size: 10px; color: #4a6a7a; margin-top: 2px; }
+
+/* Footer */
+.aqi-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 16px; font-size: 11px; color: #4a6a7a;
+}
+.aqi-refresh-link {
+  color: #00c853; text-decoration: none;
+  display: flex; align-items: center; gap: 4px;
+}
+.aqi-refresh-link:hover { text-decoration: underline; }
+
+/* Light theme refinements */
+[data-theme="light"] .aqi-page {
+  color: #0f172a;
+}
+
+[data-theme="light"] .aqi-title,
+[data-theme="light"] .adv-title,
+[data-theme="light"] .wc-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .aqi-subtitle,
+[data-theme="light"] .trend-sub,
+[data-theme="light"] .poll-name,
+[data-theme="light"] .wc-city,
+[data-theme="light"] .adv-desc,
+[data-theme="light"] .poll-unit,
+[data-theme="light"] .aqi-footer,
+[data-theme="light"] .refresh-hint,
+[data-theme="light"] .wc-src,
+[data-theme="light"] .wc-est,
+[data-theme="light"] .wx-item.muted,
+[data-theme="light"] .wx-item.muted i,
+[data-theme="light"] .aqi-score-label,
+[data-theme="light"] .spectrum-labels {
+  color: #5b6b81;
+}
+
+[data-theme="light"] .aqi-main-card {
+  background: linear-gradient(135deg, #f8fbff 10%, #edf5ff 100%) !important;
+  border-color: #c6d8ee !important;
+  box-shadow: 0 12px 26px -20px rgba(15, 23, 42, 0.45);
+}
+
+[data-theme="light"] .city-name,
+[data-theme="light"] .wx-item,
+[data-theme="light"] .trend-title,
+[data-theme="light"] .leg-item,
+[data-theme="light"] .poll-status,
+[data-theme="light"] .adv-label,
+[data-theme="light"] .wc-val {
+  color: #2f4360;
+}
+
+[data-theme="light"] .aqi-trend-card,
+[data-theme="light"] .poll-card,
+[data-theme="light"] .advisory-card,
+[data-theme="light"] .weather-card {
+  background: #ffffff;
+  border-color: #d8e3f2;
+  box-shadow: 0 12px 26px -24px rgba(15, 23, 42, 0.35);
+}
+
+[data-theme="light"] .poll-bar-wrap,
+[data-theme="light"] .adv-item,
+[data-theme="light"] .wc-stat {
+  background: #f6f9fe;
+  border: 1px solid #dce7f4;
+}
+
+[data-theme="light"] .aqi-weather-row .wx-item i,
+[data-theme="light"] .wc-label {
+  color: #456a94;
+}
+
+[data-theme="light"] .aqi-refresh-link {
+  color: #0a8f4a;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .aqi-hero, .aqi-bottom { grid-template-columns: 1fr; }
+  .poll-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .adv-grid { grid-template-columns: 1fr; }
+}

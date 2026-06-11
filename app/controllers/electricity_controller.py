@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
+from app.controllers import alerts_controller
 from app.utils.extensions import get_db_connection
 
 
@@ -251,5 +252,10 @@ def electricity_log():
     finally:
         cursor.close()
         conn.close()
+
+    try:
+        alerts_controller.check_and_generate_alerts(user_id)
+    except Exception:
+        pass
 
     return redirect(url_for("electricity.electricity_home"))
