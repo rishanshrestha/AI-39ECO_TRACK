@@ -1,12 +1,14 @@
 from flask import render_template
 
+from app.controllers import electricity_controller
+
 
 def index():
     return render_template("footprint/carbon_overview.html")
 
 
 def electricity():
-    return render_template("footprint/electricity.html")
+    return electricity_controller.electricity_home()
 
 
 def transport():
