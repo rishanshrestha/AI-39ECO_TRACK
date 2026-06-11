@@ -1,3 +1,5 @@
+from datetime import date
+
 from app.utils.extensions import get_db_connection
 
 
@@ -53,8 +55,6 @@ def get_recent_logs(user_id, limit=20):
                 id,
                 user_id,
                 mode,
-                origin,
-                destination,
                 distance_km,
                 co2_kg,
                 trip_date,
@@ -152,71 +152,47 @@ def get_co2_saved(user_id):
         conn.close()
 
 
-def get_transport_stats(user_id):
-    return {
-        "today_co2": round(get_today_co2(user_id), 3),
-        "total_trips": int(get_total_trips(user_id)),
-        "month_co2": round(get_month_co2(user_id), 3),
-        "co2_saved": round(get_co2_saved(user_id), 3),
-    }
-
-
-def get_transport_history(user_id, limit=10):
-    logs = get_recent_logs(user_id, limit=limit)
-    output = []
-    for row in logs:
-        output.append(
-            {
-                "id": row.get("id"),
-                "mode": row.get("mode"),
-                "origin": row.get("origin") or "Origin",
-                "destination": row.get("destination") or "Destination",
-                "distance_km": float(row.get("distance_km") or 0),
-                "co2_kg": float(row.get("co2_kg") or 0),
-                "trip_date": row.get("trip_date").isoformat() if row.get("trip_date") else None,
-                "created_at": row.get("created_at"),
-            }
-        )
-    return output
-
-
-def get_active_transport_modes():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    try:
-        cursor.execute(
-            """
-            SELECT id, name, icon_class, fuel_type, co2_per_km, is_active
-            FROM transport_modes
-            WHERE is_active = 1
-            ORDER BY id ASC
-            """
-        )
-        return cursor.fetchall() or []
-    finally:
-        cursor.close()
-        conn.close()
-
-
-def insert_transport_log(user_id, transport_mode, origin, destination, distance_km, co2_kg):
+def insert_transport_log(user_id, transport_mode, distance_km, co2_kg, route_label, origin, destination):
     conn = get_db_connection()
     cursor = conn.cursor()
 
     try:
+        MODE_NAME_MAP = {
+            "e_bike": "E-Bike",
+            "flight_international": "Flight intl",
+        }
+        normalized = MODE_NAME_MAP.get(transport_mode) or transport_mode.replace("_", " ").capitalize()
+        cursor.execute(
+            """
+            SELECT id
+            FROM transport_modes
+            WHERE name = %s
+            """,
+            (normalized,),
+        )
+        mode_row = cursor.fetchone()
+        if not mode_row:
+            raise ValueError(f"Unknown transport mode: {transport_mode} (normalized: {normalized})")
+
+        mode_id = mode_row[0] if not isinstance(mode_row, dict) else mode_row.get("id")
         cursor.execute(
             """
             INSERT INTO transport_logs
-            (user_id, mode, origin, destination,
-             distance_km, co2_kg, trip_date)
-            VALUES (%s, %s, %s, %s, %s, %s, CURDATE())
-        """,
+                (user_id, mode, mode_id, distance_km, co2_kg, notes, origin, destination, from_location, to_location, date)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
             (
                 user_id,
                 transport_mode,
-                origin,
-                destination,
+                mode_id,
                 float(distance_km),
                 float(co2_kg),
+                route_label,
+                origin,
+                destination,
+                origin,
+                destination,
+                date.today(),
             ),
         )
         conn.commit()
