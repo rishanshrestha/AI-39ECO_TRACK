@@ -15,7 +15,6 @@ from app.models.transport_model import (
     get_today_co2,
     get_month_co2,
     get_total_trips,
-    get_month_co2,
 )
 
 transport_bp = Blueprint("transport", __name__, url_prefix="/footprint")
@@ -259,7 +258,6 @@ def transport():
         today_co2=round(today_co2, 3),
         month_co2=round(month_co2, 3),
         total_trips=total_trips,
-        month_co2=round(month_co2, 3),
         co2_saved=round(co2_saved, 3),
         ors_enabled=bool(_get_ors_key()),
     )
@@ -275,6 +273,7 @@ def log_transport():
     co2_kg = body.get("co2_kg", 0)
     origin_name = (body.get("origin_name") or body.get("origin") or "").strip()
     destination_name = (body.get("destination_name") or body.get("destination") or "").strip()
+    route_label = (body.get("route_label") or "").strip()
 
     if not transport_mode:
         return jsonify({"success": False, "error": "Transport mode is required."}), 400
@@ -285,6 +284,14 @@ def log_transport():
         return jsonify({"success": False, "error": "Invalid distance or CO2 value."}), 400
     if distance_value <= 0:
         return jsonify({"error": "Missing required fields"}), 400
+
+    if not route_label:
+        if origin_name and destination_name:
+            route_label = f"{origin_name} → {destination_name}"
+        elif origin_name:
+            route_label = origin_name
+        else:
+            route_label = "Transport trip"
 
     route_parts = route_label.split(" \u2192 ")
     origin = route_parts[0].strip() if len(route_parts) >= 2 else route_label

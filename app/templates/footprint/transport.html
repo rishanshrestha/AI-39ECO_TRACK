@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+
+{% block title %}Transport Footprint{% endblock %}
+
 {% block head_extra %}
 {{ super() }}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -6,7 +9,7 @@
 
 {% block content %}
 <style>
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap");
 
 .transport-shell {
     --bg: #0a0f14;
@@ -19,18 +22,10 @@
     --yellow: #f59e0b;
     --orange: #f97316;
     --red: #ef4444;
-    --red-bg: #1e0808;
-    --radius-card: 12px;
-    --radius-input: 8px;
-    --radius-btn: 8px;
-    --font: Inter, system-ui, sans-serif;
-  }
-
-  body {
-    background: radial-gradient(circle at top, #121a2f 0, var(--page-bg) 55%);
+    --blue: #38bdf8;
+    font-family: "DM Sans", sans-serif;
     color: var(--text);
-    font-family: var(--font);
-  }
+}
 
 .transport-shell h1,
 .transport-shell h2,
@@ -40,21 +35,18 @@
     font-family: "Space Grotesk", sans-serif;
 }
 
-  .transport-topbar {
-    background: var(--section-bg);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.transport-shell .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-  }
+    margin-bottom: 18px;
+}
 
 .transport-shell .stat-card,
 .transport-shell .card {
-    background: var(--bg-2);
+    background: linear-gradient(180deg, rgba(20, 29, 41, 0.98), rgba(14, 22, 31, 0.98));
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 18px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
 }
 
@@ -64,7 +56,7 @@
 }
 
 .transport-shell .metric-value {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 700;
     line-height: 1.1;
 }
@@ -75,10 +67,10 @@
     margin-top: 6px;
 }
 
-  .transport-stats {
+.transport-shell .two-col {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 20px;
+    gap: 18px;
     align-items: start;
 }
 
@@ -86,15 +78,11 @@
     padding: 20px;
 }
 
-  .stat-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
+.transport-shell .card h3 {
+    margin: 0 0 16px;
     font-size: 18px;
-  }
+    letter-spacing: -0.02em;
+}
 
 .mode-grid {
     display: grid;
@@ -109,7 +97,6 @@
     color: var(--text);
     border-radius: 14px;
     padding: 12px 10px;
-    text-align: center;
     cursor: pointer;
     transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     display: flex;
@@ -117,6 +104,7 @@
     align-items: center;
     gap: 6px;
     min-height: 94px;
+    text-align: center;
 }
 
 .mode-btn:hover {
@@ -134,8 +122,7 @@
     font-size: 13px;
 }
 
-  .mode-name {
-    display: block;
+.mode-btn small {
     font-size: 11px;
     color: var(--muted);
 }
@@ -146,11 +133,11 @@
     box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
 }
 
-  .route-tabs {
-    padding: 12px 14px 0;
+.tabs {
     display: flex;
     gap: 8px;
-  }
+    margin-bottom: 16px;
+}
 
 .tab-btn {
     border: 1px solid var(--border);
@@ -168,42 +155,15 @@
     color: var(--green);
 }
 
-  .tab-panel {
-    padding: 14px;
+.tab-panel {
     display: none;
-    border-top: 1px solid var(--border);
-  }
+}
 
-  .tab-panel.active {
+.tab-panel.active {
     display: block;
-  }
+}
 
-  #transport-map,
-  #map {
-    width: 100%;
-    height: 400px !important;
-    border-top: 1px solid var(--border);
-    background: #0c1320;
-    visibility: visible;
-    z-index: 1;
-  }
-
-  #transport-map.is-hidden,
-  #map.is-hidden {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .leaflet-popup-content-wrapper,
-  .leaflet-popup-tip {
-    background: #111827;
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  .inputs-wrap {
-    padding: 14px;
+.field {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -234,7 +194,7 @@
     position: relative;
 }
 
-  .dropdown {
+.suggestions {
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
@@ -247,7 +207,7 @@
     display: none;
     max-height: 240px;
     overflow-y: auto;
-  }
+}
 
 .suggestions.visible {
     display: block;
@@ -260,12 +220,9 @@
     border-bottom: 1px solid rgba(226, 232, 240, 0.06);
 }
 
-  .dropdown-region {
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
+.suggestion-item:hover {
+    background: rgba(34, 197, 94, 0.1);
+}
 
 .suggestion-item:last-child {
     border-bottom: none;
@@ -306,18 +263,15 @@
     color: #081017;
 }
 
-  .actions {
-    padding: 14px;
-    display: flex;
-    gap: 8px;
-    border-top: 1px solid var(--border);
-  }
+.primary-btn:hover {
+    filter: brightness(1.05);
+}
 
 .primary-btn:disabled,
 .outline-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-  }
+}
 
 .outline-btn {
     margin-top: 16px;
@@ -326,11 +280,9 @@
     border: 1px solid rgba(34, 197, 94, 0.6);
 }
 
-  .manual-panel {
-    padding: 14px;
+.result-panel {
     display: none;
-    border-top: 1px solid var(--border);
-  }
+}
 
 .result-header {
     display: flex;
@@ -450,7 +402,7 @@
     background: rgba(34, 197, 94, 0.08);
 }
 
-  .metric-row {
+.tags {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -481,14 +433,12 @@
     border-color: rgba(239, 68, 68, 0.25);
 }
 
-  .recent-header {
-    padding: 14px 18px 10px;
-    border-top: 1px solid var(--border);
+.log-card-header {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: 8px;
-  }
+    align-items: center;
+    margin-bottom: 12px;
+}
 
 .log-count {
     background: var(--bg-3);
@@ -499,11 +449,11 @@
     font-size: 12px;
 }
 
-  .recent-link {
-    color: var(--green);
-    font-size: 11px;
-    text-decoration: none;
-  }
+.log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
 
 .log-item {
     background: var(--bg-3);
@@ -521,23 +471,14 @@
     color: var(--muted);
 }
 
-  .trip-co2 {
-    font-size: 12px;
-    font-weight: 800;
-    min-width: 54px;
-    text-align: right;
-  }
-
-  .trip-co2.red { color: var(--red); }
-  .trip-co2.amber { color: var(--amber); }
-  .trip-co2.green { color: var(--green); }
-
-  .trip-empty {
-    padding: 18px;
+.empty-state {
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 16px;
     text-align: center;
 }
 
-  .toast {
+.toast {
     position: fixed;
     left: 50%;
     bottom: 24px;
@@ -548,16 +489,14 @@
     border-radius: 999px;
     padding: 10px 16px;
     opacity: 0;
-    transform: translateY(8px);
     pointer-events: none;
     transition: opacity 0.25s ease;
     z-index: 50;
 }
 
-  .toast.show {
+.toast.show {
     opacity: 1;
-    transform: translateY(0);
-  }
+}
 
 .toast.good {
     border-color: rgba(34, 197, 94, 0.45);
@@ -594,6 +533,7 @@
     .result-grid {
         grid-template-columns: 1fr;
     }
+}
 
 [data-theme="light"] .transport-shell,
 body.light-mode .transport-shell {
@@ -608,10 +548,6 @@ body.light-mode .transport-shell {
     --orange: #ea580c;
     --red: #dc2626;
     --blue: #0284c7;
-    background:
-        radial-gradient(900px 280px at 10% -8%, rgba(34, 197, 94, 0.08), transparent 56%),
-        radial-gradient(780px 260px at 92% 0%, rgba(14, 165, 233, 0.08), transparent 58%),
-        linear-gradient(180deg, #f8fafc 0%, #eef4fb 100%);
     color: var(--text);
 }
 
@@ -619,68 +555,42 @@ body.light-mode .transport-shell {
 body.light-mode .transport-shell .stat-card,
 [data-theme="light"] .transport-shell .card,
 body.light-mode .transport-shell .card {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     border-color: #dbe3ee;
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
-[data-theme="light"] .transport-shell .metric-label,
-body.light-mode .transport-shell .metric-label,
-[data-theme="light"] .transport-shell .result-meta,
-body.light-mode .transport-shell .result-meta,
-[data-theme="light"] .transport-shell .log-item .meta,
-body.light-mode .transport-shell .log-item .meta,
-[data-theme="light"] .transport-shell .tag,
-body.light-mode .transport-shell .tag {
-    color: #64748b;
-}
-
 [data-theme="light"] .transport-shell .mode-btn,
-body.light-mode .transport-shell .mode-btn {
+body.light-mode .transport-shell .mode-btn,
+[data-theme="light"] .transport-shell .field input,
+body.light-mode .transport-shell .field input,
+[data-theme="light"] .transport-shell .tab-btn,
+body.light-mode .transport-shell .tab-btn,
+[data-theme="light"] .transport-shell .result-stat,
+body.light-mode .transport-shell .result-stat,
+[data-theme="light"] .transport-shell .log-item,
+body.light-mode .transport-shell .log-item,
+[data-theme="light"] .transport-shell .status-card,
+body.light-mode .transport-shell .status-card,
+[data-theme="light"] .transport-shell .suggestions,
+body.light-mode .transport-shell .suggestions {
     background: #ffffff;
     border-color: #dbe3ee;
-    color: #0f172a;
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="light"] .transport-shell .mode-btn small,
 body.light-mode .transport-shell .mode-btn small,
-[data-theme="light"] .transport-shell .field label,
-body.light-mode .transport-shell .field label {
+[data-theme="light"] .transport-shell .metric-label,
+body.light-mode .transport-shell .metric-label,
+[data-theme="light"] .transport-shell .log-item .meta,
+body.light-mode .transport-shell .log-item .meta,
+[data-theme="light"] .transport-shell .tag,
+body.light-mode .transport-shell .tag,
+[data-theme="light"] .transport-shell .result-meta,
+body.light-mode .transport-shell .result-meta,
+[data-theme="light"] .transport-shell .status-card,
+body.light-mode .transport-shell .status-card {
     color: #64748b;
-}
-
-[data-theme="light"] .transport-shell .mode-btn.active,
-body.light-mode .transport-shell .mode-btn.active {
-    background: rgba(34, 197, 94, 0.08);
-    border-color: rgba(22, 163, 74, 0.5);
-    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.12), 0 14px 26px rgba(34, 197, 94, 0.08);
-}
-
-[data-theme="light"] .transport-shell .tab-btn,
-body.light-mode .transport-shell .tab-btn {
-    color: #475569;
-    border-color: #dbe3ee;
-    background: #ffffff;
-}
-
-[data-theme="light"] .transport-shell .tab-btn.active,
-body.light-mode .transport-shell .tab-btn.active {
-    color: #16a34a;
-    border-color: rgba(22, 163, 74, 0.35);
-    background: rgba(34, 197, 94, 0.08);
-}
-
-[data-theme="light"] .transport-shell .field input,
-body.light-mode .transport-shell .field input {
-    background: #ffffff;
-    color: #0f172a;
-    border-color: #cbd5e1;
-}
-
-[data-theme="light"] .transport-shell .field input::placeholder,
-body.light-mode .transport-shell .field input::placeholder {
-    color: #94a3b8;
 }
 
 [data-theme="light"] .transport-shell .route-map,
@@ -689,45 +599,10 @@ body.light-mode .transport-shell .route-map {
     border-color: #dbe3ee;
 }
 
-[data-theme="light"] .transport-shell .status-card,
-body.light-mode .transport-shell .status-card {
-    background: #f8fafc;
-    border-color: #dbe3ee;
-    color: #475569;
-}
-
-[data-theme="light"] .transport-shell .result-figure,
-body.light-mode .transport-shell .result-figure {
-    color: #dc2626;
-}
-
-[data-theme="light"] .transport-shell .result-figure.green,
-body.light-mode .transport-shell .result-figure.green {
-    color: #16a34a;
-}
-
-[data-theme="light"] .transport-shell .severity-badge,
-body.light-mode .transport-shell .severity-badge {
-    color: #0f172a;
-}
-
-[data-theme="light"] .transport-shell .result-stat,
-body.light-mode .transport-shell .result-stat {
-    background: #f8fafc;
-    border-color: #dbe3ee;
-}
-
-[data-theme="light"] .transport-shell .log-item,
-body.light-mode .transport-shell .log-item {
-    background: #f8fafc;
-    border-color: #dbe3ee;
-}
-
-[data-theme="light"] .transport-shell .empty-state,
-body.light-mode .transport-shell .empty-state {
-    border-color: #dbe3ee;
-    color: #64748b;
-    background: #ffffff;
+[data-theme="light"] .transport-shell .primary-btn,
+body.light-mode .transport-shell .primary-btn {
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+    color: #ffffff;
 }
 
 [data-theme="light"] .transport-shell .outline-btn,
@@ -737,28 +612,12 @@ body.light-mode .transport-shell .outline-btn {
     background: rgba(34, 197, 94, 0.06);
 }
 
-[data-theme="light"] .transport-shell .primary-btn,
-body.light-mode .transport-shell .primary-btn {
-    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
-    color: #ffffff;
-}
-
 [data-theme="light"] .transport-shell .toast,
 body.light-mode .transport-shell .toast {
     background: #ffffff;
     border-color: #dbe3ee;
     color: #0f172a;
     box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
-}
-
-[data-theme="light"] .transport-shell .toast.good,
-body.light-mode .transport-shell .toast.good {
-    color: #16a34a;
-}
-
-[data-theme="light"] .transport-shell .toast.bad,
-body.light-mode .transport-shell .toast.bad {
-    color: #dc2626;
 }
 </style>
 
@@ -776,8 +635,6 @@ body.light-mode .transport-shell .toast.bad {
             <div class="metric-value" id="total-trips">{{ total_trips }}</div>
             <div class="metric-label">Total Trips Logged</div>
         </div>
-        <div id="manualError" class="inline-error"></div>
-      </div>
     </div>
 
     <div class="two-col">
@@ -828,9 +685,7 @@ body.light-mode .transport-shell .toast.bad {
                     </div>
 
                     <button class="primary-btn" type="button" id="distance-btn">Calculate Distance</button>
-                    <div class="status-card" id="route-status">
-                        Select a transport mode, then choose both locations from autocomplete to calculate the route.
-                    </div>
+                    <div class="status-card" id="route-status">Select a transport mode first.</div>
                 </div>
 
                 <div class="tab-panel" id="tab-manual">
@@ -906,38 +761,9 @@ body.light-mode .transport-shell .toast.bad {
                 </div>
             </div>
         </div>
-        <div class="impact-row">
-          <div id="resultImpactBadge" class="impact-badge low">LOW</div>
-          <div class="impact-bar"><div id="resultImpactFill" class="impact-fill"></div></div>
-        </div>
-        <div class="result-metrics">
-          <div class="metric-row">
-            <div class="metric-label">Road distance</div>
-            <div id="resultDistance" class="metric-value">0.00 km</div>
-          </div>
-          <div class="metric-row">
-            <div class="metric-label">Emission factor</div>
-            <div id="resultFactor" class="metric-value muted">0.000 kg/km</div>
-          </div>
-          <div class="metric-row">
-            <div class="metric-label">Saved vs Car</div>
-            <div id="resultSaved" class="metric-value muted">0.000 kg</div>
-          </div>
-          <div class="metric-row">
-            <div class="metric-label">Trees to offset</div>
-            <div id="resultTrees" class="metric-value amber">0.00</div>
-          </div>
-        </div>
-        <button id="logTripBtn" class="log-trip-btn" type="button">Log this trip</button>
-      </div>
+    </div>
 
-      <div class="recent-header">
-        <div class="recent-title">🕘 Recent trips</div>
-        <a class="recent-link" href="#">View all</a>
-      </div>
-      <div id="recentTrips" class="recent-list"></div>
-    </aside>
-  </div>
+    <input type="hidden" id="csrf-token" value="{{ csrf_token() }}">
 </section>
 
 <div id="transportToast" class="toast"></div>
@@ -945,22 +771,22 @@ body.light-mode .transport-shell .toast.bad {
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const TRANSPORT_MODES = {
-    motorbike_petrol: { label: "Motorbike Petrol", icon: "🏍️", factor: 0.089, profile: "driving-car" },
-    motorbike_electric: { label: "Motorbike Electric", icon: "⚡", factor: 0.011, profile: "driving-car" },
-    car_petrol: { label: "Car Petrol", icon: "🚗", factor: 0.171, profile: "driving-car" },
-    car_diesel: { label: "Car Diesel", icon: "🚙", factor: 0.158, profile: "driving-car" },
-    car_electric: { label: "Car Electric", icon: "🔋", factor: 0.042, profile: "driving-car" },
-    microbus: { label: "Microbus", icon: "🚐", factor: 0.028, profile: "driving-car" },
-    tempo: { label: "Tempo", icon: "🛺", factor: 0.032, profile: "driving-car" },
-    bus: { label: "Bus", icon: "🚌", factor: 0.089, profile: "driving-car" },
-    taxi: { label: "Taxi", icon: "🚕", factor: 0.171, profile: "driving-car" },
-    rickshaw_electric: { label: "Rickshaw Electric", icon: "🛺", factor: 0.008, profile: "foot-walking" },
-    cycling: { label: "Cycling", icon: "🚴", factor: 0.000, profile: "cycling-regular" },
-    bicycle: { label: "Bicycle", icon: "🚲", factor: 0.000, profile: "cycling-regular" },
-    ebike: { label: "E-Bike", icon: "⚡", factor: 0.022, profile: "cycling-regular" },
-    walking: { label: "Walking", icon: "🚶", factor: 0.000, profile: "foot-walking" },
-    flight_domestic: { label: "Flight Domestic", icon: "✈️", factor: 0.255, profile: "flight" },
-    flight_international: { label: "Flight International", icon: "🌍", factor: 0.195, profile: "flight" },
+    motorbike_petrol: { label: "Motorbike Petrol", icon: "🏍️", factor: 0.089, profile: "driving-car", profileLabel: "Driving" },
+    motorbike_electric: { label: "Motorbike Electric", icon: "⚡", factor: 0.011, profile: "driving-car", profileLabel: "Driving" },
+    car_petrol: { label: "Car Petrol", icon: "🚗", factor: 0.171, profile: "driving-car", profileLabel: "Driving" },
+    car_diesel: { label: "Car Diesel", icon: "🚙", factor: 0.158, profile: "driving-car", profileLabel: "Driving" },
+    car_electric: { label: "Car Electric", icon: "🔋", factor: 0.042, profile: "driving-car", profileLabel: "Driving" },
+    microbus: { label: "Microbus", icon: "🚐", factor: 0.028, profile: "driving-car", profileLabel: "Shared ride" },
+    tempo: { label: "Tempo", icon: "🛺", factor: 0.032, profile: "driving-car", profileLabel: "Shared ride" },
+    bus: { label: "Bus", icon: "🚌", factor: 0.089, profile: "driving-car", profileLabel: "Public transit" },
+    taxi: { label: "Taxi", icon: "🚕", factor: 0.171, profile: "driving-car", profileLabel: "Driving" },
+    rickshaw_electric: { label: "Rickshaw Electric", icon: "🛺", factor: 0.008, profile: "foot-walking", profileLabel: "Walk/slow" },
+    cycling: { label: "Cycling", icon: "🚴", factor: 0.000, profile: "cycling-regular", profileLabel: "Active travel" },
+    bicycle: { label: "Bicycle", icon: "🚲", factor: 0.000, profile: "cycling-regular", profileLabel: "Active travel" },
+    ebike: { label: "E-Bike", icon: "⚡", factor: 0.022, profile: "cycling-regular", profileLabel: "Active travel" },
+    walking: { label: "Walking", icon: "🚶", factor: 0.000, profile: "foot-walking", profileLabel: "Active travel" },
+    flight_domestic: { label: "Flight Domestic", icon: "✈️", factor: 0.255, profile: "flight", profileLabel: "Air travel" },
+    flight_international: { label: "Flight International", icon: "🌍", factor: 0.195, profile: "flight", profileLabel: "Air travel" },
 };
 
 const SEVERITY_RULES = [
@@ -978,19 +804,23 @@ let selectedDistance = null;
 let selectedDuration = null;
 let lastRouteLabel = "";
 let lastCalculatedCo2 = null;
-let routeGeometry = null;
 let previewCo2 = 0;
-let baseTodayCo2 = parseFloat(document.getElementById("today-co2").dataset.base || "0");
-let baseMonthCo2 = parseFloat(document.getElementById("month-co2").dataset.base || "0");
-let totalTripsCount = parseInt(document.getElementById("total-trips").textContent, 10) || 0;
-
+let baseTodayCo2 = Number(document.getElementById("today-co2")?.dataset.base || 0);
+let baseMonthCo2 = Number(document.getElementById("month-co2")?.dataset.base || 0);
+let totalTripsCount = Number(document.getElementById("total-trips")?.textContent || 0);
 let map = null;
+let activeTileLayer = null;
 let routeLayer = null;
 let originMarker = null;
 let destinationMarker = null;
-let activeTileLayer = null;
+let routeGeometry = null;
 
-const toast = document.getElementById("toast");
+const modeGrid = document.getElementById("mode-grid");
+const routeStatus = document.getElementById("route-status");
+const todayCo2El = document.getElementById("today-co2");
+const monthCo2El = document.getElementById("month-co2");
+const totalTripsEl = document.getElementById("total-trips");
+const logCountEl = document.getElementById("log-count");
 const resultPlaceholder = document.getElementById("result-placeholder");
 const resultCard = document.getElementById("result-card");
 const resultModeLine = document.getElementById("result-mode-line");
@@ -1004,43 +834,35 @@ const severityBadge = document.getElementById("severity-badge");
 const logButton = document.getElementById("log-btn");
 const calcButton = document.getElementById("calc-btn");
 const distanceButton = document.getElementById("distance-btn");
-const routeStatus = document.getElementById("route-status");
-const todayCo2El = document.getElementById("today-co2");
-const monthCo2El = document.getElementById("month-co2");
-const totalTripsEl = document.getElementById("total-trips");
-const logCountEl = document.getElementById("log-count");
 const manualDistanceEl = document.getElementById("manual-distance");
 const manualLabelEl = document.getElementById("manual-label");
 
-const csrfToken = () => {
-    const meta = document.querySelector('meta[name="csrf-token"]');
-    return meta ? meta.content : "";
-};
+const csrfToken = () => document.getElementById("csrf-token")?.value || "";
 
-const showToast = (message, type = "good") => {
+const showToast = (message, tone = "good") => {
+    const toast = document.getElementById("transportToast");
+    if (!toast) return;
     toast.textContent = message;
-    toast.className = `toast show ${type}`;
-    window.setTimeout(() => {
-        toast.className = "toast";
-    }, 3000);
+    toast.className = `toast show ${tone}`;
+    window.clearTimeout(showToast._timer);
+    showToast._timer = window.setTimeout(() => toast.className = "toast", 2200);
 };
 
 const setRouteStatus = (message, isError = false, isGood = false) => {
+    if (!routeStatus) return;
     routeStatus.textContent = message;
     routeStatus.classList.toggle("error", Boolean(isError));
     routeStatus.classList.toggle("good", Boolean(isGood));
 };
 
 const formatNumber = (value, digits = 2) => {
-    const number = Number(value);
-    return Number.isFinite(number) ? number.toFixed(digits) : (0).toFixed(digits);
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toFixed(digits) : (0).toFixed(digits);
 };
 
 const formatDuration = (minutes) => {
     const totalMinutes = Math.max(0, Math.round(Number(minutes) || 0));
-    if (totalMinutes < 60) {
-        return `${totalMinutes} min`;
-    }
+    if (totalMinutes < 60) return `${totalMinutes} min`;
     const hours = Math.floor(totalMinutes / 60);
     const mins = totalMinutes % 60;
     return mins ? `${hours} hr ${mins} min` : `${hours} hr`;
@@ -1049,42 +871,24 @@ const formatDuration = (minutes) => {
 const getSeverity = (co2Kg) => SEVERITY_RULES.find((entry) => co2Kg < entry.max) || SEVERITY_RULES[SEVERITY_RULES.length - 1];
 
 const renderSummaryCards = () => {
-    todayCo2El.textContent = `${(baseTodayCo2 + previewCo2).toFixed(3)} kg`;
-    monthCo2El.textContent = `${(baseMonthCo2 + previewCo2).toFixed(3)} kg`;
-    totalTripsEl.textContent = String(totalTripsCount);
-    logCountEl.textContent = String(totalTripsCount);
+    if (todayCo2El) todayCo2El.textContent = `${(baseTodayCo2 + previewCo2).toFixed(3)} kg`;
+    if (monthCo2El) monthCo2El.textContent = `${(baseMonthCo2 + previewCo2).toFixed(3)} kg`;
+    if (totalTripsEl) totalTripsEl.textContent = String(totalTripsCount);
+    if (logCountEl) logCountEl.textContent = String(totalTripsCount);
 };
 
 const updateRouteControls = () => {
-    const hasManualDistance = document.querySelector(".tab-btn.active")?.dataset.tab === "manual"
+    const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab;
+    const hasManualDistance = activeTab === "manual"
         ? parseFloat(manualDistanceEl.value || "0") > 0
         : Boolean(selectedDistance && selectedDistance > 0);
     calcButton.disabled = !selectedMode || !hasManualDistance;
 };
 
 const clearRouteLayers = () => {
-    if (routeLayer) {
-        map.removeLayer(routeLayer);
-        routeLayer = null;
-    }
-    resultCo2Big.textContent = emissions.toFixed(3);
-    showResultCard();
-  };
-
-  const resetOutputs = () => {
-    computedDistanceKm = null;
-    computedCo2Kg = null;
-    updateButtons();
-    showEmptyResult();
-    clearRoute();
-    if (originMarker) {
-      originMarker.remove();
-      originMarker = null;
-    }
-    if (destinationMarker) {
-      destinationMarker.remove();
-      destinationMarker = null;
-    }
+    if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+    if (originMarker) { map.removeLayer(originMarker); originMarker = null; }
+    if (destinationMarker) { map.removeLayer(destinationMarker); destinationMarker = null; }
 };
 
 const resetCalculatedState = () => {
@@ -1130,9 +934,7 @@ const setMode = (modeKey) => {
     updateRouteControls();
 };
 
-const setSuggestionVisibility = (container, visible) => {
-    container.classList.toggle("visible", visible);
-};
+const setSuggestionVisibility = (container, visible) => container.classList.toggle("visible", visible);
 
 const attachAutocomplete = (inputEl, suggestionsEl, setCoords) => {
     let timer = null;
@@ -1142,9 +944,7 @@ const attachAutocomplete = (inputEl, suggestionsEl, setCoords) => {
         setCoords(null);
         updateRouteControls();
         const query = inputEl.value.trim();
-        if (timer) {
-            window.clearTimeout(timer);
-        }
+        if (timer) window.clearTimeout(timer);
         if (query.length < 2) {
             suggestionsEl.innerHTML = "";
             setSuggestionVisibility(suggestionsEl, false);
@@ -1157,17 +957,13 @@ const attachAutocomplete = (inputEl, suggestionsEl, setCoords) => {
             try {
                 const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
                 const data = await response.json();
-                if (currentSeq !== requestSeq) {
-                    return;
-                }
+                if (currentSeq !== requestSeq) return;
                 if (!response.ok) {
                     suggestionsEl.innerHTML = `<div class="suggestion-item">${data.error || "Unable to fetch suggestions"}</div>`;
-                    setSuggestionVisibility(suggestionsEl, true);
                     return;
                 }
                 if (!Array.isArray(data) || data.length === 0) {
                     suggestionsEl.innerHTML = `<div class="suggestion-item">No results found</div>`;
-                    setSuggestionVisibility(suggestionsEl, true);
                     return;
                 }
                 suggestionsEl.innerHTML = "";
@@ -1185,10 +981,8 @@ const attachAutocomplete = (inputEl, suggestionsEl, setCoords) => {
                     suggestionsEl.appendChild(row);
                 });
                 setSuggestionVisibility(suggestionsEl, true);
-            } catch (error) {
-                if (currentSeq !== requestSeq) {
-                    return;
-                }
+            } catch {
+                if (currentSeq !== requestSeq) return;
                 suggestionsEl.innerHTML = `<div class="suggestion-item">Network error while searching</div>`;
                 setSuggestionVisibility(suggestionsEl, true);
             }
@@ -1213,23 +1007,18 @@ const drawRoute = (geometry, origin, destination) => {
     };
 
     routeLayer = L.geoJSON(lineGeometry, {
-        style: {
-            color: "#22c55e",
-            weight: 5,
-            opacity: 0.95,
-        },
+        style: { color: "#22c55e", weight: 5, opacity: 0.95 },
     }).addTo(map);
 
     originMarker = L.marker([origin.lat, origin.lon]).addTo(map).bindPopup(`Origin: ${origin.label}`);
     destinationMarker = L.marker([destination.lat, destination.lon]).addTo(map).bindPopup(`Destination: ${destination.label}`);
 
     const bounds = routeLayer.getBounds();
-    if (bounds.isValid()) {
-        map.fitBounds(bounds.pad(0.2));
-    }
+    if (bounds.isValid()) map.fitBounds(bounds.pad(0.2));
+};
 
 const initMap = () => {
-    map = L.map("map", { zoomControl: true }).setView([27.7172, 85.3240], 12);
+    map = L.map("map", { zoomControl: true }).setView([27.7172, 85.324], 12);
     activeTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         subdomains: ["a", "b", "c"],
@@ -1253,11 +1042,10 @@ const renderResultPanel = ({ distanceKm, durationMin, co2Kg }) => {
         ? "This trip produces no operational CO₂ based on the selected mode."
         : `Carbon intensity: ${formatNumber(co2Kg / Math.max(distanceKm, 0.001), 3)} kg per km.`;
     resultTags.innerHTML = "";
-    const tags = [
-        { text: selectedModeInfo.profile, type: "good" },
+    [
+        { text: selectedModeInfo.profileLabel, type: "good" },
         { text: selectedModeInfo.label, type: "warn" },
-    ];
-    tags.forEach((tag) => {
+    ].forEach((tag) => {
         const el = document.createElement("div");
         el.className = `tag ${tag.type}`;
         el.textContent = tag.text;
@@ -1332,7 +1120,7 @@ const calculateDistance = async () => {
         logButton.disabled = true;
         updateRouteControls();
         showToast("Route calculated successfully", "good");
-    } catch (error) {
+    } catch {
         const message = "Network error — please check your connection";
         setRouteStatus(message, true, false);
         showToast(message, "bad");
@@ -1387,10 +1175,7 @@ const calculateCo2 = async () => {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken(),
             },
-            body: JSON.stringify({
-                distance_km: distanceKm,
-                mode: selectedMode,
-            }),
+            body: JSON.stringify({ distance_km: distanceKm, mode: selectedMode }),
         });
         const data = await response.json();
         if (!response.ok) {
@@ -1404,14 +1189,10 @@ const calculateCo2 = async () => {
         previewCo2 = lastCalculatedCo2;
         lastRouteLabel = routeLabel;
         renderSummaryCards();
-        renderResultPanel({
-            distanceKm,
-            durationMin,
-            co2Kg: lastCalculatedCo2,
-        });
+        renderResultPanel({ distanceKm, durationMin, co2Kg: lastCalculatedCo2 });
         setRouteStatus(`CO₂ calculated: ${formatNumber(lastCalculatedCo2, 3)} kg`, false, true);
         showToast("CO₂ calculated successfully", "good");
-    } catch (error) {
+    } catch {
         const message = "Network error — please check your connection";
         setRouteStatus(message, true, false);
         showToast(message, "bad");
@@ -1425,9 +1206,7 @@ const calculateCo2 = async () => {
 const updateLogList = (entry) => {
     const logList = document.getElementById("log-list");
     const emptyState = document.getElementById("empty-state");
-    if (emptyState) {
-        emptyState.remove();
-    }
+    if (emptyState) emptyState.remove();
     const row = document.createElement("div");
     row.className = "log-item";
     row.setAttribute("data-logged-at", new Date().toISOString());
@@ -1441,9 +1220,7 @@ const updateLogList = (entry) => {
     `;
     logList.prepend(row);
     const logEmoji = row.querySelector(".log-emoji");
-    if (logEmoji) {
-        logEmoji.textContent = TRANSPORT_MODES[entry.transport_mode]?.icon || "🛰️";
-    }
+    if (logEmoji) logEmoji.textContent = TRANSPORT_MODES[entry.transport_mode]?.icon || "🛰️";
 };
 
 const logTrip = () => {
@@ -1476,9 +1253,7 @@ const logTrip = () => {
     })
         .then(async (response) => {
             const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || "Unable to save transport activity");
-            }
+            if (!response.ok) throw new Error(data.error || "Unable to save transport activity");
             const appliedCo2 = Number(data.entry?.co2_kg ?? lastCalculatedCo2 ?? 0);
             baseTodayCo2 += appliedCo2;
             baseMonthCo2 += appliedCo2;
@@ -1505,10 +1280,7 @@ const logTrip = () => {
 
 document.getElementById("mode-grid").addEventListener("click", (event) => {
     const button = event.target.closest(".mode-btn");
-    if (!button) {
-        return;
-    }
-    setMode(button.dataset.mode);
+    if (button) setMode(button.dataset.mode);
 });
 
 document.querySelectorAll(".tab-btn").forEach((button) => {
@@ -1529,12 +1301,8 @@ const destinationSuggestions = document.getElementById("destination-suggestions"
 const originInput = document.getElementById("origin-input");
 const destinationInput = document.getElementById("destination-input");
 
-attachAutocomplete(originInput, originSuggestions, (coords) => {
-    originCoords = coords;
-});
-attachAutocomplete(destinationInput, destinationSuggestions, (coords) => {
-    destinationCoords = coords;
-});
+attachAutocomplete(originInput, originSuggestions, (coords) => { originCoords = coords; });
+attachAutocomplete(destinationInput, destinationSuggestions, (coords) => { destinationCoords = coords; });
 
 document.getElementById("swap-btn").addEventListener("click", () => {
     const originValue = originInput.value;
@@ -1551,9 +1319,7 @@ document.getElementById("calc-btn").addEventListener("click", calculateCo2);
 document.getElementById("log-btn").addEventListener("click", logTrip);
 manualDistanceEl.addEventListener("input", updateRouteControls);
 manualLabelEl.addEventListener("input", () => {
-    if (document.querySelector(".tab-btn.active")?.dataset.tab === "manual") {
-        updateRouteControls();
-    }
+    if (document.querySelector(".tab-btn.active")?.dataset.tab === "manual") updateRouteControls();
 });
 
 initMap();
