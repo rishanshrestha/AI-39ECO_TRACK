@@ -463,6 +463,7 @@ def create_app():
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
     from app.controllers.electricity_controller import electricity_bp
+    from app.controllers.carbon_overview_controller import carbon_overview_bp
     from app.controllers.transport_controller import transport_api_bp, transport_bp
 
     app.register_blueprint(auth_bp)
@@ -481,6 +482,7 @@ def create_app():
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(electricity_bp)
+    app.register_blueprint(carbon_overview_bp)
     app.register_blueprint(transport_bp)
     app.register_blueprint(transport_api_bp)
     csrf.exempt(transport_bp)

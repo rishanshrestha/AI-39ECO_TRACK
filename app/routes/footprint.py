@@ -16,6 +16,11 @@ def food():
     return footprint_controller.food()
 
 
+@footprint_bp.get("/electricity")
+def electricity():
+    return footprint_controller.electricity()
+
+
 @footprint_bp.get("/trends")
 def trends():
     return footprint_controller.trends()
