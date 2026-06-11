@@ -4,6 +4,7 @@ from flask import redirect, render_template, session, url_for
 from flask_login import current_user
 
 from app.models import account_model
+from app.models.reports_model import get_ai_insights
 
 
 def landing():
@@ -295,6 +296,107 @@ def dashboard():
         global_status = "At average"
         global_status_color = "#8ab89a"
 
+    def build_fallback_ai_insights() -> list[dict[str, str]]:
+        insights: list[dict[str, str]] = []
+
+        if total_kg > 0:
+            insights.append(
+                {
+                    "icon": "eco",
+                    "tone": "good",
+                    "message": f"{biggest_source_name} is your biggest source at {max(transport_pct, electricity_pct, food_pct, other_pct):.1f}% of this month's footprint.",
+                    "detail": "Start here for the fastest wins",
+                    "href": f"/footprint/{biggest_source_name.lower()}",
+                }
+            )
+
+        if month_total > 0 and prev_month_total > 0:
+            delta_pct = abs(pct_change_vs_last_month)
+            if pct_change_vs_last_month > 0:
+                insights.append(
+                {
+                    "icon": "warning",
+                    "tone": "warn",
+                    "message": f"Your monthly footprint is up {delta_pct:.1f}% vs last month.",
+                    "detail": "Trim the highest source before it grows further",
+                    "href": "/monthly-trends",
+                }
+            )
+            elif pct_change_vs_last_month < 0:
+                insights.append(
+                {
+                    "icon": "trending_down",
+                    "tone": "info",
+                    "message": f"You're down {delta_pct:.1f}% vs last month.",
+                    "detail": "Keep the habits that are already working",
+                    "href": "/monthly-trends",
+                }
+            )
+
+        if days_on_target > 0:
+            insights.append(
+                {
+                    "icon": "schedule",
+                    "tone": "info",
+                    "message": f"{days_on_target}/30 days are on target this month.",
+                    "detail": "Consistency is improving your footprint",
+                    "href": "/reports",
+                }
+            )
+
+        if not insights:
+            insights.append(
+                {
+                    "icon": "eco",
+                    "tone": "good",
+                    "message": "Keep logging transport, electricity, and food to unlock sharper AI insights.",
+                    "detail": "The dashboard gets smarter as your footprint grows",
+                    "href": "/ai/insights",
+                }
+            )
+
+        return insights[:3]
+
+    raw_ai_insights = get_ai_insights(uid, limit=3)
+    ai_insights = []
+    if raw_ai_insights:
+        for item in raw_ai_insights[:3]:
+            insight_type = str(item.get("insight_type") or "general").lower()
+            icon_map = {
+                "recommendation": "eco",
+                "alert": "warning",
+                "warning": "warning",
+                "trend": "trending_down",
+                "forecast": "insights",
+                "general": "auto_awesome",
+            }
+            tone_map = {
+                "recommendation": "good",
+                "alert": "warn",
+                "warning": "warn",
+                "trend": "info",
+                "forecast": "info",
+                "general": "info",
+            }
+            ai_insights.append(
+                {
+                    "icon": icon_map.get(insight_type, "auto_awesome"),
+                    "tone": tone_map.get(insight_type, "info"),
+                    "message": str(item.get("message") or "").strip(),
+                    "detail": str(item.get("insight_type") or "Insight").replace("_", " ").title(),
+                    "href": {
+                        "recommendation": "/ai/recommendations",
+                        "alert": "/environment/alerts",
+                        "warning": "/environment/alerts",
+                        "trend": "/monthly-trends",
+                        "forecast": "/ai/forecast",
+                        "general": "/ai/insights",
+                    }.get(insight_type, "/ai/insights"),
+                }
+            )
+    else:
+        ai_insights = build_fallback_ai_insights()
+
     return render_template(
         "dashboard/command_center.html",
         guest_mode=False,
@@ -325,4 +427,5 @@ def dashboard():
         goal_status_color=goal_status_color,
         global_status=global_status,
         global_status_color=global_status_color,
+        ai_insights=ai_insights,
     )

@@ -16,6 +16,7 @@ from app.models.transport_model import (
     get_month_co2,
     get_total_trips,
 )
+from app.utils.eco_tips_service import invalidate_tips_cache
 
 transport_bp = Blueprint("transport", __name__, url_prefix="/footprint")
 transport_api_bp = Blueprint("transport_api", __name__)
@@ -309,6 +310,16 @@ def log_transport():
     except Exception:
         current_app.logger.exception("Failed to persist transport log")
         return jsonify({"error": "Unable to save transport activity"}), 500
+
+    try:
+        alerts_controller.check_and_generate_alerts(current_user.id)
+    except Exception:
+        current_app.logger.exception("Failed to refresh alerts after transport log")
+
+    try:
+        invalidate_tips_cache(current_user.id)
+    except Exception:
+        current_app.logger.exception("Failed to invalidate eco tips after transport log")
 
     return jsonify(
         {

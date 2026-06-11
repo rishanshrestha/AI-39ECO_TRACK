@@ -317,6 +317,26 @@ def check_and_generate_alerts(user_id: int, aqi_data: dict | None = None) -> Non
             (user_id,),
         )
         transport_avg_weekly = transport_avg_daily_30 * 7.0
+        transport_today = _scalar(
+            cur,
+            """
+            SELECT COALESCE(SUM(co2_kg), 0)
+            FROM transport_logs
+            WHERE user_id = %s AND DATE(created_at) = CURDATE()
+            """,
+            (user_id,),
+        )
+
+        if transport_today > 0:
+            _insert_alert_if_needed(
+                cur,
+                user_id=user_id,
+                title="Transport activity logged today",
+                description=f"You logged {transport_today:.2f} kg CO2 from transport today. Keep an eye on your daily footprint.",
+                severity="info",
+                category="transport",
+                source="Transport logger",
+            )
 
         if transport_avg_daily_30 > 0 and latest_trip > (2 * transport_avg_daily_30):
             _insert_alert_if_needed(
@@ -367,6 +387,17 @@ def check_and_generate_alerts(user_id: int, aqi_data: dict | None = None) -> Non
         )
         electricity_avg_daily_30 = electricity_30d / 30.0
 
+        if electricity_today > 0:
+            _insert_alert_if_needed(
+                cur,
+                user_id=user_id,
+                title="Electricity activity logged today",
+                description=f"You logged {electricity_today:.2f} kg CO2 from electricity today. Check which appliance is driving usage.",
+                severity="info",
+                category="electricity",
+                source="Electricity logger",
+            )
+
         if electricity_avg_daily_30 > 0 and electricity_today > (2 * electricity_avg_daily_30):
             _insert_alert_if_needed(
                 cur,
@@ -383,6 +414,27 @@ def check_and_generate_alerts(user_id: int, aqi_data: dict | None = None) -> Non
 
         monthly_budget = _get_monthly_budget(cur, user_id)
         electricity_target = _get_electricity_target(cur, user_id, monthly_budget)
+        food_today_total = _scalar(
+            cur,
+            """
+            SELECT COALESCE(SUM(total_co2), 0)
+            FROM meal_logs
+            WHERE user_id = %s AND log_date = CURDATE()
+            """,
+            (user_id,),
+        )
+
+        if food_today_total > 0:
+            _insert_alert_if_needed(
+                cur,
+                user_id=user_id,
+                title="Food activity logged today",
+                description=f"You logged {food_today_total:.2f} kg CO2 from meals today. Consider lower-emission options where possible.",
+                severity="info",
+                category="food",
+                source="Food logger",
+            )
+
         electricity_month_total = _scalar(
             cur,
             """

@@ -12,6 +12,7 @@ from app.controllers import alerts_controller
 from app.extensions import csrf, mysql
 from app.models.meal import FoodItem, get_today_emission_total
 from app.models.monthly_trends import refresh_monthly_summary
+from app.utils.eco_tips_service import invalidate_tips_cache
 
 
 food_bp = Blueprint("food", __name__, url_prefix="/food")
@@ -231,6 +232,11 @@ def save_meal():
 
     try:
         alerts_controller.check_and_generate_alerts(current_user.id)
+    except Exception:
+        pass
+
+    try:
+        invalidate_tips_cache(current_user.id)
     except Exception:
         pass
 

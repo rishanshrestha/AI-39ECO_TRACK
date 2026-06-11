@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from app.models.carbon_footprint import get_monthly_footprint_summary
 from app.extensions import mysql
 
 RULES = [
@@ -123,7 +124,43 @@ def _fetch_breakdown_rows(user_id: int, use_yesterday: bool) -> list[dict]:
         cursor.close()
 
 
+def _build_monthly_breakdown(user_id: int) -> dict | None:
+    summary = get_monthly_footprint_summary(user_id)
+    if not summary:
+        return None
+
+    transport_kg = float(summary.get("transport_co2") or 0.0)
+    electricity_kg = float(summary.get("electricity_co2") or 0.0)
+    food_kg = float(summary.get("food_co2") or 0.0)
+    total_kg = float(summary.get("total_co2") or (transport_kg + electricity_kg + food_kg))
+
+    if total_kg <= 0:
+        return None
+
+    breakdown = {}
+    for source, kg in (
+        ("transport", transport_kg),
+        ("electricity", electricity_kg),
+        ("food", food_kg),
+    ):
+        breakdown[source] = {
+            "kg": round(kg, 1),
+            "pct": round((kg / total_kg) if total_kg > 0 else 0.0, 3),
+        }
+
+    return {
+        "total_kg": round(total_kg, 1),
+        "date": summary.get("month_year") or date.today().isoformat(),
+        "scope": "month",
+        "breakdown": breakdown,
+    }
+
+
 def get_daily_emission_breakdown(user_id: int) -> dict | None:
+    breakdown = _build_monthly_breakdown(user_id)
+    if breakdown:
+        return breakdown
+
     rows = _fetch_breakdown_rows(user_id, use_yesterday=False)
     breakdown_date = date.today()
 
@@ -161,6 +198,7 @@ def get_daily_emission_breakdown(user_id: int) -> dict | None:
     return {
         "total_kg": round(total_kg, 1),
         "date": breakdown_date.isoformat(),
+        "scope": "day",
         "breakdown": breakdown,
     }
 
@@ -182,7 +220,7 @@ def apply_threshold_rules(breakdown: dict | None) -> list[dict]:
                     "source_pct": round(pct * 100, 1),
                     "source_kg": breakdown["breakdown"][source]["kg"],
                     "why": (
-                        f"Your {source} emissions made up {round(pct * 100, 1)}% of today's total "
+                        f"Your {source} emissions made up {round(pct * 100, 1)}% of your monthly total "
                         f"- that's above the {round(rule['threshold'] * 100, 1)}% guideline where action has real impact."
                     ),
                 }
@@ -215,4 +253,5 @@ def get_recommendations(user_id: int) -> dict:
         "breakdown": breakdown,
         "has_data": breakdown is not None,
         "triggered_count": triggered_count,
+        "scope_label": "this month" if breakdown and breakdown.get("scope") == "month" else "today",
     }

@@ -510,7 +510,7 @@
         <span class="er-header-icon">📊</span>
         <h3 class="er-title">Emission Recommendations</h3>
       </div>
-      <p class="er-subtitle">Based on today's emission pattern</p>
+      <p class="er-subtitle" id="erSubtitle">Based on your personal footprint this month</p>
     </div>
     <div class="er-live-badge">
       <span class="er-live-dot"></span>
@@ -565,6 +565,7 @@
   const breakdownBar = document.getElementById("erBreakdownBar");
   const breakdownLegend = document.getElementById("erBreakdownLegend");
   const breakdownNote = document.getElementById("erBreakdownNote");
+  const subtitle = document.getElementById("erSubtitle");
   const list = document.getElementById("erList");
   const empty = document.getElementById("erEmpty");
   const error = document.getElementById("erError");
@@ -675,7 +676,7 @@
 
     if (entries.length === 1) {
       const single = entries[0];
-      breakdownNote.textContent = `Only ${single} logged today - log other activities for a full breakdown`;
+      breakdownNote.textContent = `Only ${single} appears in this month's footprint - log other activities for a fuller breakdown`;
       setVisible(breakdownNote, true);
     }
   }
@@ -782,6 +783,11 @@
       }
 
       const data = await response.json();
+      if (subtitle) {
+        subtitle.textContent = data.scope_label
+          ? `Based on your personal footprint ${data.scope_label}`
+          : "Based on your personal footprint this month";
+      }
       renderBreakdownBar(data.breakdown);
       renderThresholdRow(data.breakdown);
       renderCards(data.recommendations);

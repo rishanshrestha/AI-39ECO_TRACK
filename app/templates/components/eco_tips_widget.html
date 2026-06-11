@@ -53,6 +53,20 @@
   font-weight: 600;
 }
 
+.et-risk-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  background: rgba(34, 197, 94, 0.09);
+  color: #86efac;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .et-cache-badge {
   display: inline-flex;
   align-items: center;
@@ -309,6 +323,7 @@
       </div>
       <p class="et-subtitle">
         Top source: <span class="et-source-tag" id="etSourceTag"></span>
+        <span class="et-risk-tag" id="etRiskTag" style="display:none;"></span>
       </p>
     </div>
     <div class="et-cache-badge">
@@ -344,10 +359,15 @@
   const grid = document.getElementById("etTipsGrid");
   const sourceIcon = document.getElementById("etSourceIcon");
   const sourceTag = document.getElementById("etSourceTag");
+  const riskTag = document.getElementById("etRiskTag");
   const cacheDot = document.getElementById("etCacheDot");
   const cacheLabel = document.getElementById("etCacheLabel");
   const footerNote = document.getElementById("etFooterNote");
   const regenBtn = document.getElementById("etRegenBtn");
+
+  if (!grid || !sourceIcon || !sourceTag || !cacheDot || !cacheLabel || !footerNote || !regenBtn) {
+    return;
+  }
 
   function renderCards(tips, skeleton = false) {
     grid.innerHTML = "";
@@ -379,6 +399,18 @@
     const key = String(source || "general").toLowerCase();
     sourceIcon.textContent = SOURCE_ICONS[key] || SOURCE_ICONS.general;
     sourceTag.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+  }
+
+  function setRiskSignal(signal) {
+    if (!riskTag) return;
+    const text = String(signal || "").trim();
+    if (!text) {
+      riskTag.textContent = "";
+      riskTag.style.display = "none";
+      return;
+    }
+    riskTag.textContent = `Risk: ${text}`;
+    riskTag.style.display = "inline-flex";
   }
 
   function setCacheState(cached) {
@@ -434,6 +466,16 @@
     setErrorIndicator("Failed to load.");
   }
 
+  function getCsrfToken() {
+    return (
+      document.querySelector('input[name="csrf_token"]')?.value ||
+      document.querySelector('meta[name="csrf-token"]')?.content ||
+      document.querySelector("#csrf-token")?.value ||
+      document.cookie.match(/csrf_token=([^;]+)/)?.[1] ||
+      ""
+    );
+  }
+
   async function loadTips() {
     showLoading("Analysing your top emission source...");
     try {
@@ -464,6 +506,7 @@
 
       renderCards(data.tips);
       setSource(data.source || "general");
+      setRiskSignal(data.risk_signal || "");
       setCacheState(data.cached);
     } catch (error) {
       showError(error.message);
@@ -471,9 +514,8 @@
   }
 
   async function regenerate() {
-    const btn = document.getElementById("etRegenBtn");
-    btn.disabled = true;
-    btn.classList.add("spinning");
+    regenBtn.disabled = true;
+    regenBtn.classList.add("spinning");
 
     const subtitles = [
       "Analysing your top emission source...",
@@ -492,9 +534,7 @@
 
     try {
       const csrfToken =
-        document.querySelector('meta[name="csrf-token"]')?.content ||
-        document.cookie.match(/csrf_token=([^;]+)/)?.[1] ||
-        "";
+        getCsrfToken();
 
       const response = await fetch("/ai/eco-tips/regenerate", {
         method: "POST",
@@ -513,6 +553,7 @@
 
       renderCards(data.tips);
       setSource(data.source || "general");
+      setRiskSignal(data.risk_signal || "");
       setCacheState(false);
       document.getElementById("etFooterNote").textContent = "Fresh tips just generated.";
     } catch (error) {
@@ -520,12 +561,16 @@
       await loadTips();
     } finally {
       clearInterval(interval);
-      btn.disabled = false;
-      btn.classList.remove("spinning");
+      regenBtn.disabled = false;
+      regenBtn.classList.remove("spinning");
     }
   }
 
   regenBtn.addEventListener("click", regenerate);
-  document.addEventListener("DOMContentLoaded", loadTips);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadTips, { once: true });
+  } else {
+    loadTips();
+  }
 })();
 </script>
