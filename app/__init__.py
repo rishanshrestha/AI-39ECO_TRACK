@@ -1,5 +1,6 @@
 """EcoTrack AI Flask application factory."""
 import time
+from pathlib import Path
 
 import pymysql
 from dotenv import load_dotenv
@@ -16,10 +17,13 @@ pymysql.install_as_MySQLdb()
 
 def create_app():
     """Create and configure the EcoTrack Flask app."""
-    load_dotenv()
+    project_root = Path(__file__).resolve().parents[1]
+    load_dotenv(project_root / ".env", override=False)
 
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object("app.config.Config")
+    if not (app.config.get("ORS_API_KEY") or "").strip():
+        print("WARNING: ORS_API_KEY missing from .env")
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.jinja_env.auto_reload = True
     app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -459,7 +463,7 @@ def create_app():
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
     from app.controllers.electricity_controller import electricity_bp
-    from app.controllers.transport_controller import transport_bp
+    from app.controllers.transport_controller import transport_api_bp, transport_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -478,6 +482,9 @@ def create_app():
     app.register_blueprint(weather_bp)
     app.register_blueprint(electricity_bp)
     app.register_blueprint(transport_bp)
+    app.register_blueprint(transport_api_bp)
+    csrf.exempt(transport_bp)
+    csrf.exempt(transport_api_bp)
 
     @app.before_request
     def prevent_auth_pages_for_logged_in_users():
