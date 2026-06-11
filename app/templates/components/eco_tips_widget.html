@@ -365,6 +365,10 @@
   const footerNote = document.getElementById("etFooterNote");
   const regenBtn = document.getElementById("etRegenBtn");
 
+  if (!grid || !sourceIcon || !sourceTag || !cacheDot || !cacheLabel || !footerNote || !regenBtn) {
+    return;
+  }
+
   function renderCards(tips, skeleton = false) {
     grid.innerHTML = "";
     grid.classList.toggle("et-skeleton", skeleton);
@@ -462,6 +466,16 @@
     setErrorIndicator("Failed to load.");
   }
 
+  function getCsrfToken() {
+    return (
+      document.querySelector('input[name="csrf_token"]')?.value ||
+      document.querySelector('meta[name="csrf-token"]')?.content ||
+      document.querySelector("#csrf-token")?.value ||
+      document.cookie.match(/csrf_token=([^;]+)/)?.[1] ||
+      ""
+    );
+  }
+
   async function loadTips() {
     showLoading("Analysing your top emission source...");
     try {
@@ -500,9 +514,8 @@
   }
 
   async function regenerate() {
-    const btn = document.getElementById("etRegenBtn");
-    btn.disabled = true;
-    btn.classList.add("spinning");
+    regenBtn.disabled = true;
+    regenBtn.classList.add("spinning");
 
     const subtitles = [
       "Analysing your top emission source...",
@@ -521,9 +534,7 @@
 
     try {
       const csrfToken =
-        document.querySelector('meta[name="csrf-token"]')?.content ||
-        document.cookie.match(/csrf_token=([^;]+)/)?.[1] ||
-        "";
+        getCsrfToken();
 
       const response = await fetch("/ai/eco-tips/regenerate", {
         method: "POST",
@@ -550,12 +561,16 @@
       await loadTips();
     } finally {
       clearInterval(interval);
-      btn.disabled = false;
-      btn.classList.remove("spinning");
+      regenBtn.disabled = false;
+      regenBtn.classList.remove("spinning");
     }
   }
 
   regenBtn.addEventListener("click", regenerate);
-  document.addEventListener("DOMContentLoaded", loadTips);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadTips, { once: true });
+  } else {
+    loadTips();
+  }
 })();
 </script>
