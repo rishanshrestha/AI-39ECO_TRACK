@@ -7,11 +7,13 @@ import requests
 from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
+from app.controllers import alerts_controller
 from app.models.transport_model import (
     get_co2_saved,
     insert_transport_log,
     get_recent_logs,
     get_today_co2,
+    get_month_co2,
     get_total_trips,
     get_month_co2,
 )
@@ -64,6 +66,18 @@ FALLBACK_SPEED_KMPH = {
     "cycling-regular": 14.0,
     "foot-walking": 5.0,
 }
+
+LOCAL_NEPAL_PLACES: list[tuple[str, float, float, str]] = [
+    ("Koteshwor", 27.6781, 85.3498, "Kathmandu"),
+    ("Thamel", 27.7154, 85.3123, "Kathmandu"),
+    ("Baneshwor", 27.6925, 85.3350, "Kathmandu"),
+    ("New Baneshwor", 27.6887, 85.3357, "Kathmandu"),
+    ("Kalanki", 27.6936, 85.2810, "Kathmandu"),
+    ("Lalitpur", 27.6644, 85.3188, "Lalitpur"),
+    ("Bhaktapur", 27.6710, 85.4298, "Bhaktapur"),
+    ("Ratna Park", 27.7049, 85.3145, "Kathmandu"),
+    ("Tribhuvan International Airport", 27.6966, 85.3591, "Kathmandu"),
+]
 
 
 def _get_ors_key() -> str:
@@ -245,26 +259,30 @@ def transport():
         today_co2=round(today_co2, 3),
         month_co2=round(month_co2, 3),
         total_trips=total_trips,
+        month_co2=round(month_co2, 3),
         co2_saved=round(co2_saved, 3),
         ors_enabled=bool(_get_ors_key()),
     )
 
 
 @transport_bp.route("/api/log-transport", methods=["POST"])
+@transport_bp.route("/transport/log", methods=["POST"])
 @login_required
 def log_transport():
-    body = request.get_json(silent=True) or {}
-    transport_mode = body.get("transport_mode", "")
+    body = request.get_json(silent=True) or request.form or {}
+    transport_mode = (body.get("transport_mode") or body.get("mode") or "").strip()
     distance_km = body.get("distance_km", 0)
     co2_kg = body.get("co2_kg", 0)
-    route_label = body.get("route_label", "")
+    origin_name = (body.get("origin_name") or body.get("origin") or "").strip()
+    destination_name = (body.get("destination_name") or body.get("destination") or "").strip()
+
     if not transport_mode:
-        return jsonify({"error": "Missing required fields"}), 400
+        return jsonify({"success": False, "error": "Transport mode is required."}), 400
     try:
         distance_value = float(distance_km)
         co2_value = float(co2_kg)
     except (TypeError, ValueError):
-        return jsonify({"error": "Missing required fields"}), 400
+        return jsonify({"success": False, "error": "Invalid distance or CO2 value."}), 400
     if distance_value <= 0:
         return jsonify({"error": "Missing required fields"}), 400
 

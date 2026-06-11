@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}PDF Export{% endblock %}
+{% block content %}
+<section style="display:grid;gap:12px;max-width:800px;">
+	<div style="background:#0f1117;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;">
+		<h1 style="margin:0 0 8px;color:#f8fafc;">PDF Export</h1>
+		<p style="margin:0;color:#9fb5ac;">Your report PDF is generated directly from live report data.</p>
+	</div>
+	<div style="display:flex;gap:10px;flex-wrap:wrap;">
+		<a href="{{ url_for('reports.export_pdf') }}" style="text-decoration:none;background:#00c896;color:#052419;padding:10px 14px;border-radius:10px;font-weight:700;">Download PDF</a>
+		<a href="{{ url_for('reports.reports_page') }}" style="text-decoration:none;border:1px solid rgba(255,255,255,.2);color:#d7e8e3;padding:10px 14px;border-radius:10px;">Back to Reports</a>
+	</div>
+</section>
+{% endblock %}

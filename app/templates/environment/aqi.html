@@ -1,0 +1,736 @@
+{% extends "base.html" %}
+{% block title %}Air Quality (Live) — EcoTrack{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<style>
+  .aqi-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    --muted-2: color-mix(in srgb, var(--text-secondary) 72%, transparent);
+    --accent: #f97316;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --orange: #f97316;
+    --red: #ef4444;
+    --purple: #9333ea;
+    display: grid;
+    gap: 18px;
+    color: var(--text);
+  }
+
+  .aqi-shell {
+    display: grid;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.28);
+  }
+
+  .aqi-page * {
+    box-sizing: border-box;
+  }
+
+  .aqi-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .aqi-section-kicker {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .aqi-live-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .aqi-live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 0.5px solid rgba(74, 222, 128, 0.3);
+    background: rgba(74, 222, 128, 0.1);
+    color: var(--green);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .aqi-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex: 0 0 auto;
+  }
+
+  .aqi-refresh-note {
+    color: var(--muted-2);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .aqi-hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .aqi-card {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .aqi-location,
+  .aqi-weather-label,
+  .aqi-pill-label,
+  .aqi-status,
+  .poll-name,
+  .poll-unit,
+  .poll-status,
+  .advisory-badge,
+  .adv-desc,
+  .aqi-footer {
+    letter-spacing: 0;
+  }
+
+  .aqi-location,
+  .aqi-weather-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .aqi-main-value {
+    margin: 10px 0 6px;
+    color: var(--accent);
+    font-size: clamp(56px, 8vw, 72px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  .aqi-pill-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .aqi-status {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 0.5px solid rgba(249, 115, 22, 0.3);
+    background: rgba(249, 115, 22, 0.12);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .aqi-status.is-good {
+    color: var(--green);
+    border-color: rgba(74, 222, 128, 0.3);
+    background: rgba(74, 222, 128, 0.12);
+  }
+
+  .aqi-status.is-moderate {
+    color: var(--yellow);
+    border-color: rgba(250, 204, 21, 0.3);
+    background: rgba(250, 204, 21, 0.12);
+  }
+
+  .aqi-status.is-orange {
+    color: var(--accent);
+    border-color: rgba(249, 115, 22, 0.3);
+    background: rgba(249, 115, 22, 0.12);
+  }
+
+  .aqi-status.is-red {
+    color: var(--red);
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .aqi-status.is-purple {
+    color: var(--purple);
+    border-color: rgba(147, 51, 234, 0.3);
+    background: rgba(147, 51, 234, 0.12);
+  }
+
+  .aqi-meter {
+    margin-top: 18px;
+  }
+
+  .aqi-meter-bar {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #4ade80 0%, #facc15 35%, #fb923c 55%, #ef4444 75%, #9333ea 90%, #7f1d1d 100%);
+    overflow: hidden;
+  }
+
+  .aqi-meter-marker {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 50%;
+    border: 2px solid #f97316;
+    background: #fff;
+    transform: translateX(0);
+  }
+
+  .aqi-meter-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    color: var(--muted-2);
+    font-size: 9px;
+    line-height: 1.2;
+    text-transform: capitalize;
+  }
+
+  .aqi-weather-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  .aqi-weather-temp {
+    margin: 12px 0 4px;
+    color: var(--text);
+    font-size: clamp(40px, 5vw, 48px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .aqi-weather-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .aqi-weather-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .aqi-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 0.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    min-height: 70px;
+  }
+
+  .aqi-stat-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted-2);
+    font-size: 10px;
+  }
+
+  .aqi-stat-value {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .aqi-label-row {
+    margin: 0 0 10px;
+    color: var(--muted-2);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pollutant-grid,
+  .advisory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .poll-card,
+  .adv-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+
+  .poll-name {
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .poll-value {
+    margin-top: 10px;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .poll-unit {
+    margin-top: 4px;
+    color: var(--muted-2);
+    font-size: 9px;
+  }
+
+  .poll-track {
+    margin-top: 10px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .poll-fill {
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  .poll-status {
+    margin-top: 6px;
+    font-size: 9px;
+    font-weight: 500;
+  }
+
+  .severity-good { --severity-color: var(--green); }
+  .severity-moderate { --severity-color: var(--yellow); }
+  .severity-orange { --severity-color: var(--accent); }
+  .severity-red { --severity-color: var(--red); }
+  .severity-purple { --severity-color: var(--purple); }
+  .poll-value,
+  .poll-status {
+    color: var(--severity-color, var(--text));
+  }
+  .poll-fill {
+    background: var(--severity-color, var(--accent));
+  }
+
+  .adv-section-label {
+    margin: 0 0 10px;
+    color: var(--muted-2);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .adv-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .adv-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(249, 115, 22, 0.12);
+    color: var(--accent);
+    flex: 0 0 auto;
+    font-size: 14px;
+  }
+
+  .adv-title {
+    margin-top: 10px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .adv-desc {
+    margin-top: 6px;
+    color: var(--muted-2);
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .advisory-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    padding: 2px 6px;
+    background: rgba(249, 115, 22, 0.1);
+    color: var(--accent);
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .aqi-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--line);
+    color: var(--muted-2);
+    font-size: 11px;
+  }
+
+  .aqi-refresh-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #378add;
+    font-size: 11px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .aqi-refresh-link:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 1120px) {
+    .pollutant-grid,
+    .advisory-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 960px) {
+    .aqi-hero-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .aqi-page {
+      gap: 16px;
+    }
+
+    .aqi-shell {
+      padding: 18px;
+    }
+
+    .aqi-section-header,
+    .aqi-footer {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .aqi-live-wrap {
+      justify-content: flex-start;
+    }
+
+    .aqi-weather-grid,
+    .pollutant-grid,
+    .advisory-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set aqi_data = aqi %}
+{% set weather_data = aqi %}
+{% set temperature_c = weather_data.temperature_c | default(weather_data.temp, true) %}
+{% set humidity_pct = weather_data.humidity_pct | default(weather_data.humidity, true) %}
+{% set wind_kmh = weather_data.wind_kmh | default(weather_data.wind, true) %}
+{% set rain_mm = weather_data.rain_mm | default(weather_data.rain, true) %}
+{% set weather_updated = weather_data.weather_updated | default(weather_data.updated, true) %}
+{% set aqi_status_text = aqi_data.status | default(aqi_data.level.label, true) %}
+{% set aqi_value = aqi_data.aqi | int %}
+{% if aqi_value <= 50 %}
+  {% set aqi_status_class = "is-good" %}
+{% elif aqi_value <= 100 %}
+  {% set aqi_status_class = "is-moderate" %}
+{% elif aqi_value <= 150 %}
+  {% set aqi_status_class = "is-orange" %}
+{% elif aqi_value <= 200 %}
+  {% set aqi_status_class = "is-red" %}
+{% else %}
+  {% set aqi_status_class = "is-purple" %}
+{% endif %}
+
+<section class="aqi-page" aria-label="Air quality dashboard">
+  <div class="aqi-shell">
+  <div class="aqi-section-header">
+    <div class="aqi-section-kicker">Environment · Air Quality</div>
+    <div class="aqi-live-wrap">
+      <span class="aqi-live-badge"><span class="aqi-live-dot" aria-hidden="true"></span>Live</span>
+      <span class="aqi-refresh-note">Refreshing every minute</span>
+    </div>
+  </div>
+
+  <div class="aqi-hero-grid">
+    <article class="aqi-card">
+      <div class="aqi-location">
+        <i class="ti ti-map-pin" aria-hidden="true"></i>
+        <span>Kathmandu, Nepal</span>
+      </div>
+
+      <div class="aqi-main-value">{{ aqi_data.aqi }}</div>
+      <div class="aqi-pill-label">AQI INDEX</div>
+      <div class="aqi-status {{ aqi_status_class }}">{{ aqi_status_text }}</div>
+
+      <div class="aqi-meter" aria-label="AQI severity meter">
+        <div class="aqi-meter-bar">
+          <span class="aqi-meter-marker" style="left: calc({{ aqi_data.aqi }} / 300 * 100% - 6px);"></span>
+        </div>
+        <div class="aqi-meter-labels" aria-hidden="true">
+          <span>Good</span>
+          <span>Moderate</span>
+          <span>Sensitive</span>
+          <span>Unhealthy</span>
+          <span>Hazardous</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="aqi-card">
+      <div class="aqi-weather-title">
+        <i class="ti ti-cloud" aria-hidden="true"></i>
+        <span>Weather snapshot</span>
+      </div>
+
+      <div class="aqi-weather-temp">{{ temperature_c }}&deg;C</div>
+      <div class="aqi-weather-subtitle">{{ weather_data.weather_note | default('Partly cloudy · Kathmandu', true) }}</div>
+
+      <div class="aqi-weather-grid">
+        <div class="aqi-stat">
+          <div class="aqi-stat-label"><i class="ti ti-droplet" aria-hidden="true"></i><span>Humidity</span></div>
+          <div class="aqi-stat-value">{{ humidity_pct }}%</div>
+        </div>
+        <div class="aqi-stat">
+          <div class="aqi-stat-label"><i class="ti ti-wind" aria-hidden="true"></i><span>Wind</span></div>
+          <div class="aqi-stat-value">{{ wind_kmh }} km/h</div>
+        </div>
+        <div class="aqi-stat">
+          <div class="aqi-stat-label"><i class="ti ti-cloud-rain" aria-hidden="true"></i><span>Rain</span></div>
+          <div class="aqi-stat-value">{{ rain_mm }} mm</div>
+        </div>
+        <div class="aqi-stat">
+          <div class="aqi-stat-label"><i class="ti ti-clock" aria-hidden="true"></i><span>Updated</span></div>
+          <div class="aqi-stat-value">{{ weather_updated }}</div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="aqi-label-row">Pollutants</div>
+  <div class="pollutant-grid">
+    {% set pm25_value = aqi_data.pm25 | float %}
+    {% if pm25_value <= 12 %}
+      {% set pm25_class = "severity-good" %}
+      {% set pm25_label = "Good" %}
+    {% elif pm25_value <= 35.4 %}
+      {% set pm25_class = "severity-moderate" %}
+      {% set pm25_label = "Moderate" %}
+    {% elif pm25_value <= 55.4 %}
+      {% set pm25_class = "severity-orange" %}
+      {% set pm25_label = "Unhealthy for Sensitive" %}
+    {% elif pm25_value <= 150.4 %}
+      {% set pm25_class = "severity-red" %}
+      {% set pm25_label = "Unhealthy" %}
+    {% else %}
+      {% set pm25_class = "severity-purple" %}
+      {% set pm25_label = "Hazardous" %}
+    {% endif %}
+
+    {% set pm10_value = aqi_data.pm10 | float %}
+    {% if pm10_value <= 54 %}
+      {% set pm10_class = "severity-good" %}
+      {% set pm10_label = "Good" %}
+    {% elif pm10_value <= 154 %}
+      {% set pm10_class = "severity-moderate" %}
+      {% set pm10_label = "Moderate" %}
+    {% elif pm10_value <= 254 %}
+      {% set pm10_class = "severity-orange" %}
+      {% set pm10_label = "Unhealthy for Sensitive" %}
+    {% elif pm10_value <= 354 %}
+      {% set pm10_class = "severity-red" %}
+      {% set pm10_label = "Unhealthy" %}
+    {% else %}
+      {% set pm10_class = "severity-purple" %}
+      {% set pm10_label = "Hazardous" %}
+    {% endif %}
+
+    {% set o3_value = aqi_data.o3 | float %}
+    {% if o3_value <= 54 %}
+      {% set o3_class = "severity-good" %}
+      {% set o3_label = "Good" %}
+    {% elif o3_value <= 70 %}
+      {% set o3_class = "severity-moderate" %}
+      {% set o3_label = "Moderate" %}
+    {% elif o3_value <= 85 %}
+      {% set o3_class = "severity-orange" %}
+      {% set o3_label = "Unhealthy for Sensitive" %}
+    {% elif o3_value <= 105 %}
+      {% set o3_class = "severity-red" %}
+      {% set o3_label = "Unhealthy" %}
+    {% else %}
+      {% set o3_class = "severity-purple" %}
+      {% set o3_label = "Hazardous" %}
+    {% endif %}
+
+    {% set no2_value = aqi_data.no2 | float %}
+    {% if no2_value <= 53 %}
+      {% set no2_class = "severity-good" %}
+      {% set no2_label = "Good" %}
+    {% elif no2_value <= 100 %}
+      {% set no2_class = "severity-moderate" %}
+      {% set no2_label = "Moderate" %}
+    {% elif no2_value <= 360 %}
+      {% set no2_class = "severity-orange" %}
+      {% set no2_label = "Unhealthy for Sensitive" %}
+    {% elif no2_value <= 649 %}
+      {% set no2_class = "severity-red" %}
+      {% set no2_label = "Unhealthy" %}
+    {% else %}
+      {% set no2_class = "severity-purple" %}
+      {% set no2_label = "Hazardous" %}
+    {% endif %}
+
+    <article class="poll-card {{ pm25_class }}">
+      <div class="poll-name">PM2.5</div>
+      <div class="poll-value">{{ aqi_data.pm25 }}</div>
+      <div class="poll-unit">μg/m³</div>
+      <div class="poll-track" aria-hidden="true">
+        <div class="poll-fill" style="width: calc({{ aqi_data.pm25 }} / 150 * 100%);"></div>
+      </div>
+      <div class="poll-status">{{ pm25_label }}</div>
+    </article>
+
+    <article class="poll-card {{ pm10_class }}">
+      <div class="poll-name">PM10</div>
+      <div class="poll-value">{{ aqi_data.pm10 }}</div>
+      <div class="poll-unit">μg/m³</div>
+      <div class="poll-track" aria-hidden="true">
+        <div class="poll-fill" style="width: calc({{ aqi_data.pm10 }} / 250 * 100%);"></div>
+      </div>
+      <div class="poll-status">{{ pm10_label }}</div>
+    </article>
+
+    <article class="poll-card {{ o3_class }}">
+      <div class="poll-name">O3</div>
+      <div class="poll-value">{{ aqi_data.o3 }}</div>
+      <div class="poll-unit">ppb</div>
+      <div class="poll-track" aria-hidden="true">
+        <div class="poll-fill" style="width: calc({{ aqi_data.o3 }} / 100 * 100%);"></div>
+      </div>
+      <div class="poll-status">{{ o3_label }}</div>
+    </article>
+
+    <article class="poll-card {{ no2_class }}">
+      <div class="poll-name">NO2</div>
+      <div class="poll-value">{{ aqi_data.no2 }}</div>
+      <div class="poll-unit">ppb</div>
+      <div class="poll-track" aria-hidden="true">
+        <div class="poll-fill" style="width: calc({{ aqi_data.no2 }} / 100 * 100%);"></div>
+      </div>
+      <div class="poll-status">{{ no2_label }}</div>
+    </article>
+  </div>
+
+  <div class="adv-section-label">Today's Health Advisory</div>
+  <div class="advisory-grid">
+    <article class="adv-card">
+      <div class="adv-card-top">
+        <div class="adv-icon"><i class="ti ti-mask" aria-hidden="true"></i></div>
+        <span class="advisory-badge">Recommended</span>
+      </div>
+      <div class="adv-title">Wear a mask</div>
+      <div class="adv-desc">FFP2 or surgical mask recommended outdoors</div>
+    </article>
+
+    <article class="adv-card">
+      <div class="adv-card-top">
+        <div class="adv-icon"><i class="ti ti-run" aria-hidden="true"></i></div>
+        <span class="advisory-badge">Recommended</span>
+      </div>
+      <div class="adv-title">Limit time outside</div>
+      <div class="adv-desc">Keep outdoor exposure under 1 hour</div>
+    </article>
+
+    <article class="adv-card">
+      <div class="adv-card-top">
+        <div class="adv-icon"><i class="ti ti-home" aria-hidden="true"></i></div>
+        <span class="advisory-badge">Recommended</span>
+      </div>
+      <div class="adv-title">Close windows</div>
+      <div class="adv-desc">Worst hours: 8–10am, 6–9pm</div>
+    </article>
+
+    <article class="adv-card">
+      <div class="adv-card-top">
+        <div class="adv-icon"><i class="ti ti-wind" aria-hidden="true"></i></div>
+        <span class="advisory-badge">Recommended</span>
+      </div>
+      <div class="adv-title">Use air purifier</div>
+      <div class="adv-desc">HEPA filter recommended indoors</div>
+    </article>
+  </div>
+
+  <div class="aqi-footer">
+    <div>Last updated: {{ aqi_data.updated }} · Data from WAQI &amp; OpenWeatherMap</div>
+    <a href="{{ url_for('environment.aqi_live') }}" class="aqi-refresh-link">
+      <i class="ti ti-refresh" aria-hidden="true"></i>
+      <span>Refresh</span>
+    </a>
+  </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const ONE_MINUTE_MS = 60 * 1000;
+  window.setTimeout(() => {
+    window.location.reload();
+  }, ONE_MINUTE_MS);
+})();
+</script>
+{% endblock %}

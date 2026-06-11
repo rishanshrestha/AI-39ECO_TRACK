@@ -44,8 +44,8 @@
         ("Achievements","/engagement/achievements","military_tech"),
       ]),
       ("Reporting", [
-        ("Reports","/reports/","description"),
-        ("PDF Export","/reports/export","download"),
+        ("Reports","/reports","description"),
+        ("PDF Export","/export-pdf","download"),
       ]),
     ] %}
 
@@ -60,9 +60,13 @@
                 href="{{ url }}"
                 title="{{ label }}"
                 aria-label="{{ label }}"
+                {% if label == 'Alerts' %}data-alerts-link="true"{% endif %}
               >
                 <span class="nav-icon msr" aria-hidden="true">{{ icon }}</span>
                 <span class="nav-label">{{ label }}</span>
+                {% if label == 'Alerts' %}
+                  <span id="alertsNavBadge" class="nav-badge {% if unread_count <= 0 %}is-hidden{% endif %}">{{ unread_count }}</span>
+                {% endif %}
                 <span class="nav-tooltip">{{ label }}</span>
               </a>
             {% endfor %}
@@ -207,3 +211,34 @@
     </div>
   </div>
 </aside>
+<script>
+(function () {
+  const badge = document.getElementById('alertsNavBadge');
+  if (!badge) return;
+
+  const applyCounts = (payload) => {
+    const unread = Number(payload?.unread || 0);
+    const high = Number(payload?.high_severity || 0);
+    badge.textContent = String(unread);
+    badge.classList.toggle('is-hidden', unread <= 0);
+    badge.classList.remove('high', 'amber');
+    if (unread > 0) {
+      badge.classList.add(high > 0 ? 'high' : 'amber');
+    }
+  };
+
+  const refreshBadge = async () => {
+    try {
+      const response = await fetch('/alerts/count', { credentials: 'same-origin' });
+      if (!response.ok) return;
+      applyCounts(await response.json());
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  refreshBadge();
+  setInterval(refreshBadge, 60000);
+  window.addEventListener('alerts:changed', refreshBadge);
+})();
+</script>

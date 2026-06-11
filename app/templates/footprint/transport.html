@@ -1,12 +1,9 @@
 {% extends "base.html" %}
 {% block head_extra %}
 {{ super() }}
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 {% endblock %}
+
 {% block content %}
 <style>
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap");
@@ -22,10 +19,18 @@
     --yellow: #f59e0b;
     --orange: #f97316;
     --red: #ef4444;
-    --blue: #38bdf8;
-    font-family: "DM Sans", sans-serif;
+    --red-bg: #1e0808;
+    --radius-card: 12px;
+    --radius-input: 8px;
+    --radius-btn: 8px;
+    --font: Inter, system-ui, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #121a2f 0, var(--page-bg) 55%);
     color: var(--text);
-}
+    font-family: var(--font);
+  }
 
 .transport-shell h1,
 .transport-shell h2,
@@ -35,12 +40,15 @@
     font-family: "Space Grotesk", sans-serif;
 }
 
-.transport-shell .stats-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .transport-topbar {
+    background: var(--section-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 16px;
-    margin-bottom: 24px;
-}
+  }
 
 .transport-shell .stat-card,
 .transport-shell .card {
@@ -67,7 +75,7 @@
     margin-top: 6px;
 }
 
-.transport-shell .two-col {
+  .transport-stats {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 20px;
@@ -78,10 +86,15 @@
     padding: 20px;
 }
 
-.transport-shell .card h3 {
-    margin: 0 0 16px;
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
     font-size: 18px;
-}
+  }
 
 .mode-grid {
     display: grid;
@@ -121,7 +134,8 @@
     font-size: 13px;
 }
 
-.mode-btn small {
+  .mode-name {
+    display: block;
     font-size: 11px;
     color: var(--muted);
 }
@@ -132,11 +146,11 @@
     box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
 }
 
-.tabs {
+  .route-tabs {
+    padding: 12px 14px 0;
     display: flex;
     gap: 8px;
-    margin-bottom: 16px;
-}
+  }
 
 .tab-btn {
     border: 1px solid var(--border);
@@ -154,15 +168,42 @@
     color: var(--green);
 }
 
-.tab-panel {
+  .tab-panel {
+    padding: 14px;
     display: none;
-}
+    border-top: 1px solid var(--border);
+  }
 
-.tab-panel.active {
+  .tab-panel.active {
     display: block;
-}
+  }
 
-.field {
+  #transport-map,
+  #map {
+    width: 100%;
+    height: 400px !important;
+    border-top: 1px solid var(--border);
+    background: #0c1320;
+    visibility: visible;
+    z-index: 1;
+  }
+
+  #transport-map.is-hidden,
+  #map.is-hidden {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: #111827;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .inputs-wrap {
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -193,7 +234,7 @@
     position: relative;
 }
 
-.suggestions {
+  .dropdown {
     position: absolute;
     top: calc(100% + 6px);
     left: 0;
@@ -206,7 +247,7 @@
     display: none;
     max-height: 240px;
     overflow-y: auto;
-}
+  }
 
 .suggestions.visible {
     display: block;
@@ -219,9 +260,12 @@
     border-bottom: 1px solid rgba(226, 232, 240, 0.06);
 }
 
-.suggestion-item:hover {
-    background: rgba(34, 197, 94, 0.1);
-}
+  .dropdown-region {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
 
 .suggestion-item:last-child {
     border-bottom: none;
@@ -262,15 +306,18 @@
     color: #081017;
 }
 
-.primary-btn:hover {
-    filter: brightness(1.05);
-}
+  .actions {
+    padding: 14px;
+    display: flex;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+  }
 
 .primary-btn:disabled,
 .outline-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-}
+  }
 
 .outline-btn {
     margin-top: 16px;
@@ -279,9 +326,11 @@
     border: 1px solid rgba(34, 197, 94, 0.6);
 }
 
-.result-panel {
+  .manual-panel {
+    padding: 14px;
     display: none;
-}
+    border-top: 1px solid var(--border);
+  }
 
 .result-header {
     display: flex;
@@ -401,7 +450,7 @@
     background: rgba(34, 197, 94, 0.08);
 }
 
-.tags {
+  .metric-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -432,12 +481,14 @@
     border-color: rgba(239, 68, 68, 0.25);
 }
 
-.log-card-header {
+  .recent-header {
+    padding: 14px 18px 10px;
+    border-top: 1px solid var(--border);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
-}
+    justify-content: space-between;
+    gap: 8px;
+  }
 
 .log-count {
     background: var(--bg-3);
@@ -448,11 +499,11 @@
     font-size: 12px;
 }
 
-.log-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
+  .recent-link {
+    color: var(--green);
+    font-size: 11px;
+    text-decoration: none;
+  }
 
 .log-item {
     background: var(--bg-3);
@@ -470,14 +521,23 @@
     color: var(--muted);
 }
 
-.empty-state {
-    border: 1px dashed var(--border);
-    border-radius: 12px;
-    padding: 16px;
+  .trip-co2 {
+    font-size: 12px;
+    font-weight: 800;
+    min-width: 54px;
+    text-align: right;
+  }
+
+  .trip-co2.red { color: var(--red); }
+  .trip-co2.amber { color: var(--amber); }
+  .trip-co2.green { color: var(--green); }
+
+  .trip-empty {
+    padding: 18px;
     text-align: center;
 }
 
-.toast {
+  .toast {
     position: fixed;
     left: 50%;
     bottom: 24px;
@@ -488,14 +548,16 @@
     border-radius: 999px;
     padding: 10px 16px;
     opacity: 0;
+    transform: translateY(8px);
     pointer-events: none;
     transition: opacity 0.25s ease;
     z-index: 50;
 }
 
-.toast.show {
+  .toast.show {
     opacity: 1;
-}
+    transform: translateY(0);
+  }
 
 .toast.good {
     border-color: rgba(34, 197, 94, 0.45);
@@ -532,7 +594,6 @@
     .result-grid {
         grid-template-columns: 1fr;
     }
-}
 
 [data-theme="light"] .transport-shell,
 body.light-mode .transport-shell {
@@ -715,6 +776,8 @@ body.light-mode .transport-shell .toast.bad {
             <div class="metric-value" id="total-trips">{{ total_trips }}</div>
             <div class="metric-label">Total Trips Logged</div>
         </div>
+        <div id="manualError" class="inline-error"></div>
+      </div>
     </div>
 
     <div class="two-col">
@@ -843,15 +906,43 @@ body.light-mode .transport-shell .toast.bad {
                 </div>
             </div>
         </div>
-    </div>
+        <div class="impact-row">
+          <div id="resultImpactBadge" class="impact-badge low">LOW</div>
+          <div class="impact-bar"><div id="resultImpactFill" class="impact-fill"></div></div>
+        </div>
+        <div class="result-metrics">
+          <div class="metric-row">
+            <div class="metric-label">Road distance</div>
+            <div id="resultDistance" class="metric-value">0.00 km</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Emission factor</div>
+            <div id="resultFactor" class="metric-value muted">0.000 kg/km</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Saved vs Car</div>
+            <div id="resultSaved" class="metric-value muted">0.000 kg</div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label">Trees to offset</div>
+            <div id="resultTrees" class="metric-value amber">0.00</div>
+          </div>
+        </div>
+        <button id="logTripBtn" class="log-trip-btn" type="button">Log this trip</button>
+      </div>
+
+      <div class="recent-header">
+        <div class="recent-title">🕘 Recent trips</div>
+        <a class="recent-link" href="#">View all</a>
+      </div>
+      <div id="recentTrips" class="recent-list"></div>
+    </aside>
+  </div>
 </section>
 
-<div class="toast" id="toast"></div>
+<div id="transportToast" class="toast"></div>
 
-<script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
-></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const TRANSPORT_MODES = {
     motorbike_petrol: { label: "Motorbike Petrol", icon: "🏍️", factor: 0.089, profile: "driving-car" },
@@ -976,13 +1067,23 @@ const clearRouteLayers = () => {
         map.removeLayer(routeLayer);
         routeLayer = null;
     }
+    resultCo2Big.textContent = emissions.toFixed(3);
+    showResultCard();
+  };
+
+  const resetOutputs = () => {
+    computedDistanceKm = null;
+    computedCo2Kg = null;
+    updateButtons();
+    showEmptyResult();
+    clearRoute();
     if (originMarker) {
-        map.removeLayer(originMarker);
-        originMarker = null;
+      originMarker.remove();
+      originMarker = null;
     }
     if (destinationMarker) {
-        map.removeLayer(destinationMarker);
-        destinationMarker = null;
+      destinationMarker.remove();
+      destinationMarker = null;
     }
 };
 
@@ -1126,7 +1227,6 @@ const drawRoute = (geometry, origin, destination) => {
     if (bounds.isValid()) {
         map.fitBounds(bounds.pad(0.2));
     }
-};
 
 const initMap = () => {
     map = L.map("map", { zoomControl: true }).setView([27.7172, 85.3240], 12);

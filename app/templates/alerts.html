@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/alerts.css', v=static_version) }}">
+{% endblock %}
+
+{% block content %}
+<div class="alerts-page">
+  <input id="alertsCsrf" type="hidden" value="{{ csrf_token() }}">
+
+  <div class="alerts-topbar">
+    <div>
+      <span class="alerts-breadcrumb">ENVIRONMENT · ALERTS</span>
+      <h1 class="alerts-title">Alerts</h1>
+      <p class="alerts-subtitle">System notifications, emission spikes, and AQI warnings</p>
+    </div>
+    <div class="alerts-actions">
+      <a href="{{ url_for('alerts.alerts') }}" class="btn-secondary">Refresh</a>
+      <button type="button" id="markAllReadBtn" class="btn-secondary">Mark all as read</button>
+    </div>
+  </div>
+
+  <div class="alert-summary-grid">
+    <div class="summary-card">
+      <div class="summary-label">Total Alerts</div>
+      <div class="summary-num">{{ total }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Unread</div>
+      <div class="summary-num summary-unread">{{ unread }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">High Severity</div>
+      <div class="summary-num summary-high">{{ high }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Resolved</div>
+      <div class="summary-num summary-resolved">{{ resolved }}</div>
+    </div>
+  </div>
+
+  <div class="alerts-filters" id="alertsFilters">
+    {% for tab in ['all', 'unread', 'high', 'medium', 'low', 'resolved', 'transport', 'electricity', 'food', 'aqi', 'system'] %}
+      <button type="button" class="filter-tab {% if tab == 'all' %}active{% endif %}" data-filter="{{ tab }}">{{ tab|capitalize }}</button>
+    {% endfor %}
+  </div>
+
+  <section class="alerts-section" id="newSection">
+    <h2 class="alerts-section-title">New</h2>
+    <div class="alerts-list" id="newAlertsList">
+      {% for alert in alerts if not alert.is_read %}
+      <article
+        class="alert-card severity-{{ alert.severity }} {% if alert.is_resolved %}resolved{% endif %} unread"
+        data-alert-id="{{ alert.id }}"
+        data-read="false"
+        data-severity="{{ alert.severity }}"
+        data-category="{{ alert.category }}"
+        data-resolved="{{ 'true' if alert.is_resolved else 'false' }}"
+      >
+        <div class="alert-left">
+          <span class="unread-dot" aria-hidden="true"></span>
+          <span class="alert-severity-icon">
+            {% if alert.severity == 'high' %}
+              <i class="ti ti-alert-triangle"></i>
+            {% elif alert.severity == 'medium' %}
+              <i class="ti ti-alert-circle"></i>
+            {% elif alert.severity == 'low' %}
+              <i class="ti ti-info-circle"></i>
+            {% else %}
+              <i class="ti ti-circle-check"></i>
+            {% endif %}
+          </span>
+        </div>
+        <div class="alert-content">
+          <div class="alert-head">
+            <h3 class="alert-title">{{ alert.title }}</h3>
+            <div class="alert-head-badges">
+              <span class="severity-badge severity-badge-{{ alert.severity }}">{{ alert.severity|capitalize }}</span>
+              {% if alert.is_resolved %}
+                <span class="resolved-badge">Resolved</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="alert-description">{{ alert.description }}</p>
+          <div class="alert-foot">
+            <div class="alert-meta">
+              <span><i class="ti ti-clock"></i> {{ alert.created_at|timeago }}</span>
+              <span class="source-tag">{{ alert.source or 'System' }}</span>
+            </div>
+            <div class="alert-actions">
+              {% if not alert.is_resolved %}
+                <button type="button" class="icon-btn resolve-btn" data-action="resolve" title="Resolve">
+                  <i class="ti ti-check"></i>
+                </button>
+              {% endif %}
+              <button type="button" class="icon-btn dismiss-btn" data-action="dismiss" title="Dismiss">
+                <i class="ti ti-x"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="alerts-section" id="earlierSection">
+    <h2 class="alerts-section-title">Earlier</h2>
+    <div class="alerts-list" id="earlierAlertsList">
+      {% for alert in alerts if alert.is_read %}
+      <article
+        class="alert-card severity-{{ alert.severity }} {% if alert.is_resolved %}resolved{% endif %}"
+        data-alert-id="{{ alert.id }}"
+        data-read="true"
+        data-severity="{{ alert.severity }}"
+        data-category="{{ alert.category }}"
+        data-resolved="{{ 'true' if alert.is_resolved else 'false' }}"
+      >
+        <div class="alert-left">
+          <span class="alert-severity-icon">
+            {% if alert.severity == 'high' %}
+              <i class="ti ti-alert-triangle"></i>
+            {% elif alert.severity == 'medium' %}
+              <i class="ti ti-alert-circle"></i>
+            {% elif alert.severity == 'low' %}
+              <i class="ti ti-info-circle"></i>
+            {% else %}
+              <i class="ti ti-circle-check"></i>
+            {% endif %}
+          </span>
+        </div>
+        <div class="alert-content">
+          <div class="alert-head">
+            <h3 class="alert-title">{{ alert.title }}</h3>
+            <div class="alert-head-badges">
+              <span class="severity-badge severity-badge-{{ alert.severity }}">{{ alert.severity|capitalize }}</span>
+              {% if alert.is_resolved %}
+                <span class="resolved-badge">Resolved</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="alert-description">{{ alert.description }}</p>
+          <div class="alert-foot">
+            <div class="alert-meta">
+              <span><i class="ti ti-clock"></i> {{ alert.created_at|timeago }}</span>
+              <span class="source-tag">{{ alert.source or 'System' }}</span>
+            </div>
+            <div class="alert-actions">
+              {% if not alert.is_resolved %}
+                <button type="button" class="icon-btn resolve-btn" data-action="resolve" title="Resolve">
+                  <i class="ti ti-check"></i>
+                </button>
+              {% endif %}
+              <button type="button" class="icon-btn dismiss-btn" data-action="dismiss" title="Dismiss">
+                <i class="ti ti-x"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="alerts-empty {% if alerts %}hidden{% endif %}" id="alertsEmpty">
+    <i class="ti ti-bell-off"></i>
+    <p>No alerts yet. You're all caught up!</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const csrf = document.getElementById('alertsCsrf')?.value || '';
+  const filtersRoot = document.getElementById('alertsFilters');
+  const emptyNode = document.getElementById('alertsEmpty');
+  const newSection = document.getElementById('newSection');
+  const earlierSection = document.getElementById('earlierSection');
+
+  const requestPost = async (url) => {
+    const body = new URLSearchParams();
+    body.set('csrf_token', csrf);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-CSRFToken': csrf,
+      },
+      body: body.toString(),
+      credentials: 'same-origin',
+    });
+    if (!response.ok) throw new Error('Request failed');
+  };
+
+  const allCards = () => Array.from(document.querySelectorAll('.alert-card'));
+
+  const updateSectionVisibility = () => {
+    const newVisible = Array.from(document.querySelectorAll('#newAlertsList .alert-card')).some((card) => card.style.display !== 'none');
+    const earlierVisible = Array.from(document.querySelectorAll('#earlierAlertsList .alert-card')).some((card) => card.style.display !== 'none');
+
+    newSection.classList.toggle('hidden', !newVisible);
+    earlierSection.classList.toggle('hidden', !earlierVisible);
+    emptyNode.classList.toggle('hidden', newVisible || earlierVisible);
+  };
+
+  const matchesFilter = (card, filter) => {
+    if (filter === 'all') return true;
+    if (filter === 'unread') return card.dataset.read === 'false';
+    if (filter === 'resolved') return card.dataset.resolved === 'true';
+    if (filter === 'high' || filter === 'medium' || filter === 'low') return card.dataset.severity === filter;
+    return card.dataset.category === filter;
+  };
+
+  const applyFilter = (filter) => {
+    allCards().forEach((card) => {
+      card.style.display = matchesFilter(card, filter) ? '' : 'none';
+    });
+    updateSectionVisibility();
+  };
+
+  if (filtersRoot) {
+    filtersRoot.addEventListener('click', (event) => {
+      const tab = event.target.closest('.filter-tab');
+      if (!tab) return;
+      filtersRoot.querySelectorAll('.filter-tab').forEach((node) => node.classList.remove('active'));
+      tab.classList.add('active');
+      applyFilter(tab.dataset.filter || 'all');
+    });
+  }
+
+  document.getElementById('markAllReadBtn')?.addEventListener('click', async () => {
+    try {
+      await requestPost('/alerts/mark-all-read');
+      allCards().forEach((card) => {
+        card.dataset.read = 'true';
+        card.classList.remove('unread');
+        const dot = card.querySelector('.unread-dot');
+        if (dot) dot.remove();
+      });
+      updateSectionVisibility();
+      window.dispatchEvent(new CustomEvent('alerts:changed'));
+    } catch (error) {
+      console.error(error);
+    }
+  });
+
+  document.querySelector('.alerts-page')?.addEventListener('click', async (event) => {
+    const actionBtn = event.target.closest('[data-action]');
+    const card = event.target.closest('.alert-card');
+
+    if (actionBtn && card) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = card.dataset.alertId;
+      const action = actionBtn.dataset.action;
+
+      try {
+        if (action === 'resolve') {
+          await requestPost('/alerts/resolve/' + id);
+          card.dataset.resolved = 'true';
+          card.classList.add('resolved');
+          actionBtn.remove();
+        }
+        if (action === 'dismiss') {
+          await requestPost('/alerts/dismiss/' + id);
+          card.remove();
+        }
+        window.dispatchEvent(new CustomEvent('alerts:changed'));
+        updateSectionVisibility();
+      } catch (error) {
+        console.error(error);
+      }
+      return;
+    }
+
+    if (!card || card.dataset.read === 'true') {
+      return;
+    }
+
+    try {
+      await requestPost('/alerts/mark-read/' + card.dataset.alertId);
+      card.dataset.read = 'true';
+      card.classList.remove('unread');
+      const dot = card.querySelector('.unread-dot');
+      if (dot) dot.remove();
+      const earlierList = document.getElementById('earlierAlertsList');
+      if (earlierList) {
+        earlierList.prepend(card);
+      }
+      window.dispatchEvent(new CustomEvent('alerts:changed'));
+      updateSectionVisibility();
+    } catch (error) {
+      console.error(error);
+    }
+  });
+
+  applyFilter('all');
+})();
+</script>
+{% endblock %}

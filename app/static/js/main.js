@@ -558,3 +558,7 @@ function sendChat(form) {
   legend.addEventListener("mouseleave", clear);
   clear();
 })();
+
+window.openAIChat = window.openAIChat || function openAIChatFallback() {
+  window.location.href = "/chatbot#message-section";
+};
