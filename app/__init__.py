@@ -78,6 +78,72 @@ def create_app():
     login_manager.login_message = "Please log in to access the dashboard."
     login_manager.login_message_category = "warning"
 
+    def warn_if_critical_tables_missing() -> None:
+        """Tell new developers to run the schema setup before they hit runtime errors."""
+        critical_tables = [
+            "users",
+            "daily_emissions",
+            "emission_logs",
+            "transport_logs",
+            "transport_modes",
+            "transport_trips",
+            "electricity_logs",
+            "food_items",
+            "meal_logs",
+            "meal_log_items",
+            "monthly_summaries",
+            "aqi_cache",
+            "aqi_history",
+            "chat_history",
+            "commute_presets",
+            "eco_tips_cache",
+            "grid_sources",
+            "forecast_cache",
+            "user_activity",
+            "user_notifications",
+            "user_preferences",
+            "support_tickets",
+            "password_reset_tokens",
+        ]
+
+        cursor = mysql.connection.cursor()
+        try:
+            def _count_from_row(row) -> int:
+                if not row:
+                    return 0
+                if isinstance(row, dict):
+                    for key in ("COUNT(*)", "count(*)", "count", "table_count"):
+                        if key in row and row[key] is not None:
+                            return int(row[key])
+                    return int(next(iter(row.values())) or 0)
+                if isinstance(row, (tuple, list)):
+                    return int(row[0] or 0)
+                try:
+                    return int(row)
+                except (TypeError, ValueError):
+                    return 0
+
+            missing = []
+            for table_name in critical_tables:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM information_schema.tables
+                    WHERE table_schema = %s AND table_name = %s
+                    """,
+                    (app.config.get("MYSQL_DB", "ecotrack_ai"), table_name),
+                )
+                row = cursor.fetchone()
+                table_count = _count_from_row(row)
+                if not table_count:
+                    missing.append(table_name)
+
+            if missing:
+                print("[EcoTrack] WARNING: Missing tables detected. Please run: python scripts/setup.py")
+                app.logger.warning("Missing critical tables: %s", ", ".join(missing))
+        finally:
+            cursor.close()
+
     def ensure_user_profile_columns() -> None:
         """Add optional user profile columns if they don't exist yet."""
         cursor = mysql.connection.cursor()
@@ -503,6 +569,7 @@ def create_app():
             cursor.close()
 
     with app.app_context():
+        warn_if_critical_tables_missing()
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
