@@ -263,7 +263,7 @@
   {% if no_data %}
     <section class="prediction-empty">
       <h2>Not enough data yet</h2>
-      <p>Log your emissions daily and your predictions will appear here.</p>
+      <p>{{ no_data_message or "Run the forecast notebook first or wait for the scheduler to generate predictions" }}</p>
     </section>
   {% else %}
     <section class="prediction-card">

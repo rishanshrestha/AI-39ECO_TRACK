@@ -734,6 +734,7 @@ def get_prediction_cache(user_id: int) -> list[dict[str, Any]]:
     conn = None
     cursor = None
     try:
+        user_id = int(user_id)
         conn = _connect()
         cursor = conn.cursor(dictionary=True)
         columns = _table_columns(cursor, "prediction_cache")
@@ -746,6 +747,11 @@ def get_prediction_cache(user_id: int) -> list[dict[str, Any]]:
             "predicted_other_kg",
         }
         if not required.issubset(columns):
+            LOGGER.warning(
+                "prediction_cache is missing required columns for user %s: %s",
+                user_id,
+                sorted(required - set(columns)),
+            )
             return []
         cursor.execute(
             """
@@ -758,7 +764,7 @@ def get_prediction_cache(user_id: int) -> list[dict[str, Any]]:
             (user_id,),
         )
         rows = cursor.fetchall() or []
-        return [
+        prediction_rows = [
             {
                 "target_date": _safe_iso_date(row.get("target_date")),
                 "predicted_total_kg": _round_float(row.get("predicted_total_kg")),
@@ -770,6 +776,15 @@ def get_prediction_cache(user_id: int) -> list[dict[str, Any]]:
             for row in rows
             if _as_date(row.get("target_date"))
         ]
+        if not prediction_rows:
+            cursor.execute("SELECT COUNT(*) AS row_count FROM prediction_cache")
+            total_rows = int((cursor.fetchone() or {}).get("row_count") or 0)
+            if total_rows > 0:
+                LOGGER.warning(
+                    "prediction_cache has data but not for user_id=%s",
+                    user_id,
+                )
+        return prediction_rows
     except MySQLError:
         LOGGER.exception("Failed to load prediction cache for user %s", user_id)
         return []
@@ -1017,7 +1032,7 @@ def build_prediction_page_context(user_id: int) -> dict[str, Any]:
     chart_series = _build_prediction_chart_series(actuals, predictions, band_std=band_std, window=7)
     summary = get_prediction_summary(user_id, actuals=actuals, predictions=predictions)
     anchor_date = _as_date(meta.get("query_anchor_date")) or date.today()
-    no_data = not bool(predictions)
+    no_data = len(predictions) == 0
     return {
         "actuals": actuals,
         "predictions": predictions,
@@ -1035,5 +1050,6 @@ def build_prediction_page_context(user_id: int) -> dict[str, Any]:
         "chart_max": chart_series["forecast_series"][-1]["x"] if chart_series["forecast_series"] else anchor_date.isoformat(),
         "forecast_meta": meta,
         "no_data": no_data,
+        "no_data_message": "Run the forecast notebook first or wait for the scheduler to generate predictions" if no_data else "",
         **summary,
     }
