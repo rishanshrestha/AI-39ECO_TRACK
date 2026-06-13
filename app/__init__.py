@@ -100,6 +100,7 @@ def create_app():
             "grid_sources",
             "forecast_cache",
             "prediction_cache",
+            "anomaly_logs",
             "user_activity",
             "user_notifications",
             "user_preferences",
@@ -593,6 +594,7 @@ def create_app():
     from app.routes.industry import industry_bp
     from app.routes.legal import legal_bp
     from app.routes.monthly_trends import monthly_trends_bp
+    from app.routes.anomaly import anomaly_bp
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.forecast import forecast_bp
@@ -612,6 +614,7 @@ def create_app():
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(monthly_trends_bp)
+    app.register_blueprint(anomaly_bp)
     app.register_blueprint(environment_bp)
     app.register_blueprint(food_bp)
     app.register_blueprint(simulation_bp)

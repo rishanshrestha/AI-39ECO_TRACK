@@ -677,8 +677,8 @@
   <article class="metric-card">
     <div>
       <p class="metric-title">Active alerts <span class="mini-pill estimate">AI ESTIMATE</span></p>
-      <p class="metric-value">3</p>
-      <p class="metric-delta negative">1 high severity</p>
+      <p class="metric-value" id="alert-count">{{ unread_count | default(0) }}</p>
+      <p class="metric-delta negative" id="alert-severity">Loading anomaly summary...</p>
     </div>
     <span class="metric-icon msr">warning</span>
   </article>
@@ -1178,6 +1178,20 @@
         el.textContent = (gap > 0 ? '+' : '') + gap + ' kg';
         el.style.color = gap > 0 ? '#ef4444' : '#1D9E75';
       });
+
+    fetch('/api/anomalies/summary', { credentials: 'same-origin' })
+      .then((response) => response.json())
+      .then((data) => {
+        const countEl = document.getElementById('alert-count');
+        const severityEl = document.getElementById('alert-severity');
+        if (countEl) {
+          countEl.textContent = String(Number(data.total || 0));
+        }
+        if (severityEl) {
+          severityEl.textContent = `${Number(data.high_count || 0)} high severity`;
+        }
+      })
+      .catch(() => {});
   </script>
   <script>
     (() => {

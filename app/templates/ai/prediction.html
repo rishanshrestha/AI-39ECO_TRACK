@@ -415,8 +415,9 @@
     Chart.register(annotationPlugin);
   }
 
-  const actuals = JSON.parse(document.getElementById("actuals-data").textContent || "[]");
-  const predictions = JSON.parse(document.getElementById("predictions-data").textContent || "[]");
+  const actuals = {{ actuals | tojson }};
+  const predictions = {{ predictions | tojson }};
+  const summary = {{ summary | tojson }};
   const chartActuals = JSON.parse(document.getElementById("chart-actuals-data").textContent || "[]");
   const chartPredictions = JSON.parse(document.getElementById("chart-predictions-data").textContent || "[]");
   const chartPredictionUpper = JSON.parse(document.getElementById("chart-prediction-upper-data").textContent || "[]");
@@ -475,6 +476,7 @@
     setText("days-below-global", String(Number(data.days_below_global || 0)));
   };
 
+  setSummary(summary);
   fetch("/api/prediction/summary")
     .then((response) => response.json())
     .then((data) => {
