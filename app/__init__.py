@@ -563,37 +563,10 @@ def create_app():
         finally:
             cursor.close()
 
-    def seed_transport_modes() -> None:
-        cursor = mysql.connection.cursor()
-        try:
-            cursor.execute("SHOW TABLES LIKE 'transport_modes'")
-            if cursor.fetchone() is None:
-                app.logger.warning("transport_modes table missing; skipping transport seed")
-                return
-
-            cursor.executemany(
-                """
-                INSERT IGNORE INTO transport_modes
-                    (name, icon_class, fuel_type, co2_per_km, is_active)
-                VALUES (%s, %s, %s, %s, %s)
-                """,
-                [
-                    ("Car", "fa-car", "petrol", 0.1710, 1),
-                    ("Bus", "fa-bus", "diesel", 0.0890, 1),
-                    ("Train", "fa-train", "electric", 0.0410, 1),
-                    ("Flight", "fa-plane", "jet_fuel", 0.2550, 1),
-                    ("Motorbike", "fa-motorcycle", "petrol", 0.1140, 1),
-                    ("Taxi", "fa-taxi", "petrol", 0.1710, 1),
-                    ("E-Bike", "fa-bicycle", "electric", 0.0220, 1),
-                    ("Bicycle", "fa-bicycle", "none", 0.0, 1),
-                    ("Walking", "fa-person-walking", "none", 0.0, 1),
-                ],
-            )
-            mysql.connection.commit()
-        finally:
-            cursor.close()
-
     with app.app_context():
+        from app.models.transport_model import ensure_transport_schema
+
+        ensure_transport_schema()
         warn_if_critical_tables_missing()
         ensure_user_profile_columns()
         ensure_chat_tables()
@@ -603,7 +576,6 @@ def create_app():
         ensure_eco_tips_cache_table()
         ensure_prediction_cache_table()
         ensure_electricity_tables()
-        seed_transport_modes()
 
     @login_manager.user_loader
     def load_user(user_id: str):
