@@ -99,6 +99,7 @@ def create_app():
             "eco_tips_cache",
             "grid_sources",
             "forecast_cache",
+            "prediction_cache",
             "user_activity",
             "user_notifications",
             "user_preferences",
@@ -493,6 +494,30 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_prediction_cache_table() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS prediction_cache (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    target_date DATE NOT NULL,
+                    predicted_total_kg FLOAT NOT NULL,
+                    predicted_transport_kg FLOAT DEFAULT 0,
+                    predicted_electricity_kg FLOAT DEFAULT 0,
+                    predicted_food_kg FLOAT DEFAULT 0,
+                    predicted_other_kg FLOAT DEFAULT 0,
+                    generated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_prediction_user_date (user_id, target_date),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     def ensure_electricity_tables() -> None:
         cursor = mysql.connection.cursor()
         try:
@@ -576,6 +601,7 @@ def create_app():
         ensure_food_tables()
         ensure_monthly_trends_tables()
         ensure_eco_tips_cache_table()
+        ensure_prediction_cache_table()
         ensure_electricity_tables()
         seed_transport_modes()
 
@@ -598,6 +624,7 @@ def create_app():
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.forecast import forecast_bp
+    from app.routes.prediction import prediction_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
     from app.controllers.electricity_controller import electricity_bp
@@ -620,6 +647,7 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(forecast_bp)
+    app.register_blueprint(prediction_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(electricity_bp)
     app.register_blueprint(carbon_overview_bp)
