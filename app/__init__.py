@@ -597,6 +597,7 @@ def create_app():
     from app.routes.monthly_trends import monthly_trends_bp
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
+    from app.routes.forecast import forecast_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
     from app.controllers.electricity_controller import electricity_bp
@@ -618,6 +619,7 @@ def create_app():
     app.register_blueprint(reports_bp)
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
+    app.register_blueprint(forecast_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(electricity_bp)
     app.register_blueprint(carbon_overview_bp)

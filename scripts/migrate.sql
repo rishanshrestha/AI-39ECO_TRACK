@@ -76,11 +76,15 @@ CREATE TABLE IF NOT EXISTS aqi_history (
 
 CREATE TABLE IF NOT EXISTS forecast_cache (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    location VARCHAR(120) NOT NULL,
-    forecast_json JSON NOT NULL,
-    fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_forecast_cache_location (location),
-    INDEX idx_forecast_cache_location_fetched (location, fetched_at)
+    user_id INT NOT NULL,
+    target_date DATE NOT NULL,
+    predicted_kg FLOAT NOT NULL,
+    lower_bound FLOAT NULL,
+    upper_bound FLOAT NULL,
+    generated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_forecast_user_date (user_id, target_date),
+    INDEX idx_forecast_cache_user_date (user_id, target_date),
+    CONSTRAINT fk_forecast_cache_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS chat_history (
