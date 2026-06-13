@@ -31,11 +31,41 @@ def forecast():
             "vs_global_direction": "below",
             "vs_global_delta": 0.0,
             "today": "",
+            "chart_today": "",
+            "chart_min": "",
+            "chart_max": "",
+            "chart_actuals": [],
+            "chart_predictions": [],
+            "chart_prediction_upper": [],
+            "chart_prediction_lower": [],
+            "forecast_meta": {},
             "no_data": True,
         }
     try:
         context["actuals_json"] = json.dumps(context.get("actuals", []), default=str)
         context["predictions_json"] = json.dumps(context.get("predictions", []), default=str)
+        actuals = context.get("actuals", []) or []
+        predictions = context.get("predictions", []) or []
+        chart_actuals = context.get("chart_actuals", []) or []
+        meta = context.get("forecast_meta", {}) or {}
+        current_app.logger.info(
+            "Forecast debug before render | user=%s | today=%s | anchor=%s | window=%s..%s | source=%s | actual_len=%s | chart_actual_len=%s | actual_first3=%s | actual_last3=%s | chart_actual_first3=%s | chart_actual_last3=%s | forecast_len=%s | forecast_first3=%s | forecast_last3=%s",
+            getattr(current_user, "id", None),
+            meta.get("today") or context.get("today"),
+            meta.get("query_anchor_date"),
+            meta.get("query_window_start") or context.get("chart_min"),
+            meta.get("query_window_end") or context.get("chart_max"),
+            meta.get("source_table"),
+            len(actuals),
+            len(chart_actuals),
+            actuals[:3],
+            actuals[-3:] if actuals else [],
+            chart_actuals[:3],
+            chart_actuals[-3:] if chart_actuals else [],
+            len(predictions),
+            predictions[:3],
+            predictions[-3:] if predictions else [],
+        )
         return render_template("ai/forecast.html", **context)
     except Exception:
         current_app.logger.exception("Forecast template render failed; falling back to empty state")
@@ -53,6 +83,14 @@ def forecast():
             actuals_json="[]",
             predictions_json="[]",
             today="",
+            chart_today="",
+            chart_min="",
+            chart_max="",
+            chart_actuals=[],
+            chart_predictions=[],
+            chart_prediction_upper=[],
+            chart_prediction_lower=[],
+            forecast_meta={},
             no_data=True,
         )
 

@@ -93,7 +93,7 @@
   }
   .forecast-canvas-wrap {
     position: relative;
-    min-height: 420px;
+    min-height: 480px;
   }
   @media (max-width: 900px) {
     .page-hero {
@@ -154,7 +154,7 @@
         <p>Solid green is actual data, dashed green is the forecast, and the shaded area shows the confidence band.</p>
       </div>
       <div class="forecast-canvas-wrap">
-        <canvas id="forecastChart" height="110"></canvas>
+        <canvas id="forecastChart" height="140"></canvas>
       </div>
     </section>
   {% endif %}
@@ -163,6 +163,17 @@
 {% if not no_data %}
 <script id="actuals-data" type="application/json">{{ actuals_json | safe }}</script>
 <script id="predictions-data" type="application/json">{{ predictions_json | safe }}</script>
+<script id="chart-actuals-data" type="application/json">{{ chart_actuals | default([]) | tojson }}</script>
+<script id="chart-predictions-data" type="application/json">{{ chart_predictions | default([]) | tojson }}</script>
+<script id="chart-prediction-upper-data" type="application/json">{{ chart_prediction_upper | default([]) | tojson }}</script>
+<script id="chart-prediction-lower-data" type="application/json">{{ chart_prediction_lower | default([]) | tojson }}</script>
+<script id="forecast-meta" type="application/json">{{ {
+  "today": chart_today | default(today, true),
+  "chart_min": chart_min,
+  "chart_max": chart_max,
+  "anchor": forecast_meta.get("query_anchor_date") if forecast_meta else chart_today,
+  "source_table": forecast_meta.get("source_table") if forecast_meta else None
+} | tojson }}</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1"></script>
@@ -174,6 +185,11 @@
   }
   const actuals = JSON.parse(document.getElementById("actuals-data").textContent || "[]");
   const predictions = JSON.parse(document.getElementById("predictions-data").textContent || "[]");
+  const chartActuals = JSON.parse(document.getElementById("chart-actuals-data").textContent || "[]");
+  const chartPredictions = JSON.parse(document.getElementById("chart-predictions-data").textContent || "[]");
+  const chartPredictionUpper = JSON.parse(document.getElementById("chart-prediction-upper-data").textContent || "[]");
+  const chartPredictionLower = JSON.parse(document.getElementById("chart-prediction-lower-data").textContent || "[]");
+  const forecastMeta = JSON.parse(document.getElementById("forecast-meta").textContent || "{}");
   const summaryUrl = "/api/forecast/summary";
 
   const setSummary = (data) => {
@@ -210,76 +226,91 @@
     .then(setSummary)
     .catch(() => {});
 
-  const actualData = actuals.map((row) => ({
+  const actualData = chartActuals.length ? chartActuals : actuals.map((row) => ({
     x: row.date,
-    y: Number(row.total_kg || 0) || (Number(row.transport_kg || 0) + Number(row.electricity_kg || 0) + Number(row.food_kg || 0) + Number(row.other_kg || 0)),
+    y: Math.max(0, Number(row.total_kg || 0) || (Number(row.transport_kg || 0) + Number(row.electricity_kg || 0) + Number(row.food_kg || 0) + Number(row.other_kg || 0))),
   }));
 
-  const predictionData = predictions.map((row) => ({
+  const predictionData = chartPredictions.length ? chartPredictions : predictions.map((row) => ({
     x: row.target_date,
-    y: Number(row.predicted_kg || 0),
+    y: Math.max(0, Number(row.predicted_kg || 0)),
   }));
 
-  const upperBand = predictions.map((row) => ({
+  const upperBand = chartPredictionUpper.length ? chartPredictionUpper : predictions.map((row) => ({
     x: row.target_date,
-    y: Number(row.upper_bound || row.predicted_kg || 0),
+    y: Math.max(0, Number(row.upper_bound || row.predicted_kg || 0)),
   }));
 
-  const lowerBand = predictions.map((row) => ({
+  const lowerBand = chartPredictionLower.length ? chartPredictionLower : predictions.map((row) => ({
     x: row.target_date,
-    y: Number(row.lower_bound || row.predicted_kg || 0),
+    y: Math.max(0, Number(row.lower_bound || row.predicted_kg || 0)),
   }));
 
   console.info("[EcoTrack Forecast] actual points:", actualData.length, actualData[0], actualData[actualData.length - 1]);
   console.info("[EcoTrack Forecast] forecast points:", predictionData.length, predictionData[0], predictionData[predictionData.length - 1]);
+  console.info("[EcoTrack Forecast] meta:", forecastMeta);
 
   const chartEl = document.getElementById("forecastChart");
   if (!chartEl) return;
 
   const ctx = chartEl.getContext("2d");
-  const today = "{{ today }}";
-  const xMin = actualData.length ? actualData[0].x : (predictionData.length ? predictionData[0].x : today);
-  const xMax = predictionData.length ? predictionData[predictionData.length - 1].x : (actualData.length ? actualData[actualData.length - 1].x : today);
+  const today = forecastMeta.today || "{{ chart_today | default(today, true) }}";
+  const xMin = forecastMeta.chart_min || today;
+  const xMax = forecastMeta.chart_max || today;
 
   new Chart(ctx, {
-    type: "line",
+    type: "bar",
     data: {
       datasets: [
         {
           label: "Actual total_kg",
+          type: "bar",
           data: actualData,
-          borderColor: "#2dd36f",
-          backgroundColor: "rgba(45, 211, 111, 0.12)",
-          tension: 0.3,
-          pointRadius: 0,
-          borderWidth: 2,
+          borderColor: "rgba(45, 211, 111, 0.9)",
+          backgroundColor: "rgba(45, 211, 111, 0.58)",
+          borderWidth: 1,
+          borderSkipped: false,
+          borderRadius: 2,
+          barThickness: 4,
+          maxBarThickness: 6,
+          order: 1,
         },
         {
           label: "Forecast upper",
+          type: "line",
           data: upperBand,
           borderColor: "rgba(0,0,0,0)",
           pointRadius: 0,
           borderWidth: 0,
+          tension: 0.25,
+          order: 2,
         },
         {
           label: "Forecast lower",
+          type: "line",
           data: lowerBand,
           borderColor: "rgba(0,0,0,0)",
           pointRadius: 0,
           borderWidth: 0,
           fill: "-1",
           backgroundColor: "rgba(45, 211, 111, 0.16)",
+          tension: 0.25,
+          order: 2,
         },
         {
           label: "Forecast predicted_kg",
+          type: "line",
           data: predictionData,
           borderColor: "#21c55d",
           borderDash: [8, 6],
           backgroundColor: "rgba(33, 197, 93, 0.08)",
-          tension: 0.3,
+          tension: 0.25,
           pointRadius: 0,
-          borderWidth: 2,
+          pointHoverRadius: 0,
+          borderWidth: 1.5,
           fill: false,
+          spanGaps: false,
+          order: 3,
         },
       ],
     },
@@ -287,6 +318,7 @@
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: "nearest", intersect: false },
+      normalized: true,
       plugins: {
         legend: {
           labels: {
@@ -333,14 +365,17 @@
           type: "time",
           min: xMin,
           max: xMax,
+          offset: false,
           time: {
             unit: "month",
           },
           ticks: {
             color: "#a9c7b0",
+            maxRotation: 0,
           },
           grid: {
-            color: "rgba(255,255,255,0.06)",
+            color: "rgba(255,255,255,0.04)",
+            tickLength: 4,
           },
         },
         y: {
@@ -349,11 +384,13 @@
             text: "kg CO₂",
             color: "#d7f3df",
           },
+          beginAtZero: true,
           ticks: {
             color: "#a9c7b0",
           },
           grid: {
-            color: "rgba(255,255,255,0.06)",
+            color: "rgba(255,255,255,0.04)",
+            tickLength: 4,
           },
         },
       },
