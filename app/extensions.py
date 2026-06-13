@@ -7,11 +7,10 @@ from flask import g
 from flask_login import LoginManager
 from flask_mail import Mail
 from flask_wtf import CSRFProtect
+from flask_sqlalchemy import SQLAlchemy
 
 
 class PyMySQLCompat:
-    """Small Flask extension exposing mysql.connection like flask-mysqldb."""
-
     def __init__(self) -> None:
         self.app = None
 
@@ -20,8 +19,6 @@ class PyMySQLCompat:
         app.teardown_appcontext(self._teardown_connection)
 
     def _connect(self):
-        if not self.app:
-            raise RuntimeError("PyMySQLCompat is not initialized. Call init_app(app) first.")
         return pymysql.connect(
             host=self.app.config.get("MYSQL_HOST", "localhost"),
             user=self.app.config.get("MYSQL_USER", "root"),
@@ -50,6 +47,10 @@ class PyMySQLCompat:
 
 
 mysql = PyMySQLCompat()
+
+# ✅ ADD THIS (IMPORTANT)
+db = SQLAlchemy()
+
 login_manager = LoginManager()
 oauth = OAuth()
 mail = Mail()
