@@ -32,3 +32,4 @@ def recommendations():
     response = jsonify(payload)
     response.headers["Cache-Control"] = "no-cache"
     return response
+

@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}6-Month Forecast | EcoTrack{% endblock %}
+
+{% block content %}
+<style>
+  .forecast-page {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .page-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(4, 20, 14, 0.96), rgba(8, 32, 21, 0.9));
+    border: 1px solid rgba(45, 211, 111, 0.16);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  }
+  .page-hero h1 {
+    margin: 0.25rem 0 0.5rem;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.05;
+  }
+  .eyebrow {
+    margin: 0;
+    color: #7ef0a4;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .hero-copy {
+    max-width: 62ch;
+    color: rgba(232, 249, 235, 0.74);
+    margin: 0;
+  }
+  .hero-badge {
+    white-space: nowrap;
+    background: rgba(45, 211, 111, 0.12);
+    border: 1px solid rgba(45, 211, 111, 0.2);
+    color: #b7f5ca;
+  }
+  .forecast-empty-card,
+  .forecast-chart-card,
+  .forecast-summary-card {
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(6, 18, 12, 0.78);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
+  }
+  .forecast-empty-card {
+    padding: 1.5rem;
+  }
+  .forecast-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .forecast-summary-card {
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .summary-label {
+    color: rgba(226, 243, 231, 0.7);
+    font-size: 0.88rem;
+  }
+  .forecast-summary-card strong {
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .forecast-summary-card small {
+    color: rgba(226, 243, 231, 0.62);
+  }
+  .forecast-summary-card strong.is-up,
+  .forecast-summary-card strong.is-down {
+    color: #7ef0a4;
+  }
+  .forecast-summary-card strong.is-down {
+    color: #f87171;
+  }
+  .forecast-chart-card {
+    padding: 1.25rem;
+  }
+  .section-heading h2 {
+    margin: 0 0 0.25rem;
+  }
+  .section-heading p {
+    margin: 0 0 1rem;
+    color: rgba(226, 243, 231, 0.68);
+  }
+  .forecast-canvas-wrap {
+    position: relative;
+    min-height: 480px;
+  }
+  @media (max-width: 900px) {
+    .page-hero {
+      flex-direction: column;
+    }
+    .forecast-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .forecast-summary-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<div class="page-shell forecast-page">
+  <div class="page-hero">
+    <div>
+      <p class="eyebrow">AI Forecast</p>
+      <h1>6-Month Carbon Emissions Forecast</h1>
+      <p class="hero-copy">A rolling forecast built from your historical daily emissions, with confidence bands and a global benchmark at 13.7 kg/day.</p>
+    </div>
+    <div class="hero-badge">Updated {{ today }}</div>
+  </div>
+
+  {% if no_data %}
+    <section class="forecast-empty-card">
+      <h2>Not enough data yet</h2>
+      <p>Log your emissions daily and check back in a few days to generate a forecast.</p>
+    </section>
+  {% else %}
+    <section class="forecast-summary-grid">
+      <article class="forecast-summary-card">
+        <span class="summary-label">Predicted avg</span>
+        <strong id="predicted-avg">{{ '%.1f'|format(predicted_avg | default(0)) }}</strong>
+        <small>kg/day</small>
+      </article>
+      <article class="forecast-summary-card">
+        <span class="summary-label">Trend</span>
+        <strong id="trend-value">{% if trend_direction == 'up' %}↑{% else %}↓{% endif %} {{ '%.1f'|format(trend_pct | default(0)) }}%</strong>
+        <small id="trend-note">Compared with last 30 days</small>
+      </article>
+      <article class="forecast-summary-card">
+        <span class="summary-label">Annual projection</span>
+        <strong id="annual-projection">{{ '%.1f'|format(annual_projection | default(0)) }}</strong>
+        <small>kg/year</small>
+      </article>
+      <article class="forecast-summary-card">
+        <span class="summary-label">vs global avg</span>
+        <strong id="global-compare">{{ '%.1f'|format(vs_global_delta | default(0)) }} kg/day {{ vs_global_direction | default('below') }}</strong>
+        <small>13.7 kg/day baseline</small>
+      </article>
+    </section>
+
+    <section class="forecast-chart-card">
+      <div class="section-heading">
+        <h2>Forecast chart</h2>
+        <p>Solid green is actual data, dashed green is the forecast, and the shaded area shows the confidence band.</p>
+      </div>
+      <div class="forecast-canvas-wrap">
+        <canvas id="forecastChart" height="140"></canvas>
+      </div>
+    </section>
+  {% endif %}
+</div>
+
+{% if not no_data %}
+<script id="actuals-data" type="application/json">{{ actuals_json | safe }}</script>
+<script id="predictions-data" type="application/json">{{ predictions_json | safe }}</script>
+<script id="chart-actuals-data" type="application/json">{{ chart_actuals | default([]) | tojson }}</script>
+<script id="chart-predictions-data" type="application/json">{{ chart_predictions | default([]) | tojson }}</script>
+<script id="chart-prediction-upper-data" type="application/json">{{ chart_prediction_upper | default([]) | tojson }}</script>
+<script id="chart-prediction-lower-data" type="application/json">{{ chart_prediction_lower | default([]) | tojson }}</script>
+<script id="forecast-meta" type="application/json">{{ {
+  "today": chart_today | default(today, true),
+  "chart_min": chart_min,
+  "chart_max": chart_max,
+  "anchor": forecast_meta.get("query_anchor_date") if forecast_meta else chart_today,
+  "source_table": forecast_meta.get("source_table") if forecast_meta else None
+} | tojson }}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1"></script>
+<script>
+(function () {
+  const annotationPlugin = window.ChartAnnotation || window["chartjs-plugin-annotation"];
+  if (window.Chart && annotationPlugin) {
+    Chart.register(annotationPlugin);
+  }
+  const actuals = JSON.parse(document.getElementById("actuals-data").textContent || "[]");
+  const predictions = JSON.parse(document.getElementById("predictions-data").textContent || "[]");
+  const chartActuals = JSON.parse(document.getElementById("chart-actuals-data").textContent || "[]");
+  const chartPredictions = JSON.parse(document.getElementById("chart-predictions-data").textContent || "[]");
+  const chartPredictionUpper = JSON.parse(document.getElementById("chart-prediction-upper-data").textContent || "[]");
+  const chartPredictionLower = JSON.parse(document.getElementById("chart-prediction-lower-data").textContent || "[]");
+  const forecastMeta = JSON.parse(document.getElementById("forecast-meta").textContent || "{}");
+  const summaryUrl = "/api/forecast/summary";
+
+  const setSummary = (data) => {
+    const predictedAvg = document.getElementById("predicted-avg");
+    const trendValue = document.getElementById("trend-value");
+    const annualProjection = document.getElementById("annual-projection");
+    const globalCompare = document.getElementById("global-compare");
+    const trendNote = document.getElementById("trend-note");
+
+    if (predictedAvg) predictedAvg.textContent = `${Number(data.predicted_avg || 0).toFixed(1)}`;
+
+    const trendPct = Number(data.trend_pct || 0).toFixed(1);
+    const trendDir = data.trend_direction === "up" ? "↑" : "↓";
+    if (trendValue) {
+      trendValue.textContent = `${trendDir} ${trendPct}%`;
+      trendValue.classList.toggle("is-up", data.trend_direction === "up");
+      trendValue.classList.toggle("is-down", data.trend_direction !== "up");
+    }
+    if (trendNote) trendNote.textContent = "Compared with last 30 days";
+
+    if (annualProjection) annualProjection.textContent = `${Number(data.annual_projection || 0).toFixed(1)}`;
+
+    const globalDelta = Number(data.vs_global_delta || 0).toFixed(1);
+    const globalDir = data.vs_global_direction === "above" ? "above" : "below";
+    if (globalCompare) {
+      globalCompare.textContent = `${globalDelta} kg/day ${globalDir}`;
+      globalCompare.classList.toggle("is-up", data.vs_global_direction === "above");
+      globalCompare.classList.toggle("is-down", data.vs_global_direction !== "above");
+    }
+  };
+
+  fetch(summaryUrl)
+    .then((response) => response.json())
+    .then(setSummary)
+    .catch(() => {});
+
+  const actualData = chartActuals.length ? chartActuals : actuals.map((row) => ({
+    x: row.date,
+    y: Math.max(0, Number(row.total_kg || 0) || (Number(row.transport_kg || 0) + Number(row.electricity_kg || 0) + Number(row.food_kg || 0) + Number(row.other_kg || 0))),
+  }));
+
+  const predictionData = chartPredictions.length ? chartPredictions : predictions.map((row) => ({
+    x: row.target_date,
+    y: Math.max(0, Number(row.predicted_kg || 0)),
+  }));
+
+  const upperBand = chartPredictionUpper.length ? chartPredictionUpper : predictions.map((row) => ({
+    x: row.target_date,
+    y: Math.max(0, Number(row.upper_bound || row.predicted_kg || 0)),
+  }));
+
+  const lowerBand = chartPredictionLower.length ? chartPredictionLower : predictions.map((row) => ({
+    x: row.target_date,
+    y: Math.max(0, Number(row.lower_bound || row.predicted_kg || 0)),
+  }));
+
+  console.info("[EcoTrack Forecast] actual points:", actualData.length, actualData[0], actualData[actualData.length - 1]);
+  console.info("[EcoTrack Forecast] forecast points:", predictionData.length, predictionData[0], predictionData[predictionData.length - 1]);
+  console.info("[EcoTrack Forecast] meta:", forecastMeta);
+
+  const chartEl = document.getElementById("forecastChart");
+  if (!chartEl) return;
+
+  const ctx = chartEl.getContext("2d");
+  const today = forecastMeta.today || "{{ chart_today | default(today, true) }}";
+  const xMin = forecastMeta.chart_min || today;
+  const xMax = forecastMeta.chart_max || today;
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      datasets: [
+        {
+          label: "Actual total_kg",
+          type: "bar",
+          data: actualData,
+          borderColor: "rgba(45, 211, 111, 0.9)",
+          backgroundColor: "rgba(45, 211, 111, 0.58)",
+          borderWidth: 1,
+          borderSkipped: false,
+          borderRadius: 2,
+          barThickness: 4,
+          maxBarThickness: 6,
+          order: 1,
+        },
+        {
+          label: "Forecast upper",
+          type: "line",
+          data: upperBand,
+          borderColor: "rgba(0,0,0,0)",
+          pointRadius: 0,
+          borderWidth: 0,
+          tension: 0.25,
+          order: 2,
+        },
+        {
+          label: "Forecast lower",
+          type: "line",
+          data: lowerBand,
+          borderColor: "rgba(0,0,0,0)",
+          pointRadius: 0,
+          borderWidth: 0,
+          fill: "-1",
+          backgroundColor: "rgba(45, 211, 111, 0.16)",
+          tension: 0.25,
+          order: 2,
+        },
+        {
+          label: "Forecast predicted_kg",
+          type: "line",
+          data: predictionData,
+          borderColor: "#21c55d",
+          borderDash: [8, 6],
+          backgroundColor: "rgba(33, 197, 93, 0.08)",
+          tension: 0.25,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          borderWidth: 1.5,
+          fill: false,
+          spanGaps: false,
+          order: 3,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "nearest", intersect: false },
+      normalized: true,
+      plugins: {
+        legend: {
+          labels: {
+            color: "#d7f3df",
+          },
+        },
+        annotation: {
+          annotations: {
+            todayLine: {
+              type: "line",
+              scaleID: "x",
+              value: today,
+              borderColor: "#ffffff",
+              borderWidth: 1,
+              borderDash: [6, 6],
+              label: {
+                display: true,
+                content: "TODAY",
+                position: "start",
+                color: "#ffffff",
+                backgroundColor: "rgba(0,0,0,0.35)",
+              },
+            },
+            globalAvg: {
+              type: "line",
+              scaleID: "y",
+              value: 13.7,
+              borderColor: "#ef4444",
+              borderWidth: 1,
+              borderDash: [8, 6],
+              label: {
+                display: true,
+                content: "Global Avg 13.7 kg",
+                position: "end",
+                color: "#ef4444",
+                backgroundColor: "rgba(0,0,0,0.35)",
+              },
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: "time",
+          min: xMin,
+          max: xMax,
+          offset: false,
+          time: {
+            unit: "month",
+          },
+          ticks: {
+            color: "#a9c7b0",
+            maxRotation: 0,
+          },
+          grid: {
+            color: "rgba(255,255,255,0.04)",
+            tickLength: 4,
+          },
+        },
+        y: {
+          title: {
+            display: true,
+            text: "kg CO₂",
+            color: "#d7f3df",
+          },
+          beginAtZero: true,
+          ticks: {
+            color: "#a9c7b0",
+          },
+          grid: {
+            color: "rgba(255,255,255,0.04)",
+            tickLength: 4,
+          },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
