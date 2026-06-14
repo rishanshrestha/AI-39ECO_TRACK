@@ -127,6 +127,7 @@ def _append_rows(
     end_date: date,
     category: str,
     amount_expr: str,
+    co2_expr: str,
     unit: str,
     date_column: str,
     name_expr: str,
@@ -134,7 +135,7 @@ def _append_rows(
 ) -> None:
     sql = (
         f"SELECT id, {name_expr} AS activity_name, {amount_expr} AS amount, "
-        f"{unit!r} AS unit, co2_kg, DATE(`{date_column}`) AS logged_at "
+        f"{unit!r} AS unit, {co2_expr} AS co2_kg, DATE(`{date_column}`) AS logged_at "
         f"FROM {table_name} "
         f"WHERE user_id=%s AND DATE(`{date_column}`) BETWEEN %s AND %s"
     )
@@ -200,6 +201,7 @@ def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[di
                         end_date,
                         "transport",
                         f"`{transport_amount}`",
+                        "co2_kg",
                         "km" if transport_amount == "distance_km" else "kg",
                         transport_date,
                         _build_activity_name(cursor, "transport_logs", transport_cols),
@@ -222,6 +224,7 @@ def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[di
                         end_date,
                         "electricity",
                         f"`{electricity_amount}`",
+                        "co2_kg",
                         "kWh" if electricity_amount == "energy_kwh" else "kg",
                         electricity_date,
                         _build_activity_name(cursor, "electricity_logs", electricity_cols),
@@ -243,6 +246,7 @@ def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[di
                         start_date,
                         end_date,
                         "food",
+                        f"`{meal_amount}`",
                         f"`{meal_amount}`",
                         "kg",
                         meal_date,
@@ -266,6 +270,7 @@ def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[di
                         end_date,
                         "other",
                         f"`{activity_amount}`",
+                        "co2_kg",
                         "kg",
                         activity_date,
                         _build_activity_name(cursor, "user_activity", activity_cols),
