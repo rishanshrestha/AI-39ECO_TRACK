@@ -409,26 +409,82 @@ def get_ai_insights(user_id: int, limit: int = 5) -> list[dict[str, Any]]:
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-        if not _table_exists(cursor, "ai_insights"):
-            return []
-        cursor.execute(
-            """
-            SELECT message, insight_type, created_at
-            FROM ai_insights
-            WHERE user_id=%s
-            ORDER BY created_at DESC
-            LIMIT %s
-            """,
-            (user_id, int(limit)),
-        )
-        return cursor.fetchall() or []
+        if _table_exists(cursor, "ai_insights"):
+            cursor.execute(
+                """
+                SELECT message, insight_type, created_at
+                FROM ai_insights
+                WHERE user_id=%s
+                ORDER BY created_at DESC
+                LIMIT %s
+                """,
+                (user_id, int(limit)),
+            )
+            rows = cursor.fetchall() or []
+            if rows:
+                return rows
     except MySQLError:
-        return []
+        rows = []
     finally:
         if cursor is not None:
             cursor.close()
         if conn is not None:
             conn.close()
+
+    try:
+        from app.utils.recommendation_engine import get_recommendations
+
+        payload = get_recommendations(user_id)
+        recommendations = (payload or {}).get("recommendations") or []
+        breakdown = (payload or {}).get("breakdown") or {}
+        generated_at = datetime.now()
+        fallback_insights: list[dict[str, Any]] = []
+
+        for item in recommendations[: max(int(limit), 1)]:
+            fallback_insights.append(
+                {
+                    "message": str(item.get("action") or "").strip(),
+                    "insight_type": "recommendation",
+                    "created_at": generated_at,
+                }
+            )
+
+        if fallback_insights:
+            return fallback_insights
+
+        if breakdown and isinstance(breakdown, dict):
+            top_source = None
+            top_pct = 0.0
+            top_kg = 0.0
+            for source, values in breakdown.items():
+                pct = float((values or {}).get("pct") or 0)
+                kg = float((values or {}).get("kg") or 0)
+                if pct >= top_pct:
+                    top_source = str(source).title()
+                    top_pct = pct
+                    top_kg = kg
+
+            if top_source:
+                fallback_insights.append(
+                    {
+                        "message": f"{top_source} is your biggest source this month at {top_kg:.2f} kg CO2.",
+                        "insight_type": "trend",
+                        "created_at": generated_at,
+                    }
+                )
+
+            if len(fallback_insights) < max(int(limit), 1):
+                fallback_insights.append(
+                    {
+                        "message": "Keep logging transport, electricity, and food so the report can surface sharper insights.",
+                        "insight_type": "general",
+                        "created_at": generated_at,
+                    }
+                )
+
+        return fallback_insights[: max(int(limit), 1)]
+    except Exception:
+        return []
 
 
 def _to_date(value: Any) -> date:
