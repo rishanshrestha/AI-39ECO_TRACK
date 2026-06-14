@@ -2,24 +2,53 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from pathlib import Path
+import os
 from typing import Any
 
 import mysql.connector
 from mysql.connector import Error as MySQLError
+from dotenv import load_dotenv
 
-from app.config import Config
+from flask import current_app, has_app_context
 
 CATEGORY_ORDER = ("transport", "electricity", "food", "other")
+
+_DOTENV_LOADED = False
+
+
+def _load_env() -> None:
+    global _DOTENV_LOADED
+    if _DOTENV_LOADED:
+        return
+    env_path = Path(__file__).resolve().parents[2] / ".env"
+    load_dotenv(env_path, override=False)
+    _DOTENV_LOADED = True
+
+
+def _db_setting(name: str, default: str) -> str:
+    if has_app_context():
+        value = current_app.config.get(name)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+
+    _load_env()
+    return str(os.getenv(name, default) or default).strip()
 
 
 def get_db_connection():
     """Create a raw mysql-connector connection using app config/env values."""
+    host = _db_setting("MYSQL_HOST", "localhost")
+    user = _db_setting("MYSQL_USER", "root")
+    password = _db_setting("MYSQL_PASSWORD", "")
+    database = _db_setting("MYSQL_DB", "ecotrack_ai")
+    port = int(_db_setting("MYSQL_PORT", "3306"))
     return mysql.connector.connect(
-        host=Config.MYSQL_HOST,
-        user=Config.MYSQL_USER,
-        password=Config.MYSQL_PASSWORD,
-        database=Config.MYSQL_DB,
-        port=int(Config.MYSQL_PORT),
+        host=host,
+        user=user,
+        password=password,
+        database=database,
+        port=port,
     )
 
 
@@ -156,165 +185,183 @@ def get_activity_logs(user_id: int, start_date: date, end_date: date) -> list[di
         cursor = conn.cursor(dictionary=True)
         rows: list[dict[str, Any]] = []
 
-        if _table_exists(cursor, "transport_logs"):
-            transport_cols = _table_columns(cursor, "transport_logs")
-            transport_date = _pick_existing(transport_cols, ["trip_date", "date", "logged_at", "created_at"])
-            transport_amount = _pick_existing(transport_cols, ["distance_km", "co2_kg"])
-            if transport_date and transport_amount:
-                _append_rows(
-                    rows,
-                    cursor,
-                    "transport_logs",
-                    user_id,
-                    start_date,
-                    end_date,
-                    "transport",
-                    f"`{transport_amount}`",
-                    "km" if transport_amount == "distance_km" else "kg",
-                    transport_date,
-                    _build_activity_name(cursor, "transport_logs", transport_cols),
-                )
+        try:
+            if _table_exists(cursor, "transport_logs"):
+                transport_cols = _table_columns(cursor, "transport_logs")
+                transport_date = _pick_existing(transport_cols, ["trip_date", "date", "logged_at", "created_at"])
+                transport_amount = _pick_existing(transport_cols, ["distance_km", "co2_kg"])
+                if transport_date and transport_amount:
+                    _append_rows(
+                        rows,
+                        cursor,
+                        "transport_logs",
+                        user_id,
+                        start_date,
+                        end_date,
+                        "transport",
+                        f"`{transport_amount}`",
+                        "km" if transport_amount == "distance_km" else "kg",
+                        transport_date,
+                        _build_activity_name(cursor, "transport_logs", transport_cols),
+                    )
+        except MySQLError:
+            pass
 
-        if _table_exists(cursor, "electricity_logs"):
-            electricity_cols = _table_columns(cursor, "electricity_logs")
-            electricity_date = _pick_existing(electricity_cols, ["logged_at", "created_at"])
-            electricity_amount = _pick_existing(electricity_cols, ["energy_kwh", "co2_kg"])
-            if electricity_date and electricity_amount:
-                _append_rows(
-                    rows,
-                    cursor,
-                    "electricity_logs",
-                    user_id,
-                    start_date,
-                    end_date,
-                    "electricity",
-                    f"`{electricity_amount}`",
-                    "kWh" if electricity_amount == "energy_kwh" else "kg",
-                    electricity_date,
-                    _build_activity_name(cursor, "electricity_logs", electricity_cols),
-                )
+        try:
+            if _table_exists(cursor, "electricity_logs"):
+                electricity_cols = _table_columns(cursor, "electricity_logs")
+                electricity_date = _pick_existing(electricity_cols, ["logged_at", "created_at"])
+                electricity_amount = _pick_existing(electricity_cols, ["energy_kwh", "co2_kg"])
+                if electricity_date and electricity_amount:
+                    _append_rows(
+                        rows,
+                        cursor,
+                        "electricity_logs",
+                        user_id,
+                        start_date,
+                        end_date,
+                        "electricity",
+                        f"`{electricity_amount}`",
+                        "kWh" if electricity_amount == "energy_kwh" else "kg",
+                        electricity_date,
+                        _build_activity_name(cursor, "electricity_logs", electricity_cols),
+                    )
+        except MySQLError:
+            pass
 
-        if _table_exists(cursor, "meal_logs"):
-            meal_cols = _table_columns(cursor, "meal_logs")
-            meal_date = _pick_existing(meal_cols, ["log_date", "created_at"])
-            meal_amount = _pick_existing(meal_cols, ["total_co2", "total_kg"])
-            if meal_date and meal_amount:
-                _append_rows(
-                    rows,
-                    cursor,
-                    "meal_logs",
-                    user_id,
-                    start_date,
-                    end_date,
-                    "food",
-                    f"`{meal_amount}`",
-                    "kg",
-                    meal_date,
-                    _build_activity_name(cursor, "meal_logs", meal_cols),
-                )
+        try:
+            if _table_exists(cursor, "meal_logs"):
+                meal_cols = _table_columns(cursor, "meal_logs")
+                meal_date = _pick_existing(meal_cols, ["log_date", "created_at"])
+                meal_amount = _pick_existing(meal_cols, ["total_co2", "total_kg"])
+                if meal_date and meal_amount:
+                    _append_rows(
+                        rows,
+                        cursor,
+                        "meal_logs",
+                        user_id,
+                        start_date,
+                        end_date,
+                        "food",
+                        f"`{meal_amount}`",
+                        "kg",
+                        meal_date,
+                        _build_activity_name(cursor, "meal_logs", meal_cols),
+                    )
+        except MySQLError:
+            pass
 
-        if _table_exists(cursor, "user_activity"):
-            activity_cols = _table_columns(cursor, "user_activity")
-            activity_date = _pick_existing(activity_cols, ["activity_date", "created_at"])
-            activity_amount = _pick_existing(activity_cols, ["co2_kg"])
-            if activity_date and activity_amount:
-                _append_rows(
-                    rows,
-                    cursor,
-                    "user_activity",
-                    user_id,
-                    start_date,
-                    end_date,
-                    "other",
-                    f"`{activity_amount}`",
-                    "kg",
-                    activity_date,
-                    _build_activity_name(cursor, "user_activity", activity_cols),
-                    "LOWER(category) NOT IN ('transport', 'electricity', 'food')",
-                )
+        try:
+            if _table_exists(cursor, "user_activity"):
+                activity_cols = _table_columns(cursor, "user_activity")
+                activity_date = _pick_existing(activity_cols, ["activity_date", "created_at"])
+                activity_amount = _pick_existing(activity_cols, ["co2_kg"])
+                if activity_date and activity_amount:
+                    _append_rows(
+                        rows,
+                        cursor,
+                        "user_activity",
+                        user_id,
+                        start_date,
+                        end_date,
+                        "other",
+                        f"`{activity_amount}`",
+                        "kg",
+                        activity_date,
+                        _build_activity_name(cursor, "user_activity", activity_cols),
+                        "LOWER(category) NOT IN ('transport', 'electricity', 'food')",
+                    )
+        except MySQLError:
+            pass
 
         if rows:
             rows.sort(key=lambda item: (_normalize_date(item.get("logged_at")), int(item.get("id") or 0)), reverse=True)
             return rows
 
-        if _table_exists(cursor, "activity_logs"):
-            activity_cols = _table_columns(cursor, "activity_logs")
-            activity_date = _pick_existing(activity_cols, ["logged_at", "created_at"])
-            activity_amount = _pick_existing(activity_cols, ["co2_kg", "amount"])
-            if activity_date and activity_amount:
+        try:
+            if _table_exists(cursor, "activity_logs"):
+                activity_cols = _table_columns(cursor, "activity_logs")
+                activity_date = _pick_existing(activity_cols, ["logged_at", "created_at"])
+                activity_amount = _pick_existing(activity_cols, ["co2_kg", "amount"])
+                if activity_date and activity_amount:
+                    cursor.execute(
+                        f"""
+                        SELECT id, category, activity_name, amount, unit, {activity_amount} AS co2_kg, {activity_date} AS logged_at
+                        FROM activity_logs
+                        WHERE user_id=%s AND DATE({activity_date}) BETWEEN %s AND %s
+                        ORDER BY {activity_date} DESC, id DESC
+                        """,
+                        (user_id, start_date, end_date),
+                    )
+                    fallback_rows = cursor.fetchall() or []
+                    normalized: list[dict[str, Any]] = []
+                    for row in fallback_rows:
+                        normalized.append(
+                            {
+                                "id": row.get("id"),
+                                "category": (row.get("category") or "other").lower(),
+                                "activity_name": row.get("activity_name") or row.get("category") or "Activity",
+                                "amount": float(row.get("amount") or 0),
+                                "unit": row.get("unit") or "kg",
+                                "co2_kg": float(row.get("co2_kg") or 0),
+                                "logged_at": _normalize_date(row.get("logged_at")),
+                            }
+                        )
+                    if normalized:
+                        return normalized
+        except MySQLError:
+            pass
+
+        try:
+            if _table_exists(cursor, "emission_logs"):
+                columns = _table_columns(cursor, "emission_logs")
+                date_column = _pick_existing(columns, ["log_date", "date", "logged_at", "created_at"])
+                if not date_column:
+                    return []
+
+                select_columns = [date_column]
+                for col in ("transport_kg", "electricity_kg", "food_kg", "other_kg", "total_kg"):
+                    if col in columns:
+                        select_columns.append(col)
+
                 cursor.execute(
                     f"""
-                    SELECT id, category, activity_name, amount, unit, {activity_amount} AS co2_kg, {activity_date} AS logged_at
-                    FROM activity_logs
-                    WHERE user_id=%s AND DATE({activity_date}) BETWEEN %s AND %s
-                    ORDER BY {activity_date} DESC, id DESC
+                    SELECT {", ".join(select_columns)}
+                    FROM emission_logs
+                    WHERE user_id=%s AND DATE({date_column}) BETWEEN %s AND %s
+                    ORDER BY {date_column} DESC
                     """,
                     (user_id, start_date, end_date),
                 )
-                fallback_rows = cursor.fetchall() or []
-                normalized: list[dict[str, Any]] = []
-                for row in fallback_rows:
-                    normalized.append(
-                        {
-                            "id": row.get("id"),
-                            "category": (row.get("category") or "other").lower(),
-                            "activity_name": row.get("activity_name") or row.get("category") or "Activity",
-                            "amount": float(row.get("amount") or 0),
-                            "unit": row.get("unit") or "kg",
-                            "co2_kg": float(row.get("co2_kg") or 0),
-                            "logged_at": _normalize_date(row.get("logged_at")),
-                        }
-                    )
-                if normalized:
-                    return normalized
+                summary_rows = cursor.fetchall() or []
 
-        if _table_exists(cursor, "emission_logs"):
-            columns = _table_columns(cursor, "emission_logs")
-            date_column = _pick_existing(columns, ["log_date", "date", "logged_at", "created_at"])
-            if not date_column:
-                return []
+                normalized = []
+                seq = 1
+                for row in summary_rows:
+                    log_dt = _normalize_date(row.get(date_column))
+                    transport = float(row.get("transport_kg") or 0)
+                    electricity = float(row.get("electricity_kg") or 0)
+                    food = float(row.get("food_kg") or 0)
+                    other = float(row.get("other_kg") or 0)
+                    total = float(row.get("total_kg") or 0)
 
-            select_columns = [date_column]
-            for col in ("transport_kg", "electricity_kg", "food_kg", "other_kg", "total_kg"):
-                if col in columns:
-                    select_columns.append(col)
+                    remainder_other = max(total - (transport + electricity + food + other), 0.0)
+                    other_total = other + remainder_other
 
-            cursor.execute(
-                f"""
-                SELECT {", ".join(select_columns)}
-                FROM emission_logs
-                WHERE user_id=%s AND DATE({date_column}) BETWEEN %s AND %s
-                ORDER BY {date_column} DESC
-                """,
-                (user_id, start_date, end_date),
-            )
-            summary_rows = cursor.fetchall() or []
+                    for category, value, label in (
+                        ("transport", transport, "Daily transport total"),
+                        ("electricity", electricity, "Daily electricity total"),
+                        ("food", food, "Daily food total"),
+                        ("other", other_total, "Daily other total"),
+                    ):
+                        if value <= 0:
+                            continue
+                        normalized.append(_co2_row(seq, log_dt, category, value, label))
+                        seq += 1
 
-            normalized: list[dict[str, Any]] = []
-            seq = 1
-            for row in summary_rows:
-                log_dt = _normalize_date(row.get(date_column))
-                transport = float(row.get("transport_kg") or 0)
-                electricity = float(row.get("electricity_kg") or 0)
-                food = float(row.get("food_kg") or 0)
-                other = float(row.get("other_kg") or 0)
-                total = float(row.get("total_kg") or 0)
-
-                remainder_other = max(total - (transport + electricity + food + other), 0.0)
-                other_total = other + remainder_other
-
-                for category, value, label in (
-                    ("transport", transport, "Daily transport total"),
-                    ("electricity", electricity, "Daily electricity total"),
-                    ("food", food, "Daily food total"),
-                    ("other", other_total, "Daily other total"),
-                ):
-                    if value <= 0:
-                        continue
-                    normalized.append(_co2_row(seq, log_dt, category, value, label))
-                    seq += 1
-
-            return normalized
+                return normalized
+        except MySQLError:
+            pass
 
         return []
     except MySQLError:
