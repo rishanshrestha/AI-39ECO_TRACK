@@ -844,6 +844,9 @@ function saveLog() {
     .then((data) => {
       if (data.success) {
         showMealToast(`Meal saved! +${Number(data.total_co2).toFixed(3)} kg CO2 added to today's log`);
+        if (typeof window.updateSustainabilityScore === "function" && data.sustainability_score !== undefined) {
+          window.updateSustainabilityScore(data.sustainability_score);
+        }
         window.setTimeout(() => {
           window.location.href = "{{ url_for('footprint.food') }}";
         }, 1500);

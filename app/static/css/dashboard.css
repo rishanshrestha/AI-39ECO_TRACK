@@ -156,6 +156,8 @@ body.light-mode .hero-panel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  --gauge-color: #22c55e;
+  --gauge-offset: 0;
 }
 
 .score-ring-wrap::before {
@@ -204,7 +206,7 @@ body.light-mode .score-ring-wrap::before {
 
 .ring-track,
 .ring-fill {
-  stroke-width: 8;
+  stroke-width: 10;
   stroke-linecap: round;
 }
 
@@ -237,15 +239,29 @@ body.light-mode .score-ring-wrap::before {
 
 .ring-caption {
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   color: #6b7b91;
   text-transform: uppercase;
   text-align: center;
+  font-weight: 700;
 }
 
 .ring-fill {
-  transition: stroke-dashoffset 1.2s cubic-bezier(0.34, 1.1, 0.64, 1);
-  filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.4));
+  stroke: var(--gauge-color);
+  stroke-dasharray: 339.29;
+  stroke-dashoffset: 339.29;
+  animation: gaugeFill 1.2s cubic-bezier(0.34, 1.1, 0.64, 1) forwards;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gauge-color) 55%, transparent));
+  transform-origin: 50% 50%;
+}
+
+@keyframes gaugeFill {
+  from {
+    stroke-dashoffset: 339.29;
+  }
+  to {
+    stroke-dashoffset: var(--gauge-offset);
+  }
 }
 
 @keyframes ecoPulse {

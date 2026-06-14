@@ -8,6 +8,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.controllers import alerts_controller
+from app.controllers.dashboard_controller import _fetch_sustainability_score
 from app.models.transport_model import (
     get_co2_saved,
     insert_transport_log,
@@ -321,12 +322,14 @@ def log_transport():
     except Exception:
         current_app.logger.exception("Failed to invalidate eco tips after transport log")
 
+    sustainability_score = _fetch_sustainability_score(int(current_user.id))
     return jsonify(
         {
             "success": True,
             "persisted": True,
             "message": "Activity saved to database",
             "log_id": log_id,
+            "sustainability_score": sustainability_score,
             "entry": {
                 "transport_mode": transport_mode,
                 "distance_km": distance_value,

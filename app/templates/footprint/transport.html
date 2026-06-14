@@ -1266,6 +1266,9 @@ const logTrip = () => {
                 co2_kg: Number(data.entry?.co2_kg ?? lastCalculatedCo2),
                 route_label: data.entry?.route_label || lastRouteLabel,
             });
+            if (typeof window.updateSustainabilityScore === "function" && data.sustainability_score !== undefined) {
+                window.updateSustainabilityScore(data.sustainability_score);
+            }
             setRouteStatus("Trip saved to the database", false, true);
             showToast("Trip saved successfully", "good");
             logButton.textContent = "✓ Saved";

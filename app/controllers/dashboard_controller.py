@@ -6,11 +6,71 @@ from flask_login import current_user
 from app.models import account_model
 from app.models.reports_model import get_ai_insights
 
+SUSTAINABILITY_BASELINE = 13.7
+
 
 def landing():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard.dashboard"))
     return render_template("landing.html")
+
+
+def _table_exists(cursor, table_name: str) -> bool:
+    cursor.execute("SHOW TABLES LIKE %s", (table_name,))
+    return cursor.fetchone() is not None
+
+
+def _fetch_sustainability_score(user_id: int) -> float:
+    cursor = account_model.create_cursor()
+    try:
+        parts: list[str] = []
+        params: list[int] = []
+
+        if _table_exists(cursor, "transport_logs"):
+            parts.append("SELECT COALESCE(co2_kg, 0) AS emissions_kg FROM transport_logs WHERE user_id = %s")
+            params.append(user_id)
+
+        if _table_exists(cursor, "electricity_logs"):
+            parts.append("SELECT COALESCE(co2_kg, 0) AS emissions_kg FROM electricity_logs WHERE user_id = %s")
+            params.append(user_id)
+
+        if _table_exists(cursor, "meal_logs"):
+            parts.append("SELECT COALESCE(total_co2, 0) AS emissions_kg FROM meal_logs WHERE user_id = %s")
+            params.append(user_id)
+
+        if _table_exists(cursor, "user_activity"):
+            parts.append(
+                """
+                SELECT COALESCE(co2_kg, 0) AS emissions_kg
+                FROM user_activity
+                WHERE user_id = %s
+                  AND LOWER(category) NOT IN ('transport', 'electricity', 'food')
+                """
+            )
+            params.append(user_id)
+
+        if not parts:
+            return 100.0
+
+        union_sql = " UNION ALL ".join(f"({part.strip()})" for part in parts)
+        cursor.execute(
+            f"""
+            SELECT AVG(emissions_kg) AS user_avg
+            FROM (
+                {union_sql}
+            ) AS activity_rows
+            """,
+            tuple(params),
+        )
+        row = cursor.fetchone() or {}
+        user_avg = float(row.get("user_avg") or 0.0)
+        if user_avg <= 0:
+            return 100.0
+
+        score = 100 - (user_avg / SUSTAINABILITY_BASELINE * 50)
+        return round(max(0.0, min(100.0, score)), 1)
+    finally:
+        cursor.close()
 
 
 def dashboard():
@@ -272,6 +332,7 @@ def dashboard():
         ("Other", other_kg, "#E24B4A"),
     ]
     biggest_source_name, _, biggest_source_color = max(sources, key=lambda item: item[1])
+    sustainability_score = _fetch_sustainability_score(int(uid))
 
     goal_delta = round(total_kg - daily_goal, 1)
     if goal_delta > 0:
@@ -400,7 +461,8 @@ def dashboard():
     return render_template(
         "dashboard/command_center.html",
         guest_mode=False,
-        ai_score=78,
+        sustainability_score=sustainability_score,
+        ai_score=sustainability_score,
         today_total_kg=total_kg,
         monthly_total_display=month_total,
         pct_change_vs_last_month=pct_change_vs_last_month,

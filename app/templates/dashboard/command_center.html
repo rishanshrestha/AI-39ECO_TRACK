@@ -626,26 +626,36 @@
     </div>
   </div>
 
-  <div class="score-widget" aria-label="AI weighted score card">
-    <div class="score-ring-wrap" data-score-widget data-score="{{ ai_score }}" aria-label="Current AI weighted score: {{ ai_score }} out of 100">
+  {% set sustainability_value = sustainability_score | default(ai_score | default(100)) | float %}
+  {% set gauge_color = '#22c55e' if sustainability_value >= 70 else '#eab308' if sustainability_value >= 40 else '#ef4444' %}
+  {% set gauge_circumference = 339.29 %}
+  {% set gauge_offset = gauge_circumference * (1 - (sustainability_value / 100.0)) %}
+  <div class="score-widget" aria-label="Sustainability score card">
+    <div
+      class="score-ring-wrap"
+      data-score-widget
+      data-score="{{ sustainability_value }}"
+      style="--gauge-color: {{ gauge_color }}; --gauge-offset: {{ '%.2f'|format(gauge_offset) }};"
+      aria-label="Current sustainability score: {{ '%.1f'|format(sustainability_value) }} out of 100"
+    >
       <svg class="score-ring" viewBox="0 0 120 120" width="130" height="130" aria-hidden="true" focusable="false">
-        <circle class="ring-track" cx="60" cy="60" r="52" fill="none"></circle>
+        <circle class="ring-track" cx="60" cy="60" r="54" fill="none"></circle>
         <circle
           class="ring-fill"
           cx="60"
           cy="60"
-          r="52"
+          r="54"
           fill="none"
-          stroke-dasharray="326.73"
-          stroke-dashoffset="326.73"
+          stroke-dasharray="{{ '%.2f'|format(gauge_circumference) }}"
+          stroke-dashoffset="{{ '%.2f'|format(gauge_circumference) }}"
         ></circle>
       </svg>
       <div class="ring-label">
-        <span class="ring-score">{{ ai_score }}</span>
+        <span class="ring-score" data-score-value>{{ '%.1f'|format(sustainability_value) }}</span>
         <span class="ring-denom">/ 100</span>
       </div>
     </div>
-    <div class="ring-caption">Sustainability Score</div>
+    <div class="ring-caption">SUSTAINABILITY SCORE</div>
   </div>
 </section>
 
@@ -951,7 +961,7 @@
       alert_count: {{ unread_count | default(0) | tojson }},
       high_severity_alert_count: 0,
       high_severity: 0,
-      score: {{ ai_score | default(78) | tojson }},
+      score: {{ sustainability_score | default(ai_score | default(100)) | tojson }},
       daily_goal: {{ daily_goal | tojson }},
       total_kg: {{ total_kg | tojson }},
       biggest_source_name: {{ biggest_source_name | tojson }},
@@ -967,14 +977,55 @@
 
     const scoreWidget = document.querySelector("[data-score-widget]");
     if (scoreWidget) {
-      const ringFill = scoreWidget.querySelector(".ring-fill");
-      const score = Number(scoreWidget.dataset.score || 0);
-      const boundedScore = Math.max(0, Math.min(100, score));
-      const radius = Number(ringFill.getAttribute("r"));
-      const circumference = 2 * Math.PI * radius;
-      const offset = circumference * (1 - boundedScore / 100);
-      ringFill.style.strokeDasharray = `${circumference}`;
-      ringFill.style.strokeDashoffset = `${offset}`;
+      const scoreValueEl = scoreWidget.querySelector("[data-score-value]");
+      const target = Math.max(0, Math.min(100, Number(scoreWidget.dataset.score || 0)));
+      const duration = 1200;
+      const formatScore = (value) => {
+        const rounded = Math.round(Number(value) * 10) / 10;
+        return Number.isInteger(rounded) ? String(rounded.toFixed(0)) : rounded.toFixed(1);
+      };
+      const updateScoreText = (value) => {
+        if (scoreValueEl) {
+          scoreValueEl.textContent = formatScore(value);
+        }
+      };
+      const animateScore = (fromValue, toValue) => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          updateScoreText(toValue);
+          return;
+        }
+        const start = performance.now();
+        const step = (timestamp) => {
+          const progress = Math.min((timestamp - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = fromValue + (toValue - fromValue) * eased;
+          updateScoreText(current);
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      };
+
+      updateScoreText(0);
+      animateScore(0, target);
+
+      window.updateSustainabilityScore = (nextScore) => {
+        const bounded = Math.max(0, Math.min(100, Number(nextScore || 0)));
+        const radius = 54;
+        const circumference = 2 * Math.PI * radius;
+        const offset = circumference * (1 - bounded / 100);
+        const color = bounded >= 70 ? "#22c55e" : bounded >= 40 ? "#eab308" : "#ef4444";
+        scoreWidget.dataset.score = String(bounded);
+        scoreWidget.style.setProperty("--gauge-color", color);
+        scoreWidget.style.setProperty("--gauge-offset", offset.toFixed(2));
+        updateScoreText(bounded);
+        const ringFill = scoreWidget.querySelector(".ring-fill");
+        if (ringFill) {
+          ringFill.style.strokeDashoffset = offset.toFixed(2);
+          ringFill.style.stroke = color;
+        }
+      };
     }
 
     const trendCanvas = document.getElementById("emissionsTrendChart");

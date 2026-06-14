@@ -9,6 +9,7 @@ from flask_login import current_user, login_required
 from pymysql.err import OperationalError, ProgrammingError
 
 from app.controllers import alerts_controller
+from app.controllers.dashboard_controller import _fetch_sustainability_score
 from app.extensions import csrf, mysql
 from app.models.meal import FoodItem, get_today_emission_total
 from app.models.monthly_trends import refresh_monthly_summary
@@ -241,6 +242,7 @@ def save_meal():
         pass
 
     today_total = get_today_emission_total(current_user.id)
+    sustainability_score = _fetch_sustainability_score(int(current_user.id))
     pct_of_daily = (total_co2 / DAILY_BUDGET_KG * Decimal("100")).quantize(Decimal("0.1"))
     return jsonify(
         {
@@ -249,6 +251,7 @@ def save_meal():
             "total_co2": float(total_co2),
             "today_total_co2": float(today_total),
             "pct_of_daily": float(pct_of_daily),
+            "sustainability_score": sustainability_score,
         }
     )
 

@@ -264,4 +264,4 @@ def electricity_log():
     except Exception:
         pass
 
-    return redirect(url_for("electricity.electricity_home"))
+    return redirect(url_for("dashboard.dashboard"))
