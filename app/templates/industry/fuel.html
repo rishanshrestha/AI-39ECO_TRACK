@@ -6,17 +6,16 @@
 <style>
 /* ── Design tokens ── */
 
-/* Light mode */
 :root {
-  --ink:        #000000;
-  --ink-2:      #1a1a1a;
-  --ink-3:      #555555;
-  --ink-4:      #999999;
+  --ink:        #0f172a;
+  --ink-2:      #334155;
+  --ink-3:      #64748b;
+  --ink-4:      #94a3b8;
   --surface:    #ffffff;
-  --surface-2:  #f7f7f7;
-  --surface-3:  #eeeeee;
-  --border:     rgba(0,0,0,.08);
-  --border-2:   rgba(0,0,0,.13);
+  --surface-2:  #f8fafc;
+  --surface-3:  #eef2f7;
+  --border:     rgba(15,23,42,.08);
+  --border-2:   rgba(15,23,42,.12);
   --green:      #00a86b;
   --green-dim:  #e6f8f2;
   --amber:      #e8900a;
@@ -26,28 +25,28 @@
   --accent:     #1a56db;
   --radius:     10px;
   --radius-lg:  16px;
-  --shadow:     0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
-  --page-bg:    #ffffff;
+  --shadow:     0 1px 3px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.08);
+  --page-bg:    #f8fafc;
 }
 
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink:        #f1f3f8;
-    --ink-2:      #c0c8d8;
-    --ink-3:      #7a8499;
-    --ink-4:      #454d60;
-    --surface:    #181d28;
-    --surface-2:  #1f2533;
-    --surface-3:  #262d3e;
-    --border:     rgba(255,255,255,.07);
-    --border-2:   rgba(255,255,255,.12);
-    --green-dim:  rgba(0,168,107,.15);
-    --amber-dim:  rgba(232,144,10,.15);
-    --red-dim:    rgba(216,53,53,.15);
-    --shadow:     0 1px 4px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.3);
-    --page-bg:    #181d28;
-  }
+html[data-theme="dark"] .ft-page,
+body[data-theme="dark"] .ft-page,
+html[data-bs-theme="dark"] .ft-page,
+body[data-bs-theme="dark"] .ft-page {
+  --ink:        #f1f3f8;
+  --ink-2:      #c0c8d8;
+  --ink-3:      #7a8499;
+  --ink-4:      #5f687c;
+  --surface:    #181d28;
+  --surface-2:  #1f2533;
+  --surface-3:  #262d3e;
+  --border:     rgba(255,255,255,.07);
+  --border-2:   rgba(255,255,255,.12);
+  --green-dim:  rgba(0,168,107,.15);
+  --amber-dim:  rgba(232,144,10,.15);
+  --red-dim:    rgba(216,53,53,.15);
+  --shadow:     0 1px 4px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.3);
+  --page-bg:    #0b121a;
 }
 
 /* ── Reset ── */
@@ -274,9 +273,12 @@ body { background: var(--page-bg); }
 }
 .ft-submit:hover  { opacity: .85; }
 .ft-submit:active { transform: scale(.99); }
-
-@media (prefers-color-scheme: dark) {
-  .ft-submit { background: #fff; color: #0f1117; }
+html[data-theme="dark"] .ft-submit,
+body[data-theme="dark"] .ft-submit,
+html[data-bs-theme="dark"] .ft-submit,
+body[data-bs-theme="dark"] .ft-submit {
+  background: #fff;
+  color: #0f1117;
 }
 
 /* ── Insight card ── */
@@ -582,7 +584,10 @@ const FUEL_KEYS   = ['Diesel', 'Petrol', 'LPG', 'Natural Gas', 'Coal'];
 const FUEL_COLORS = ['#534AB7', '#185FA5', '#0F6E56', '#3B6D11', '#5F5E5A'];
 const quantities  = { Diesel: 0, Petrol: 0, LPG: 0, 'Natural Gas': 0, Coal: 0 };
 
-const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+  || document.documentElement.getAttribute('data-bs-theme') === 'dark'
+  || document.body.getAttribute('data-theme') === 'dark'
+  || document.body.getAttribute('data-bs-theme') === 'dark';
 const tickColor = isDark ? '#454d60' : '#b0b8c8';
 const gridColor = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)';
 

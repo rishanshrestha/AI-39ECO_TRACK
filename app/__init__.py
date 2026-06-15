@@ -88,6 +88,9 @@ def create_app():
             "transport_modes",
             "transport_trips",
             "electricity_logs",
+            "industry_fuel_consumption",
+            "industry_emissions_intensity",
+            "industry_risk",
             "food_items",
             "meal_logs",
             "meal_log_items",
@@ -566,8 +569,10 @@ def create_app():
 
     with app.app_context():
         from app.models.transport_model import ensure_transport_schema
+        from app.models.industry_emission import ensure_industry_schema
 
         ensure_transport_schema()
+        ensure_industry_schema()
         warn_if_critical_tables_missing()
         ensure_user_profile_columns()
         ensure_chat_tables()
