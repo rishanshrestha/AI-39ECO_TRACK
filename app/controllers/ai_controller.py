@@ -1,9 +1,12 @@
 import json
 
+from datetime import date
+
 from flask import current_app, render_template
 from flask_login import current_user, login_required
 
-from app.utils.forecast import build_forecast_page_context, build_prediction_page_context, get_prediction_summary
+from app.utils.anomaly import build_anomaly_page_context
+from app.utils.forecast import build_forecast_page_context, build_prediction_page_context, get_prediction_cache, get_prediction_summary, load_forecast
 
 
 def insights():
@@ -13,7 +16,39 @@ def insights():
 @login_required
 def prediction():
     try:
-        context = build_prediction_page_context(int(current_user.id))
+        predictions = get_prediction_cache(current_user.id)
+        actuals = load_forecast(current_user.id)
+        summary = get_prediction_summary(current_user.id) if predictions else {}
+        no_data = len(predictions) == 0
+
+        predictions = [
+            {**row, "target_date": str(row.get("target_date", ""))}
+            for row in predictions
+        ]
+        actuals = [
+            {**row, "date": str(row.get("date", ""))}
+            for row in actuals
+        ]
+
+        context = {
+            "predictions": predictions,
+            "actuals": actuals,
+            "summary": summary,
+            "today": date.today().isoformat(),
+            "no_data": no_data,
+            "actuals_json": json.dumps(actuals, default=str),
+            "predictions_json": json.dumps(predictions, default=str),
+            "chart_actuals": [],
+            "chart_predictions": [],
+            "chart_prediction_upper": [],
+            "chart_prediction_lower": [],
+            "category_chart": {key: [] for key in ("transport", "electricity", "food", "other")},
+            "chart_today": date.today().isoformat(),
+            "chart_min": "",
+            "chart_max": "",
+            "no_data_message": "Run the forecast notebook first or wait for the scheduler to generate predictions",
+            **summary,
+        }
     except Exception:
         current_app.logger.exception("Prediction page context failed; falling back to empty state")
         context = {
@@ -51,8 +86,6 @@ def prediction():
             "no_data": True,
         }
     try:
-        context["actuals_json"] = json.dumps(context.get("actuals", []), default=str)
-        context["predictions_json"] = json.dumps(context.get("predictions", []), default=str)
         return render_template("ai/prediction.html", **context)
     except Exception:
         current_app.logger.exception("Prediction template render failed; falling back to empty state")
@@ -157,5 +190,33 @@ def recommendations():
     return render_template("ai/recommendations.html")
 
 
+@login_required
 def anomaly():
-    return render_template("ai/anomaly.html")
+    try:
+        context = build_anomaly_page_context(int(current_user.id))
+    except Exception:
+        current_app.logger.exception("Anomaly page context failed; falling back to empty state")
+        context = {
+            "today": date.today().isoformat(),
+            "no_data": True,
+            "days_needed": 7,
+            "anomaly_data": {
+                "status": "insufficient_data",
+                "min_days": 7,
+                "current_days": 0,
+                "anomaly_count": 0,
+                "anomalies": [],
+                "mean_kg": 0.0,
+                "std_kg": 0.0,
+                "upper_threshold": 0.0,
+                "lower_threshold": 0.0,
+                "chart_data": [],
+            },
+            "anomaly_summary": {
+                "total": 0,
+                "high_count": 0,
+                "medium_count": 0,
+                "last_detected": None,
+            },
+        }
+    return render_template("ai/anomaly.html", **context)

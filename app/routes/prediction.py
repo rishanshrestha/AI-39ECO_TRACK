@@ -21,14 +21,13 @@ def prediction_page():
 @login_required
 def prediction_summary():
     try:
-        return jsonify(get_prediction_summary(int(current_user.id)))
+        return jsonify(get_prediction_summary(current_user.id))
     except Exception:
         return jsonify(
             {
                 "next_30_avg": 0.0,
                 "next_90_avg": 0.0,
                 "next_180_avg": 0.0,
-                "predicted_avg": 0.0,
                 "trend_pct": 0.0,
                 "trend_direction": "down",
                 "annual_projection": 0.0,
