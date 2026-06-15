@@ -170,7 +170,7 @@ def login():
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
         flash("Login successful.", "success")
-        return redirect(url_for("dashboard.dashboard"))
+        return redirect(url_for("auth.login"))
 
     return render_template("login.html", auth_layout=True)
 

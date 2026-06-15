@@ -1,0 +1,641 @@
+{% extends "base.html" %}
+
+{% block title %}Industry Emissions Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid mt-4 ied-root">
+
+    <!-- Header -->
+    <div class="card shadow-lg border-0 mb-4 header-card">
+        <div class="card-body text-white rounded">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div>
+                    <h2 class="mb-1 fw-bold">🏭 Industry Emissions Dashboard</h2>
+                    <p class="mb-0 header-subtitle">
+                        Industrial fuel consumption and emissions records
+                    </p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-light text-dark px-3 py-2 rounded-pill fw-semibold">
+                        Live Monitoring
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4 g-3">
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm border-0 h-100 stat-card" style="border-left: 5px solid #667eea;">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">📦 Total Records</div>
+                    <h3 class="stat-primary mt-2 mb-0">{{ data|length }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm border-0 h-100 stat-card" style="border-left: 5px solid #48bb78;">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">⛽ Fuel Types</div>
+                    <h3 class="stat-success mt-2 mb-0">
+                        {{ data|map(attribute='fuel_type')|unique|list|length }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm border-0 h-100 stat-card" style="border-left: 5px solid #f6ad55;">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">📈 Total Quantity</div>
+                    <h3 class="stat-warning mt-2 mb-0">
+                        {{ data|sum(attribute='quantity') if data else 0 }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm border-0 h-100 stat-card" style="border-left: 5px solid #fc8181;">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">🌫️ Total Emissions</div>
+                    <h3 class="stat-danger mt-2 mb-0">
+                        {{ data|sum(attribute='emissions') if data else 0 }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {% if data %}
+
+    <!-- Charts -->
+    <div class="row mb-4 g-3">
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100 chart-card">
+                <div class="card-header border-0 pt-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h5 class="mb-0 fw-semibold">📊 Emissions by Fuel Type</h5>
+                        <small class="text-muted">Total emissions (kg CO₂) grouped by fuel</small>
+                    </div>
+                    <span class="badge ied-badge-soft border">Bar Chart</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="emissionsBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100 chart-card">
+                <div class="card-header border-0 pt-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h5 class="mb-0 fw-semibold">🥧 Fuel Type Distribution</h5>
+                        <small class="text-muted">Share of total emissions</small>
+                    </div>
+                    <span class="badge ied-badge-soft border">Pie Chart</span>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <div class="chart-container chart-container-pie">
+                        <canvas id="fuelPieChart"></canvas>
+                    </div>
+                    <div id="pieLegendStats" class="pie-legend-stats mt-3"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Data Table -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header border-0 pt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h5 class="mb-0 fw-semibold">📋 Emission Intensity Records</h5>
+                <small class="text-muted">Detailed log of fuel consumption and emission factors</small>
+            </div>
+            <span class="badge ied-badge-primary border">
+                {{ data|length }} record{{ data|length != 1 and 's' or '' }}
+            </span>
+        </div>
+
+        <div class="table-responsive emissions-table-wrap">
+
+            <table class="table table-hover mb-0 align-middle emissions-table">
+
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 8%;">ID</th>
+                        <th class="text-center" style="width: 10%;">Fuel ID</th>
+                        <th style="width: 16%;">Fuel Type</th>
+                        <th class="text-end" style="width: 14%;">Quantity</th>
+                        <th class="text-end" style="width: 16%;">Emission Factor</th>
+                        <th class="text-end" style="width: 16%;">Emissions (kg CO₂)</th>
+                        <th style="width: 20%;">Created At</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for row in data %}
+                    <tr>
+                        <td class="text-center text-muted">{{ row.id }}</td>
+                        <td class="text-center">{{ row.fuel_id }}</td>
+                        <td><span class="badge rounded-pill fuel-badge">{{ row.fuel_type|upper }}</span></td>
+                        <td class="text-end">{{ "%.2f"|format(row.quantity) }}</td>
+                        <td class="text-end">{{ "%.4f"|format(row.emission_factor) }}</td>
+                        <td class="text-end"><span class="fw-semibold ied-emission-val">{{ "%.2f"|format(row.emissions) }}</span></td>
+                        <td class="text-muted small">{{ row.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <div class="alert shadow-sm border-0 text-center py-4 ied-empty-alert">
+        <h5 class="mb-0">⚠️ No emission records found.</h5>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<style>
+.ied-root, .ied-root * {
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* ── Default (dark) palette ───────────────────── */
+.ied-root {
+    --ied-bg: #0d1117;
+    --ied-card: #131c2e;
+    --ied-border: #1a2744;
+    --ied-text: #e2e8f0;
+    --ied-text-dim: #94a3b8;
+    --ied-text-faint: #475569;
+    --ied-row-hover: #0f1825;
+    --ied-shadow: rgba(0,0,0,0.45);
+    --ied-bar-tooltip-bg: #0d1117;
+    --ied-pie-border: #131c2e;
+    --ied-axis-tick: #64748b;
+    --ied-axis-title: #94a3b8;
+    --ied-grid-line: rgba(255,255,255,0.04);
+
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+/* ── Light palette ─────────────────────────────
+   Activated whenever the page is in light mode.
+   Covers the common conventions a base.html theme
+   toggle might use: data-bs-theme="light",
+   data-theme="light", or a body/html "light" class. */
+html[data-bs-theme="light"] .ied-root,
+html[data-theme="light"] .ied-root,
+body[data-bs-theme="light"] .ied-root,
+body[data-theme="light"] .ied-root,
+html.light .ied-root,
+body.light .ied-root,
+.ied-root.theme-light {
+    --ied-bg: #f4f6fb;
+    --ied-card: #ffffff;
+    --ied-border: #e2e8f0;
+    --ied-text: #1e293b;
+    --ied-text-dim: #475569;
+    --ied-text-faint: #64748b;
+    --ied-row-hover: #f1f5f9;
+    --ied-shadow: rgba(15,23,42,0.12);
+    --ied-bar-tooltip-bg: #1e293b;
+    --ied-pie-border: #ffffff;
+    --ied-axis-tick: #64748b;
+    --ied-axis-title: #475569;
+    --ied-grid-line: rgba(15,23,42,0.06);
+}
+
+.ied-root .card {
+    background-color: var(--ied-card) !important;
+    border-radius: 12px;
+    color: var(--ied-text);
+}
+
+.header-card .card-body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 1.75rem 2rem;
+}
+.header-subtitle {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.stat-card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    background-color: var(--ied-card) !important;
+}
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0.5rem 1rem var(--ied-shadow) !important;
+}
+.stat-card .card-body {
+    padding: 1.25rem 1.5rem;
+}
+.stat-card h3 {
+    margin-top: 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+}
+.stat-card .text-muted {
+    color: var(--ied-text-dim) !important;
+}
+.stat-primary { color: #6366f1 !important; }
+.stat-success { color: #10b981 !important; }
+.stat-warning { color: #f59e0b !important; }
+.stat-danger  { color: #ef4444 !important; }
+
+.ied-root .card-header {
+    border-radius: 12px 12px 0 0 !important;
+    background-color: var(--ied-card) !important;
+    border-bottom: 1px solid var(--ied-border) !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.ied-root .card-header h5 {
+    color: var(--ied-text);
+}
+.ied-root .card-header small {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--ied-text-faint) !important;
+}
+
+.ied-badge-soft {
+    background: var(--ied-bg) !important;
+    border-color: var(--ied-border) !important;
+    color: #4f83c2 !important;
+}
+.ied-badge-primary {
+    background: rgba(99,102,241,0.12) !important;
+    border-color: rgba(99,102,241,0.25) !important;
+    color: #6366f1 !important;
+}
+
+/* Charts */
+.chart-card .card-body {
+    padding-top: 1rem;
+}
+.chart-container {
+    position: relative;
+    height: 320px;
+    width: 100%;
+}
+.chart-container-pie {
+    height: 240px;
+}
+.pie-legend-stats {
+    border-top: 1px solid var(--ied-border);
+    padding-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--ied-text-dim);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: center;
+}
+.pie-legend-stats .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.pie-legend-stats .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* Table */
+.table-responsive {
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+}
+.ied-root .table {
+    color: var(--ied-text-dim);
+    background-color: transparent;
+}
+.ied-root .table thead th {
+    background-color: var(--ied-bg) !important;
+    color: var(--ied-text-faint) !important;
+    border-bottom: 1px solid var(--ied-border) !important;
+    border-top: none !important;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 800;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.ied-root .table td {
+    border-color: var(--ied-bg) !important;
+    background-color: transparent !important;
+    transition: border-color 0.2s ease;
+}
+.ied-root .table tbody tr:hover td {
+    background-color: var(--ied-row-hover) !important;
+}
+.fuel-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 0.4em 0.9em;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+}
+.ied-emission-val {
+    color: #ef4444;
+}
+.emissions-table-wrap {
+    max-height: 480px;
+    overflow-y: auto;
+}
+.emissions-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.emissions-table th,
+.emissions-table td {
+    padding: 0.75rem 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.emissions-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.emissions-table tbody td {
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ied-empty-alert {
+    background-color: var(--ied-card);
+    color: #f59e0b;
+    border-radius: 12px;
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<script>
+{% if data %}
+const rawData = [
+    {% for row in data %}
+    { fuel_type: "{{ row.fuel_type|upper }}", emissions: {{ row.emissions|default(0) }} },
+    {% endfor %}
+];
+
+const aggregated = {};
+rawData.forEach(item => {
+    if (!aggregated[item.fuel_type]) {
+        aggregated[item.fuel_type] = 0;
+    }
+    aggregated[item.fuel_type] += item.emissions;
+});
+
+const ied_labels = Object.keys(aggregated);
+const ied_values = Object.values(aggregated);
+
+const ied_colors = [
+    '#667eea', '#f6ad55', '#48bb78', '#fc8181',
+    '#4299e1', '#ed64a6', '#9f7aea', '#38b2ac'
+];
+
+let ied_barChart = null;
+let ied_pieChart = null;
+
+/* ── Read current theme colors from CSS variables ── */
+function ied_getThemeColors() {
+    const root = document.querySelector('.ied-root') || document.documentElement;
+    const cs = getComputedStyle(root);
+    return {
+        bg: cs.getPropertyValue('--ied-bg').trim() || '#0d1117',
+        card: cs.getPropertyValue('--ied-card').trim() || '#131c2e',
+        border: cs.getPropertyValue('--ied-border').trim() || '#1a2744',
+        axisTick: cs.getPropertyValue('--ied-axis-tick').trim() || '#64748b',
+        axisTitle: cs.getPropertyValue('--ied-axis-title').trim() || '#94a3b8',
+        gridLine: cs.getPropertyValue('--ied-grid-line').trim() || 'rgba(255,255,255,0.04)',
+        tooltipBg: cs.getPropertyValue('--ied-bar-tooltip-bg').trim() || '#0d1117',
+        pieBorder: cs.getPropertyValue('--ied-pie-border').trim() || '#131c2e',
+        text: cs.getPropertyValue('--ied-text').trim() || '#e2e8f0'
+    };
+}
+
+/* ── Build / rebuild both charts using current theme colors ── */
+function ied_renderCharts() {
+    const t = ied_getThemeColors();
+
+    if (ied_barChart) ied_barChart.destroy();
+    if (ied_pieChart) ied_pieChart.destroy();
+
+    // ---- Bar Chart ----
+    const barCtx = document.getElementById('emissionsBarChart').getContext('2d');
+
+    const barGradients = ied_labels.map((_, i) => {
+        const baseColor = ied_colors[i % ied_colors.length];
+        const gradient = barCtx.createLinearGradient(0, 0, 0, 320);
+        gradient.addColorStop(0, baseColor);
+        gradient.addColorStop(1, baseColor + '55');
+        return gradient;
+    });
+
+    ied_barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: ied_labels,
+            datasets: [{
+                label: 'Emissions (kg CO₂)',
+                data: ied_values,
+                backgroundColor: barGradients,
+                borderColor: ied_labels.map((_, i) => ied_colors[i % ied_colors.length]),
+                borderWidth: 1.5,
+                borderRadius: 8,
+                maxBarThickness: 60
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.border,
+                    borderWidth: 1,
+                    padding: 10,
+                    cornerRadius: 10,
+                    titleFont: { weight: 'bold' },
+                    callbacks: {
+                        label: ctx => `Emissions: ${ctx.parsed.y.toLocaleString(undefined, {maximumFractionDigits: 2})} kg CO₂`
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: t.gridLine },
+                    ticks: {
+                        color: t.axisTick,
+                        callback: value => value.toLocaleString()
+                    },
+                    title: {
+                        display: true,
+                        text: 'Emissions (kg CO₂)',
+                        color: t.axisTitle,
+                        font: { size: 12, weight: '600' }
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: t.axisTick },
+                    title: {
+                        display: true,
+                        text: 'Fuel Type',
+                        color: t.axisTitle,
+                        font: { size: 12, weight: '600' }
+                    }
+                }
+            }
+        }
+    });
+
+    // ---- Pie Chart ----
+    ied_pieChart = new Chart(document.getElementById('fuelPieChart'), {
+        type: 'pie',
+        data: {
+            labels: ied_labels,
+            datasets: [{
+                data: ied_values,
+                backgroundColor: ied_colors,
+                borderColor: t.pieBorder,
+                borderWidth: 2,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: t.tooltipBg,
+                    borderColor: t.border,
+                    borderWidth: 1,
+                    padding: 10,
+                    cornerRadius: 10,
+                    callbacks: {
+                        label: ctx => {
+                            const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                            return `${ctx.label}: ${ctx.parsed.toLocaleString(undefined, {maximumFractionDigits: 2})} kg (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+ied_renderCharts();
+
+// ---- Custom legend with percentages below pie chart ----
+const ied_total = ied_values.reduce((a, b) => a + b, 0);
+const ied_legendContainer = document.getElementById('pieLegendStats');
+ied_labels.forEach((label, i) => {
+    const pct = ied_total > 0 ? ((ied_values[i] / ied_total) * 100).toFixed(1) : '0.0';
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `
+        <span class="legend-dot" style="background:${ied_colors[i % ied_colors.length]}"></span>
+        <span>${label}: <strong>${pct}%</strong></span>
+    `;
+    ied_legendContainer.appendChild(item);
+});
+
+/* ──────────────────────────────────────────────────────────
+   THEME SYNC
+   Re-render charts whenever the page theme changes — whether
+   triggered by base.html's global navbar 🌙/☀️ toggle, or by
+   this dashboard's own toggle (if present), or by direct
+   attribute/class changes on <html>/<body>.
+   ────────────────────────────────────────────────────────── */
+function ied_rerenderSoon() {
+    // wait a tick so CSS variables have updated before reading them
+    requestAnimationFrame(() => requestAnimationFrame(ied_renderCharts));
+}
+
+['themechange', 'theme-change', 'themeToggled', 'darkmode-toggle'].forEach(evt => {
+    window.addEventListener(evt, ied_rerenderSoon);
+    document.addEventListener(evt, ied_rerenderSoon);
+});
+
+const ied_themeObserver = new MutationObserver(muts => {
+    for (const m of muts) {
+        if (m.type === 'attributes' &&
+            ['data-bs-theme', 'data-theme', 'class'].includes(m.attributeName)) {
+            ied_rerenderSoon();
+            break;
+        }
+    }
+});
+ied_themeObserver.observe(document.documentElement, { attributes: true });
+ied_themeObserver.observe(document.body, { attributes: true });
+
+/* ──────────────────────────────────────────────────────────
+   Optional own 🌙/☀️ toggle for this dashboard.
+   If base.html's navbar already exposes a toggle button/icon
+   (e.g. #themeToggle, .theme-toggle, [data-theme-toggle]),
+   clicking either one flips the same shared attribute and
+   dispatches "themechange" so the other stays in sync too.
+   ────────────────────────────────────────────────────────── */
+function ied_setTheme(mode) {
+    document.documentElement.setAttribute('data-bs-theme', mode);
+    document.documentElement.setAttribute('data-theme', mode);
+    document.body.classList.toggle('light', mode === 'light');
+    document.documentElement.classList.toggle('light', mode === 'light');
+    try { localStorage.setItem('theme', mode); } catch (e) {}
+
+    // Sync any navbar toggle icon (🌙/☀️) that base.html renders
+    document.querySelectorAll('[data-theme-toggle], #themeToggle, .theme-toggle').forEach(btn => {
+        btn.textContent = mode === 'light' ? '🌙' : '☀️';
+        btn.setAttribute('aria-pressed', mode === 'light' ? 'false' : 'true');
+    });
+
+    const evt = new CustomEvent('themechange', { detail: { theme: mode } });
+    window.dispatchEvent(evt);
+    document.dispatchEvent(evt);
+}
+
+document.querySelectorAll('.ied-root [data-theme-toggle], .ied-root .theme-toggle, .ied-root #themeToggle')
+    .forEach(btn => {
+        btn.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-bs-theme')
+                || document.documentElement.getAttribute('data-theme')
+                || 'dark';
+            ied_setTheme(current === 'light' ? 'dark' : 'light');
+        });
+    });
+{% endif %}
+</script>
+
+{% endblock %}

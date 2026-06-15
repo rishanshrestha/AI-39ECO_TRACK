@@ -1,0 +1,697 @@
+{% extends "base.html" %}
+
+{% block title %}Fuel Tracker — EcoTrack{% endblock %}
+
+{% block content %}
+<style>
+/* ── Design tokens ── */
+
+/* Light mode */
+:root {
+  --ink:        #000000;
+  --ink-2:      #1a1a1a;
+  --ink-3:      #555555;
+  --ink-4:      #999999;
+  --surface:    #ffffff;
+  --surface-2:  #f7f7f7;
+  --surface-3:  #eeeeee;
+  --border:     rgba(0,0,0,.08);
+  --border-2:   rgba(0,0,0,.13);
+  --green:      #00a86b;
+  --green-dim:  #e6f8f2;
+  --amber:      #e8900a;
+  --amber-dim:  #fef3e0;
+  --red:        #d83535;
+  --red-dim:    #fdeaea;
+  --accent:     #1a56db;
+  --radius:     10px;
+  --radius-lg:  16px;
+  --shadow:     0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+  --page-bg:    #ffffff;
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink:        #f1f3f8;
+    --ink-2:      #c0c8d8;
+    --ink-3:      #7a8499;
+    --ink-4:      #454d60;
+    --surface:    #181d28;
+    --surface-2:  #1f2533;
+    --surface-3:  #262d3e;
+    --border:     rgba(255,255,255,.07);
+    --border-2:   rgba(255,255,255,.12);
+    --green-dim:  rgba(0,168,107,.15);
+    --amber-dim:  rgba(232,144,10,.15);
+    --red-dim:    rgba(216,53,53,.15);
+    --shadow:     0 1px 4px rgba(0,0,0,.3), 0 6px 24px rgba(0,0,0,.3);
+    --page-bg:    #181d28;
+  }
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Body ── */
+body { background: var(--page-bg); }
+
+/* ── Page ── */
+.ft-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--page-bg);
+}
+
+/* ── Header ── */
+.ft-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  gap: 1rem;
+}
+.ft-header__text {}
+.ft-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+.ft-eyebrow-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 2.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+.ft-title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.ft-sub {
+  font-size: 14px;
+  color: var(--ink-3);
+  margin-top: 5px;
+}
+.ft-header__meta {
+  flex-shrink: 0;
+  text-align: right;
+}
+.ft-total-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-4);
+  margin-bottom: 3px;
+}
+.ft-total-num {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  color: var(--ink);
+  line-height: 1;
+  transition: color .25s;
+}
+.ft-total-unit {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+
+/* ── Card ── */
+.ft-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+.ft-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.ft-card__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -.01em;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ft-card__icon {
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  background: var(--surface-3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+
+/* ── Fuel selector ── */
+.fuel-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin-bottom: 1.25rem;
+}
+.fuel-chip {
+  position: relative;
+  cursor: pointer;
+}
+.fuel-chip input[type="radio"] {
+  position: absolute; opacity: 0; width: 0; height: 0;
+}
+.fuel-chip__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 4px 9px;
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border-2);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+  text-align: center;
+  user-select: none;
+}
+.fuel-chip__label:hover {
+  border-color: var(--ink-3);
+  background: var(--surface);
+}
+.fuel-chip input:checked + .fuel-chip__label {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(26,86,219,.12);
+}
+.fuel-chip__emoji { font-size: 18px; line-height: 1; }
+.fuel-chip__name  { font-size: 10px; font-weight: 500; color: var(--ink-3); }
+.fuel-chip input:checked + .fuel-chip__label .fuel-chip__name { color: var(--accent); }
+.fuel-chip__factor {
+  font-size: 9px;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+
+/* ── Form fields ── */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ft-field { display: flex; flex-direction: column; gap: 5px; }
+.ft-field.full { grid-column: 1 / -1; }
+.ft-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.ft-input, .ft-select, .ft-textarea {
+  background: var(--surface-2);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  font-family: inherit;
+  width: 100%;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none;
+}
+.ft-input:focus, .ft-select:focus, .ft-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26,86,219,.10);
+  background: var(--surface);
+}
+.ft-textarea { resize: vertical; min-height: 68px; }
+.ft-select {
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8194' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+/* ── Hidden fuel_type input driven by chip ── */
+#fuel_type_hidden { display: none; }
+
+/* ── Submit button ── */
+.ft-submit {
+  width: 100%;
+  padding: 13px;
+  border-radius: var(--radius);
+  border: none;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  transition: opacity .15s, transform .1s;
+  margin-top: 1rem;
+  letter-spacing: -.01em;
+}
+.ft-submit:hover  { opacity: .85; }
+.ft-submit:active { transform: scale(.99); }
+
+@media (prefers-color-scheme: dark) {
+  .ft-submit { background: #fff; color: #0f1117; }
+}
+
+/* ── Insight card ── */
+.insight-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.25rem;
+  align-items: start;
+}
+.insight-msg {
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.7;
+  min-height: 42px;
+}
+.intensity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.intensity-label {
+  font-size: 11px;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+.intensity-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.intensity-fill {
+  height: 100%;
+  border-radius: 99px;
+  width: 0%;
+  transition: width .4s ease, background .3s ease;
+}
+.score-block { text-align: right; }
+.score-big {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  color: var(--ink);
+  line-height: 1;
+  transition: color .2s;
+}
+.score-big.--green { color: var(--green); }
+.score-big.--amber { color: var(--amber); }
+.score-big.--red   { color: var(--red); }
+.score-unit {
+  font-size: 12px;
+  color: var(--ink-4);
+  margin-top: 3px;
+}
+.status-pill {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.status-pill.--green { background: var(--green-dim); color: var(--green); }
+.status-pill.--amber { background: var(--amber-dim); color: var(--amber); }
+.status-pill.--red   { background: var(--red-dim);   color: var(--red);   }
+
+/* ── Chart ── */
+.chart-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+</style>
+
+<div class="ft-page">
+
+  <!-- ── Header ── -->
+  <div class="ft-header">
+    <div class="ft-header__text">
+      <div class="ft-eyebrow">
+        <span class="ft-eyebrow-dot"></span> Live carbon tracking
+      </div>
+      <h1 class="ft-title">Fuel tracker</h1>
+      <p class="ft-sub">Log usage and see your CO₂ impact in real time</p>
+    </div>
+    <div class="ft-header__meta">
+      <div class="ft-total-label">Session CO₂</div>
+      <div class="ft-total-num" id="sessionTotal">—</div>
+      <div class="ft-total-unit">kg emitted</div>
+    </div>
+  </div>
+
+  <!-- ── Log form ── -->
+  <form action="/industry/fuel/save" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="fuel_type" id="fuel_type">
+
+    <div class="ft-card">
+      <div class="ft-card__header">
+        <div class="ft-card__title">
+          <div class="ft-card__icon">⛽</div>
+          Choose fuel
+        </div>
+      </div>
+
+      <!-- Fuel chips -->
+      <div class="fuel-grid">
+        <label class="fuel-chip">
+          <input type="radio" name="_fuel_chip" value="Diesel" onchange="selectFuel(this)">
+          <span class="fuel-chip__label">
+            <span class="fuel-chip__emoji">🛢️</span>
+            <span class="fuel-chip__name">Diesel</span>
+            <span class="fuel-chip__factor">2.68 kg/L</span>
+          </span>
+        </label>
+        <label class="fuel-chip">
+          <input type="radio" name="_fuel_chip" value="Petrol" onchange="selectFuel(this)">
+          <span class="fuel-chip__label">
+            <span class="fuel-chip__emoji">⛽</span>
+            <span class="fuel-chip__name">Petrol</span>
+            <span class="fuel-chip__factor">2.31 kg/L</span>
+          </span>
+        </label>
+        <label class="fuel-chip">
+          <input type="radio" name="_fuel_chip" value="LPG" onchange="selectFuel(this)">
+          <span class="fuel-chip__label">
+            <span class="fuel-chip__emoji">🔵</span>
+            <span class="fuel-chip__name">LPG</span>
+            <span class="fuel-chip__factor">1.51 kg/L</span>
+          </span>
+        </label>
+        <label class="fuel-chip">
+          <input type="radio" name="_fuel_chip" value="Natural Gas" onchange="selectFuel(this)">
+          <span class="fuel-chip__label">
+            <span class="fuel-chip__emoji">🔥</span>
+            <span class="fuel-chip__name">Nat. Gas</span>
+            <span class="fuel-chip__factor">1.20 kg/m³</span>
+          </span>
+        </label>
+        <label class="fuel-chip">
+          <input type="radio" name="_fuel_chip" value="Coal" onchange="selectFuel(this)">
+          <span class="fuel-chip__label">
+            <span class="fuel-chip__emoji">🪨</span>
+            <span class="fuel-chip__name">Coal</span>
+            <span class="fuel-chip__factor">3.50 kg/kg</span>
+          </span>
+        </label>
+      </div>
+
+      <!-- Quantity / unit / date -->
+      <div class="form-row">
+        <div class="ft-field">
+          <label class="ft-label" for="quantity">Quantity</label>
+          <input class="ft-input"
+                 type="number" step="0.01" min="0"
+                 name="quantity" id="quantity"
+                 placeholder="0.00"
+                 oninput="recalc()" required>
+        </div>
+        <div class="ft-field">
+          <label class="ft-label" for="unit">Unit</label>
+          <select class="ft-select" name="unit" id="unit">
+            <option>Liters</option>
+            <option>Kg</option>
+            <option>Ton</option>
+            <option>m³</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="ft-field">
+          <label class="ft-label" for="entry_date">Date</label>
+          <input class="ft-input" type="date" name="entry_date" id="entry_date">
+        </div>
+        <div class="ft-field">
+          <label class="ft-label" for="source">Source / location</label>
+          <input class="ft-input" type="text" name="source" id="source" placeholder="e.g. Site A, vehicle #3">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="ft-field full">
+          <label class="ft-label" for="notes">Notes</label>
+          <textarea class="ft-textarea" name="notes" id="notes" placeholder="Optional notes…"></textarea>
+        </div>
+      </div>
+
+      <button class="ft-submit" type="submit">
+        💾 Save record
+      </button>
+    </div>
+
+  </form>
+
+  <!-- ── AI Insight card ── -->
+  <div class="ft-card">
+    <div class="ft-card__header">
+      <div class="ft-card__title">
+        <div class="ft-card__icon">🌿</div>
+        Carbon insight
+      </div>
+      <span id="statusPill" class="status-pill" style="display:none"></span>
+    </div>
+    <div class="insight-card">
+      <div>
+        <p class="insight-msg" id="insightMsg">
+          Pick a fuel type to see your real-time emissions insight.
+        </p>
+        <div class="intensity-row">
+          <span class="intensity-label">Intensity</span>
+          <div class="intensity-track">
+            <div class="intensity-fill" id="intensityFill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="score-block">
+        <div class="score-big" id="scoreNum">—</div>
+        <div class="score-unit">kg CO₂</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Chart card ── -->
+  <div class="ft-card">
+    <div class="chart-top">
+      <div class="ft-card__title">
+        <div class="ft-card__icon">📊</div>
+        Usage this session
+      </div>
+      <div class="chart-legend" id="chartLegend"></div>
+    </div>
+    <div style="position:relative;width:100%;height:200px">
+      <canvas id="fuelChart"
+              role="img"
+              aria-label="Bar chart showing CO2 emissions by fuel type logged this session">
+        No entries logged yet.
+      </canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ── Set today's date ── */
+document.getElementById('entry_date').value = new Date().toISOString().split('T')[0];
+
+/* ── Emission factors ── */
+const FACTORS = {
+  'Diesel':      2.68,
+  'Petrol':      2.31,
+  'LPG':         1.51,
+  'Natural Gas': 12.75,
+  'Coal':        3.50,
+};
+const MAX_FACTOR = 3.50;
+
+/* ── Insight copy ── */
+const MSGS = {
+  'Diesel':
+    'Diesel emits 2.68 kg CO₂ per litre — the highest of the liquid fuels. ' +
+    'Reducing idle time and optimising load cycles can cut this significantly.',
+  'Petrol':
+    'Petrol produces 2.31 kg CO₂ per litre. ' +
+    'Avoiding cold-engine starts and reducing short trips has the biggest impact.',
+  'LPG':
+    'LPG is a cleaner-burning option at 1.51 kg CO₂/litre — about 44 % lower than diesel. ' +
+    'A solid choice wherever diesel can be swapped.',
+  'Natural Gas':
+    'Natural gas sits at 2.75 kg CO₂/m³ — the lowest emitter here. ' +
+    'Prioritise this wherever infrastructure allows.',
+  'Coal':
+    'Coal is the most carbon-intensive fuel at 3.50 kg CO₂/kg. ' +
+    'Transitioning away from coal delivers the single largest emissions reduction.',
+};
+
+/* ── Chart setup ── */
+const FUEL_KEYS   = ['Diesel', 'Petrol', 'LPG', 'Natural Gas', 'Coal'];
+const FUEL_COLORS = ['#534AB7', '#185FA5', '#0F6E56', '#3B6D11', '#5F5E5A'];
+const quantities  = { Diesel: 0, Petrol: 0, LPG: 0, 'Natural Gas': 0, Coal: 0 };
+
+const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+const tickColor = isDark ? '#454d60' : '#b0b8c8';
+const gridColor = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)';
+
+const chart = new Chart(document.getElementById('fuelChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Diesel', 'Petrol', 'LPG', 'Nat. Gas', 'Coal'],
+    datasets: [{
+      label: 'CO₂ (kg)',
+      data: FUEL_KEYS.map(k => quantities[k]),
+      backgroundColor: FUEL_COLORS.map(c => c + 'cc'),
+      borderColor: FUEL_COLORS,
+      borderWidth: 1,
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: {
+        ticks: { color: tickColor, font: { size: 11 } },
+        grid:  { display: false },
+      },
+      y: {
+        ticks: { color: tickColor, font: { size: 11 }, callback: v => v + ' kg' },
+        grid:  { color: gridColor },
+        beginAtZero: true,
+      }
+    }
+  }
+});
+
+/* Build legend */
+function buildLegend() {
+  document.getElementById('chartLegend').innerHTML = FUEL_KEYS.map((k, i) =>
+    `<span>
+      <span class="legend-dot" style="background:${FUEL_COLORS[i]}"></span>
+      ${k === 'Natural Gas' ? 'Nat. Gas' : k}
+    </span>`
+  ).join('');
+}
+buildLegend();
+
+/* ── State ── */
+let activeFuel = '';
+let sessionTotal = 0;
+
+/* ── Fuel chip selection ── */
+function selectFuel(radio) {
+  activeFuel = radio.value;
+  document.getElementById('fuel_type').value = activeFuel;
+  recalc();
+}
+
+/* ── Recalculate ── */
+function recalc() {
+  const fuel = activeFuel;
+  const qty  = parseFloat(document.getElementById('quantity').value) || 0;
+
+  if (!fuel) return;
+
+  /* Insight text */
+  document.getElementById('insightMsg').textContent = MSGS[fuel];
+
+  /* CO₂ score */
+  const co2   = qty > 0 ? qty * FACTORS[fuel] : 0;
+  const co2Str = qty > 0 ? co2.toFixed(2) : '—';
+
+  const scoreEl = document.getElementById('scoreNum');
+  scoreEl.textContent = co2Str;
+
+  /* Colour class */
+  const f = FACTORS[fuel];
+  const cls = f >= 3 ? '--red' : f >= 2 ? '--amber' : '--green';
+  scoreEl.className = 'score-big ' + cls;
+
+  /* Intensity bar */
+  const pct = (f / MAX_FACTOR) * 100;
+  const fill = document.getElementById('intensityFill');
+  fill.style.width = pct.toFixed(1) + '%';
+  fill.style.background = f >= 3 ? '#d83535' : f >= 2 ? '#e8900a' : '#00a86b';
+
+  /* Status pill */
+  const pill = document.getElementById('statusPill');
+  const [pillCls, pillTxt] =
+    f >= 3   ? ['--red',   'HIGH IMPACT']   :
+    f >= 2   ? ['--amber', 'MED IMPACT']    :
+               ['--green', 'LOW IMPACT'];
+  pill.className = 'status-pill ' + pillCls;
+  pill.textContent = pillTxt;
+  pill.style.display = 'inline-block';
+
+  /* Session total (running sum) */
+  if (qty > 0) {
+    quantities[fuel] = co2;
+    sessionTotal = Object.values(quantities).reduce((a, b) => a + b, 0);
+    document.getElementById('sessionTotal').textContent = sessionTotal.toFixed(2);
+
+    chart.data.datasets[0].data = FUEL_KEYS.map(k => quantities[k]);
+    chart.update();
+  }
+
+  /* Auto-fill notes */
+  const notesEl = document.getElementById('notes');
+  if (!notesEl.value) notesEl.value = MSGS[fuel];
+}
+</script>
+
+{% endblock %}

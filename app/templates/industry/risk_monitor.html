@@ -1,0 +1,868 @@
+{% extends "base.html" %}
+{% block title %}Risk Monitor Dashboard{% endblock %}
+
+{% block content %}
+<style>
+/* ════════════════════════════════════════════════
+   THEME VARIABLES
+   ════════════════════════════════════════════════ */
+#rm-root {
+    --rm-bg: #0d1117;
+    --rm-card-bg: #131c2e;
+    --rm-card-border: #1a2744;
+    --rm-header-grad: linear-gradient(135deg, #161b27 0%, #1e2a45 50%, #0f2040 100%);
+    --rm-header-border: #1e3a5f;
+    --rm-text-primary: #f1f5f9;
+    --rm-text-secondary: #64748b;
+    --rm-text-muted: #475569;
+    --rm-text-faint: #334155;
+    --rm-table-row-bg: #94a3b8;
+    --rm-table-head-bg: #0d1117;
+    --rm-table-hover-bg: #0f1825;
+    --rm-chip-badge-bg: #0f1a2e;
+    --rm-grid-line: rgba(255,255,255,0.04);
+    --rm-tooltip-bg: #0d1117;
+    --rm-toggle-bg: #1a2744;
+    --rm-toggle-icon: #fbbf24;
+}
+
+#rm-root[data-theme="light"] {
+    --rm-bg: #f3f5f9;
+    --rm-card-bg: #ffffff;
+    --rm-card-border: #e2e8f0;
+    --rm-header-grad: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #dbeafe 100%);
+    --rm-header-border: #c7d2fe;
+    --rm-text-primary: #0f172a;
+    --rm-text-secondary: #64748b;
+    --rm-text-muted: #94a3b8;
+    --rm-text-faint: #cbd5e1;
+    --rm-table-row-bg: #475569;
+    --rm-table-head-bg: #f8fafc;
+    --rm-table-hover-bg: #f1f5f9;
+    --rm-chip-badge-bg: #eef2ff;
+    --rm-grid-line: rgba(15,23,42,0.05);
+    --rm-tooltip-bg: #ffffff;
+    --rm-toggle-bg: #e2e8f0;
+    --rm-toggle-icon: #6366f1;
+}
+
+/* ════════════════════════════════════════════════
+   RESET — defeat Bootstrap completely
+   ════════════════════════════════════════════════ */
+#rm-root, #rm-root * {
+    box-sizing: border-box !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+}
+#rm-root {
+    background: var(--rm-bg) !important;
+    min-height: 100vh !important;
+    padding: 28px 24px !important;
+    margin: 0 !important;
+    transition: background 0.25s ease !important;
+}
+
+/* ════════════════════════════════════════════════
+   HEADER
+   ════════════════════════════════════════════════ */
+.rm-header {
+    background: var(--rm-header-grad) !important;
+    border: 1px solid var(--rm-header-border) !important;
+    border-radius: 20px !important;
+    padding: 28px 32px !important;
+    margin-bottom: 24px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+    transition: background 0.25s ease, border-color 0.25s ease !important;
+}
+.rm-header::after {
+    content: '' !important;
+    position: absolute !important;
+    top: -60px !important; right: -60px !important;
+    width: 220px !important; height: 220px !important;
+    background: radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%) !important;
+    pointer-events: none !important;
+}
+.rm-header-title {
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    color: var(--rm-text-primary) !important;
+    margin: 0 0 4px 0 !important;
+    letter-spacing: -0.4px !important;
+    line-height: 1.2 !important;
+}
+.rm-header-sub {
+    font-size: 13px !important;
+    color: var(--rm-text-secondary) !important;
+    margin: 0 !important;
+    font-weight: 400 !important;
+}
+.rm-header-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+.rm-live-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    background: rgba(74,222,128,0.1) !important;
+    border: 1px solid rgba(74,222,128,0.25) !important;
+    color: #4ade80 !important;
+    padding: 8px 16px !important;
+    border-radius: 50px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+}
+.rm-live-dot {
+    width: 7px !important; height: 7px !important;
+    background: #4ade80 !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    animation: rm-pulse 2s infinite !important;
+}
+@keyframes rm-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(74,222,128,0.7) !important; }
+    70%  { box-shadow: 0 0 0 6px rgba(74,222,128,0) !important; }
+    100% { box-shadow: 0 0 0 0 rgba(74,222,128,0) !important; }
+}
+
+/* ── THEME TOGGLE ── */
+.rm-theme-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    background: var(--rm-toggle-bg) !important;
+    border: 1px solid var(--rm-card-border) !important;
+    cursor: pointer !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    transition: background 0.25s ease, transform 0.2s ease, border-color 0.25s ease !important;
+    user-select: none !important;
+    color: var(--rm-toggle-icon) !important;
+}
+.rm-theme-toggle:hover {
+    transform: scale(1.08) rotate(-10deg) !important;
+}
+.rm-theme-toggle:active {
+    transform: scale(0.94) !important;
+}
+
+/* ════════════════════════════════════════════════
+   SECTION EYEBROW
+   ════════════════════════════════════════════════ */
+.rm-eyebrow {
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    color: #4f46e5 !important;
+    margin: 0 0 12px 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+.rm-eyebrow::after {
+    content: '' !important;
+    flex: 1 !important;
+    height: 1px !important;
+    background: linear-gradient(90deg, var(--rm-card-border) 0%, transparent 100%) !important;
+}
+
+/* ════════════════════════════════════════════════
+   STAT CARDS GRID
+   ════════════════════════════════════════════════ */
+.rm-stat-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 12px !important;
+    margin-bottom: 24px !important;
+}
+@media (max-width: 1200px) { .rm-stat-grid { grid-template-columns: repeat(3, 1fr) !important; } }
+@media (max-width: 600px)  { .rm-stat-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+
+.rm-stat {
+    background: var(--rm-card-bg) !important;
+    border: 1px solid var(--rm-card-border) !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.25s ease !important;
+    cursor: default !important;
+}
+.rm-stat:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35) !important;
+}
+.rm-stat-accent { height: 3px !important; width: 100% !important; display: block !important; }
+.rm-stat-inner {
+    padding: 18px 14px 16px !important;
+    text-align: center !important;
+}
+.rm-stat-icon { font-size: 22px !important; display: block !important; margin-bottom: 8px !important; line-height: 1 !important; }
+.rm-stat-lbl {
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: var(--rm-text-muted) !important;
+    margin-bottom: 6px !important;
+    display: block !important;
+}
+.rm-stat-val {
+    font-size: 20px !important;
+    font-weight: 900 !important;
+    display: block !important;
+    line-height: 1.1 !important;
+    letter-spacing: -0.5px !important;
+}
+.rm-stat-unit {
+    font-size: 10px !important;
+    color: var(--rm-text-faint) !important;
+    font-weight: 500 !important;
+    display: block !important;
+    margin-top: 3px !important;
+}
+
+/* per-fuel colours */
+.rm-s-diesel  .rm-stat-accent { background: linear-gradient(90deg, #3b82f6, #60a5fa) !important; }
+.rm-s-petrol  .rm-stat-accent { background: linear-gradient(90deg, #10b981, #34d399) !important; }
+.rm-s-coal    .rm-stat-accent { background: linear-gradient(90deg, #94a3b8, #cbd5e1) !important; }
+.rm-s-natgas  .rm-stat-accent { background: linear-gradient(90deg, #f59e0b, #fbbf24) !important; }
+.rm-s-lpg     .rm-stat-accent { background: linear-gradient(90deg, #ec4899, #f472b6) !important; }
+.rm-s-risk    .rm-stat-accent { background: linear-gradient(90deg, #8b5cf6, #a78bfa) !important; }
+
+.rm-s-diesel  .rm-stat-val { color: #60a5fa !important; }
+.rm-s-petrol  .rm-stat-val { color: #34d399 !important; }
+.rm-s-coal    .rm-stat-val { color: #94a3b8 !important; }
+.rm-s-natgas  .rm-stat-val { color: #fbbf24 !important; }
+.rm-s-lpg     .rm-stat-val { color: #f472b6 !important; }
+.rm-s-risk.risk-low  .rm-stat-val { color: #4ade80 !important; }
+.rm-s-risk.risk-med  .rm-stat-val { color: #fbbf24 !important; }
+.rm-s-risk.risk-high .rm-stat-val { color: #f87171 !important; }
+
+/* ════════════════════════════════════════════════
+   CHARTS ROW
+   ════════════════════════════════════════════════ */
+.rm-charts-row {
+    display: grid !important;
+    grid-template-columns: 1.6fr 1fr 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 24px !important;
+}
+@media (max-width: 1100px) { .rm-charts-row { grid-template-columns: 1fr 1fr !important; } }
+@media (max-width: 700px)  { .rm-charts-row { grid-template-columns: 1fr !important; } }
+
+.rm-chart-card {
+    background: var(--rm-card-bg) !important;
+    border: 1px solid var(--rm-card-border) !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+    transition: background 0.25s ease, border-color 0.25s ease !important;
+}
+.rm-chart-hd {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    margin-bottom: 14px !important;
+    gap: 8px !important;
+}
+.rm-chart-hd-title {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: var(--rm-text-primary) !important;
+    margin: 0 0 2px 0 !important;
+    display: block !important;
+}
+.rm-chart-hd-sub {
+    font-size: 11px !important;
+    color: var(--rm-text-muted) !important;
+    font-weight: 400 !important;
+    display: block !important;
+}
+.rm-chart-badge {
+    background: var(--rm-chip-badge-bg) !important;
+    border: 1px solid var(--rm-header-border) !important;
+    color: #4f83c2 !important;
+    padding: 3px 10px !important;
+    border-radius: 50px !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+.rm-chart-wrap {
+    position: relative !important;
+    width: 100% !important;
+    height: 200px !important;
+}
+.rm-chart-wrap canvas {
+    max-width: 100% !important;
+}
+
+/* ════════════════════════════════════════════════
+   TABLE
+   ════════════════════════════════════════════════ */
+.rm-table-card {
+    background: var(--rm-card-bg) !important;
+    border: 1px solid var(--rm-card-border) !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+    overflow: hidden !important;
+    transition: background 0.25s ease, border-color 0.25s ease !important;
+}
+.rm-table-hd {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 16px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+}
+.rm-table-hd-title {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: var(--rm-text-primary) !important;
+    margin: 0 !important;
+}
+.rm-rec-badge {
+    background: rgba(99,102,241,0.12) !important;
+    border: 1px solid rgba(99,102,241,0.25) !important;
+    color: #818cf8 !important;
+    padding: 4px 12px !important;
+    border-radius: 50px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+}
+.rm-table-scroll { overflow-x: auto !important; }
+.rm-tbl {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 13px !important;
+}
+.rm-tbl thead th {
+    background: var(--rm-table-head-bg) !important;
+    color: var(--rm-text-muted) !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    padding: 10px 14px !important;
+    border-bottom: 1px solid var(--rm-card-border) !important;
+    white-space: nowrap !important;
+    text-align: left !important;
+    transition: background 0.25s ease !important;
+}
+.rm-tbl thead th.r { text-align: right !important; }
+.rm-tbl thead th.c { text-align: center !important; }
+.rm-tbl tbody tr { border-bottom: 1px solid var(--rm-bg) !important; transition: background 0.12s, border-color 0.25s ease !important; }
+.rm-tbl tbody tr:last-child { border-bottom: none !important; }
+.rm-tbl tbody tr:hover td { background: var(--rm-table-hover-bg) !important; }
+.rm-tbl tbody td {
+    padding: 11px 14px !important;
+    vertical-align: middle !important;
+    color: var(--rm-table-row-bg) !important;
+    background: transparent !important;
+    white-space: nowrap !important;
+    transition: color 0.25s ease !important;
+}
+.rm-tbl tbody td.r { text-align: right !important; }
+.rm-tbl tbody td.c { text-align: center !important; }
+
+/* id cell */
+.rm-id { color: var(--rm-text-faint) !important; font-weight: 700 !important; font-size: 12px !important; }
+
+/* fuel chips */
+.rm-fuel {
+    display: inline-block !important;
+    padding: 3px 10px !important;
+    border-radius: 50px !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+}
+.rm-f-diesel  { background: rgba(59,130,246,0.15) !important; color: #60a5fa !important; border: 1px solid rgba(59,130,246,0.25) !important; }
+.rm-f-petrol  { background: rgba(16,185,129,0.12) !important; color: #34d399 !important; border: 1px solid rgba(16,185,129,0.2) !important; }
+.rm-f-coal    { background: rgba(148,163,184,0.1) !important; color: #94a3b8 !important; border: 1px solid rgba(148,163,184,0.2) !important; }
+.rm-f-natgas  { background: rgba(245,158,11,0.12) !important; color: #fbbf24 !important; border: 1px solid rgba(245,158,11,0.2) !important; }
+.rm-f-lpg     { background: rgba(236,72,153,0.12) !important; color: #f472b6 !important; border: 1px solid rgba(236,72,153,0.2) !important; }
+.rm-f-default { background: rgba(139,92,246,0.12) !important; color: #a78bfa !important; border: 1px solid rgba(139,92,246,0.2) !important; }
+
+/* emissions value */
+.rm-em-val { color: var(--rm-text-primary) !important; font-weight: 700 !important; }
+.rm-em-unit { color: var(--rm-text-faint) !important; font-size: 11px !important; font-weight: 400 !important; }
+
+/* risk chips */
+.rm-risk {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 4px 12px !important;
+    border-radius: 50px !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+}
+.rm-risk-dot { width: 6px !important; height: 6px !important; border-radius: 50% !important; flex-shrink: 0 !important; }
+.rm-r-low  { background: rgba(74,222,128,0.1) !important; color: #4ade80 !important; }
+.rm-r-low  .rm-risk-dot { background: #4ade80 !important; }
+.rm-r-med  { background: rgba(251,191,36,0.1) !important; color: #fbbf24 !important; }
+.rm-r-med  .rm-risk-dot { background: #fbbf24 !important; }
+.rm-r-high { background: rgba(248,113,113,0.1) !important; color: #f87171 !important; }
+.rm-r-high .rm-risk-dot { background: #f87171 !important; }
+
+/* date */
+.rm-date { color: var(--rm-text-muted) !important; font-size: 11px !important; font-variant-numeric: tabular-nums !important; }
+
+/* google font (loaded here since extra_css block may not be wired up) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+</style>
+
+<div id="rm-root" data-theme="dark">
+
+    <!-- ── HEADER ─────────────────────────────────── -->
+    <div class="rm-header">
+        <div>
+            <p class="rm-header-title">⚠️ Industry Risk Monitor</p>
+            <p class="rm-header-sub">Real-time emission tracking &amp; risk classification across all fuel types</p>
+        </div>
+        <div class="rm-header-right">
+            <span class="rm-live-pill">
+                <span class="rm-live-dot"></span> Live
+            </span>
+            <span class="rm-theme-toggle" id="rmThemeToggle" title="Toggle dark / light mode">🌙</span>
+        </div>
+    </div>
+
+    <!-- ── STAT CARDS ─────────────────────────────── -->
+    <p class="rm-eyebrow">Emission Summary</p>
+    <div class="rm-stat-grid">
+
+        <div class="rm-stat rm-s-diesel">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">⛽</span>
+                <span class="rm-stat-lbl">Diesel</span>
+                <span class="rm-stat-val">{{ total_diesel_emissions }}</span>
+                <span class="rm-stat-unit">kg CO₂</span>
+            </div>
+        </div>
+
+        <div class="rm-stat rm-s-petrol">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">🛢️</span>
+                <span class="rm-stat-lbl">Petrol</span>
+                <span class="rm-stat-val">{{ total_petrol_emissions }}</span>
+                <span class="rm-stat-unit">kg CO₂</span>
+            </div>
+        </div>
+
+        <div class="rm-stat rm-s-coal">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">🪨</span>
+                <span class="rm-stat-lbl">Coal</span>
+                <span class="rm-stat-val">{{ total_coal_emissions }}</span>
+                <span class="rm-stat-unit">kg CO₂</span>
+            </div>
+        </div>
+
+        <div class="rm-stat rm-s-natgas">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">🔥</span>
+                <span class="rm-stat-lbl">Natural Gas</span>
+                <span class="rm-stat-val">{{ total_natural_gas_emissions }}</span>
+                <span class="rm-stat-unit">kg CO₂</span>
+            </div>
+        </div>
+
+        <div class="rm-stat rm-s-lpg">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">🫙</span>
+                <span class="rm-stat-lbl">LPG</span>
+                <span class="rm-stat-val">{{ total_lpg_emissions }}</span>
+                <span class="rm-stat-unit">kg CO₂</span>
+            </div>
+        </div>
+
+        <div class="rm-stat rm-s-risk
+            {% if risk_level == 'LOW' %}risk-low{% elif risk_level == 'MEDIUM' %}risk-med{% else %}risk-high{% endif %}">
+            <span class="rm-stat-accent"></span>
+            <div class="rm-stat-inner">
+                <span class="rm-stat-icon">🛡️</span>
+                <span class="rm-stat-lbl">Overall Risk</span>
+                <span class="rm-stat-val">{{ risk_level }}</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── CHARTS ─────────────────────────────────── -->
+    <p class="rm-eyebrow">Analytics</p>
+    <div class="rm-charts-row">
+
+        <div class="rm-chart-card">
+            <div class="rm-chart-hd">
+                <div>
+                    <span class="rm-chart-hd-title">📊 Emissions by Fuel Type</span>
+                    <span class="rm-chart-hd-sub">Total kg CO₂ per fuel category</span>
+                </div>
+                <span class="rm-chart-badge">Bar</span>
+            </div>
+            <div class="rm-chart-wrap"><canvas id="rmBarChart"></canvas></div>
+        </div>
+
+        <div class="rm-chart-card">
+            <div class="rm-chart-hd">
+                <div>
+                    <span class="rm-chart-hd-title">🍩 Risk Distribution</span>
+                    <span class="rm-chart-hd-sub">Records by risk level</span>
+                </div>
+                <span class="rm-chart-badge">Doughnut</span>
+            </div>
+            <div class="rm-chart-wrap"><canvas id="rmDonut"></canvas></div>
+        </div>
+
+        <div class="rm-chart-card">
+            <div class="rm-chart-hd">
+                <div>
+                    <span class="rm-chart-hd-title">📡 Fuel Share</span>
+                    <span class="rm-chart-hd-sub">% of total emissions per fuel</span>
+                </div>
+                <span class="rm-chart-badge">Polar</span>
+            </div>
+            <div class="rm-chart-wrap"><canvas id="rmPolar"></canvas></div>
+        </div>
+
+    </div>
+
+    <!-- ── TABLE ──────────────────────────────────── -->
+    <p class="rm-eyebrow">Records</p>
+    <div class="rm-table-card">
+        <div class="rm-table-hd">
+            <span class="rm-table-hd-title">📋 Emission Records</span>
+            <span class="rm-rec-badge">{{ emissions|length }} record{{ emissions|length != 1 and 's' or '' }}</span>
+        </div>
+
+        <div class="rm-table-scroll">
+            <table class="rm-tbl">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Fuel Type</th>
+                        <th class="r">Quantity</th>
+                        <th class="r">Emissions</th>
+                        <th>Date</th>
+                        <th class="c">Risk</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in emissions %}
+                    <tr>
+                        <td><span class="rm-id">{{ row.id }}</span></td>
+
+                        <td>
+                            {% set ft = row.fuel_type | lower %}
+                            <span class="rm-fuel
+                                {% if 'diesel'   in ft %}rm-f-diesel
+                                {% elif 'petrol' in ft %}rm-f-petrol
+                                {% elif 'coal'   in ft %}rm-f-coal
+                                {% elif 'natural' in ft or 'gas' in ft %}rm-f-natgas
+                                {% elif 'lpg'    in ft %}rm-f-lpg
+                                {% else %}rm-f-default{% endif %}">
+                                {{ row.fuel_type }}
+                            </span>
+                        </td>
+
+                        <td class="r">{{ row.quantity }}</td>
+
+                        <td class="r">
+                            <span class="rm-em-val">{{ row.emissions }}</span>
+                            <span class="rm-em-unit">kg</span>
+                        </td>
+
+                        <td><span class="rm-date">{{ row.created_at }}</span></td>
+
+                        <td class="c">
+                            {% if row.emissions < 50 %}
+                                <span class="rm-risk rm-r-low"><span class="rm-risk-dot"></span>Low</span>
+                            {% elif row.emissions < 150 %}
+                                <span class="rm-risk rm-r-med"><span class="rm-risk-dot"></span>Medium</span>
+                            {% else %}
+                                <span class="rm-risk rm-r-high"><span class="rm-risk-dot"></span>High</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div><!-- #rm-root -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ── data from Jinja ── */
+const rmData = [
+    {% for row in emissions %}
+    {
+        fuel:  "{{ row.fuel_type | upper }}",
+        em:    {{ row.emissions | default(0) }},
+        risk:  "{% if row.emissions < 50 %}LOW{% elif row.emissions < 150 %}MED{% else %}HIGH{% endif %}"
+    },
+    {% endfor %}
+];
+
+/* ── aggregate ── */
+const fuelMap  = {};
+rmData.forEach(r => { fuelMap[r.fuel] = (fuelMap[r.fuel] || 0) + r.em; });
+const fuelLabels = Object.keys(fuelMap);
+const fuelVals   = Object.values(fuelMap);
+
+const riskMap = { LOW: 0, MED: 0, HIGH: 0 };
+rmData.forEach(r => riskMap[r.risk]++);
+
+/* ── colour lookup ── */
+const FUEL_PALETTE = {
+    'DIESEL':       '#3b82f6',
+    'PETROL':       '#10b981',
+    'COAL':         '#94a3b8',
+    'NATURAL GAS':  '#f59e0b',
+    'LPG':          '#ec4899',
+};
+function fuelCol(label, idx) {
+    for (const k in FUEL_PALETTE) if (label.includes(k)) return FUEL_PALETTE[k];
+    return ['#8b5cf6','#14b8a6','#f43f5e','#0ea5e9'][idx % 4];
+}
+const barCols = fuelLabels.map((l,i) => fuelCol(l,i));
+
+/* ── shared tooltip defaults (re-evaluated for theme) ── */
+function getTooltipDefaults() {
+    const isLight = document.getElementById('rm-root').dataset.theme === 'light';
+    return {
+        backgroundColor: isLight ? '#ffffff' : '#0d1117',
+        titleColor: isLight ? '#0f172a' : '#f1f5f9',
+        bodyColor: isLight ? '#334155' : '#cbd5e1',
+        padding: 10,
+        cornerRadius: 10,
+        borderColor: isLight ? '#e2e8f0' : '#1a2744',
+        borderWidth: 1
+    };
+}
+function getAxisColors() {
+    const isLight = document.getElementById('rm-root').dataset.theme === 'light';
+    return {
+        tick: isLight ? '#94a3b8' : '#475569',
+        title: isLight ? '#cbd5e1' : '#334155',
+        grid: isLight ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.04)',
+        legend: isLight ? '#475569' : '#64748b'
+    };
+}
+
+/* ── Bar chart ── */
+const barCtx = document.getElementById('rmBarChart').getContext('2d');
+const barGrads = barCols.map(c => {
+    const g = barCtx.createLinearGradient(0,0,0,200);
+    g.addColorStop(0, c);
+    g.addColorStop(1, c+'22');
+    return g;
+});
+const barChart = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+        labels: fuelLabels,
+        datasets: [{
+            data: fuelVals,
+            backgroundColor: barGrads,
+            borderColor: barCols,
+            borderWidth: 1.5,
+            borderRadius: 8,
+            borderSkipped: false,
+            maxBarThickness: 48
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { ...getTooltipDefaults(), callbacks: {
+                label: c => ` ${c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:2})} kg CO₂`
+            }}
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: { color: getAxisColors().grid },
+                ticks: { color: getAxisColors().tick, font:{size:10}, callback: v => v.toLocaleString() },
+                title: { display:true, text:'kg CO₂', color: getAxisColors().title, font:{size:10,weight:'700'} }
+            },
+            x: {
+                grid: { display:false },
+                ticks: { color: getAxisColors().tick, font:{size:10,weight:'600'} }
+            }
+        }
+    }
+});
+
+/* ── Doughnut ── */
+const donutChart = new Chart(document.getElementById('rmDonut'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Low','Medium','High'],
+        datasets: [{
+            data: [riskMap.LOW, riskMap.MED, riskMap.HIGH],
+            backgroundColor: ['#16a34a','#d97706','#dc2626'],
+            borderColor: '#131c2e',
+            borderWidth: 3,
+            hoverOffset: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: getAxisColors().legend, padding:14, usePointStyle:true,
+                          pointStyle:'circle', font:{size:11,weight:'600'} }
+            },
+            tooltip: { ...getTooltipDefaults(), callbacks: {
+                label: c => {
+                    const t = c.dataset.data.reduce((a,b)=>a+b,0);
+                    return ` ${c.label}: ${c.parsed} (${t>0?((c.parsed/t)*100).toFixed(1):0}%)`;
+                }
+            }}
+        }
+    }
+});
+
+/* ── Polar ── */
+const polarChart = new Chart(document.getElementById('rmPolar'), {
+    type: 'polarArea',
+    data: {
+        labels: fuelLabels,
+        datasets: [{
+            data: fuelVals,
+            backgroundColor: barCols.map(c => c+'aa'),
+            borderColor: barCols,
+            borderWidth: 1.5
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: getAxisColors().legend, padding:10, usePointStyle:true,
+                          pointStyle:'circle', font:{size:10,weight:'600'} }
+            },
+            tooltip: { ...getTooltipDefaults(), callbacks: {
+                label: c => {
+                    const t = fuelVals.reduce((a,b)=>a+b,0);
+                    return ` ${c.label}: ${c.parsed.r.toLocaleString(undefined,{maximumFractionDigits:2})} kg (${t>0?((c.parsed.r/t)*100).toFixed(1):0}%)`;
+                }
+            }}
+        },
+        scales: {
+            r: { grid:{ color: getAxisColors().grid }, ticks:{ display:false } }
+        }
+    }
+});
+
+/* ── THEME TOGGLE ── */
+const rmRoot = document.getElementById('rm-root');
+const rmToggle = document.getElementById('rmThemeToggle');
+
+function applyChartTheme() {
+    const tt = getTooltipDefaults();
+    const ax = getAxisColors();
+
+    barChart.options.plugins.tooltip.backgroundColor = tt.backgroundColor;
+    barChart.options.plugins.tooltip.titleColor = tt.titleColor;
+    barChart.options.plugins.tooltip.bodyColor = tt.bodyColor;
+    barChart.options.plugins.tooltip.borderColor = tt.borderColor;
+    barChart.options.scales.y.grid.color = ax.grid;
+    barChart.options.scales.y.ticks.color = ax.tick;
+    barChart.options.scales.y.title.color = ax.title;
+    barChart.options.scales.x.ticks.color = ax.tick;
+    barChart.update();
+
+    donutChart.options.plugins.tooltip.backgroundColor = tt.backgroundColor;
+    donutChart.options.plugins.tooltip.titleColor = tt.titleColor;
+    donutChart.options.plugins.tooltip.bodyColor = tt.bodyColor;
+    donutChart.options.plugins.tooltip.borderColor = tt.borderColor;
+    donutChart.options.plugins.legend.labels.color = ax.legend;
+    donutChart.data.datasets[0].borderColor = rmRoot.dataset.theme === 'light' ? '#ffffff' : '#131c2e';
+    donutChart.update();
+
+    polarChart.options.plugins.tooltip.backgroundColor = tt.backgroundColor;
+    polarChart.options.plugins.tooltip.titleColor = tt.titleColor;
+    polarChart.options.plugins.tooltip.bodyColor = tt.bodyColor;
+    polarChart.options.plugins.tooltip.borderColor = tt.borderColor;
+    polarChart.options.plugins.legend.labels.color = ax.legend;
+    polarChart.options.scales.r.grid.color = ax.grid;
+    polarChart.update();
+}
+
+function setTheme(theme, broadcast) {
+    rmRoot.dataset.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    rmToggle.textContent = theme === 'light' ? '☀️' : '🌙';
+    try { localStorage.setItem('site-theme', theme); } catch (e) {}
+
+    /* keep base.html's toggle icon in sync if present */
+    const globalBtn = document.getElementById('globalThemeToggle');
+    if (globalBtn) globalBtn.textContent = theme === 'light' ? '☀️' : '🌙';
+
+    applyChartTheme();
+
+    if (broadcast) {
+        document.dispatchEvent(new CustomEvent('site-theme-change', { detail: { theme } }));
+    }
+}
+
+/* local toggle click -> updates everything + notifies base.html toggle */
+rmToggle.addEventListener('click', () => {
+    const next = rmRoot.dataset.theme === 'light' ? 'dark' : 'light';
+    setTheme(next, true);
+});
+
+/* react if base.html's toggle (or any other page element) changes the theme */
+document.addEventListener('site-theme-change', (e) => {
+    if (e.detail && e.detail.theme && e.detail.theme !== rmRoot.dataset.theme) {
+        setTheme(e.detail.theme, false);
+    }
+});
+
+/* restore saved preference (shared key with base.html) */
+(function initTheme() {
+    let saved = 'dark';
+    try {
+        saved = document.documentElement.getAttribute('data-theme')
+             || localStorage.getItem('site-theme')
+             || localStorage.getItem('rm-theme')
+             || 'dark';
+    } catch (e) {}
+    setTheme(saved, false);
+})();
+</script>
+{% endblock %}
