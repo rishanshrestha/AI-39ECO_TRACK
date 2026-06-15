@@ -1,4 +1,6 @@
-from flask import render_template
+from __future__ import annotations
+from flask import request, jsonify, render_template, flash
+from flask_login import current_user
 
 
 def index():
@@ -19,3 +21,5 @@ def food():
 
 def trends():
     return render_template("footprint/trends.html")
+
+

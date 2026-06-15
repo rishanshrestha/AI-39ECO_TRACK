@@ -392,6 +392,7 @@ def create_app():
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
+    
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -408,7 +409,13 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
-
+    
+    
+    mysql.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    
+    
     @app.before_request
     def prevent_auth_pages_for_logged_in_users():
         if not current_user.is_authenticated:
