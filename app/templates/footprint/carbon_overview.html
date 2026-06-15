@@ -1,0 +1,575 @@
+{% extends "base.html" %}
+{% block title %}Carbon Overview{% endblock %}
+
+{% block head_extra %}
+<style>
+  .carbon-overview {
+    --surface: rgba(12, 19, 28, 0.92);
+    --surface-2: rgba(18, 27, 39, 0.96);
+    --line: rgba(130, 149, 173, 0.18);
+    --text: #e5eef8;
+    --muted: #8ea1b5;
+    --green: #26d07c;
+    --blue: #3ba7ff;
+    --amber: #f5b04b;
+    --rose: #f26666;
+    display: grid;
+    gap: 20px;
+    color: var(--text);
+  }
+
+  .overview-hero,
+  .overview-grid > *,
+  .overview-panel {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      radial-gradient(1200px 220px at 10% 0%, rgba(38, 208, 124, 0.12), transparent 48%),
+      radial-gradient(900px 240px at 90% -8%, rgba(59, 167, 255, 0.10), transparent 42%),
+      linear-gradient(180deg, var(--surface), var(--surface-2));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  }
+
+  .overview-hero {
+    padding: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+    gap: 24px;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(38, 208, 124, 0.12);
+    color: #8df0b9;
+    border: 1px solid rgba(38, 208, 124, 0.18);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .overview-hero h1 {
+    margin: 14px 0 12px;
+    font-size: clamp(34px, 4.5vw, 60px);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+  }
+
+  .overview-hero p {
+    margin: 0;
+    max-width: 68ch;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 800;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .hero-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(38, 208, 124, 0.35);
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .hero-btn.primary {
+    background: linear-gradient(135deg, #23cf7a, #56e29b);
+    color: #04130b;
+    border-color: rgba(38, 208, 124, 0.45);
+  }
+
+  .hero-figure {
+    min-height: 260px;
+    padding: 22px;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, rgba(15, 23, 32, 0.45), rgba(15, 23, 32, 0.18)),
+      radial-gradient(circle at 50% 30%, rgba(38, 208, 124, 0.22), transparent 44%);
+    border: 1px solid rgba(130, 149, 173, 0.14);
+    display: grid;
+    gap: 14px;
+  }
+
+  .figure-ring {
+    width: min(100%, 230px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    margin: 0 auto;
+    background:
+      conic-gradient(from -18deg, var(--green) 0 42%, var(--blue) 42% 67%, var(--amber) 67% 84%, var(--rose) 84% 100%);
+    position: relative;
+    box-shadow:
+      inset 0 0 0 22px rgba(255, 255, 255, 0.08),
+      inset 0 0 0 42px rgba(9, 15, 22, 0.92);
+  }
+
+  .figure-ring::after {
+    content: "";
+    position: absolute;
+    inset: 52px;
+    border-radius: 50%;
+    background: rgba(8, 14, 20, 0.96);
+    border: 1px solid rgba(130, 149, 173, 0.14);
+  }
+
+  .figure-ring-content {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    z-index: 1;
+  }
+
+  .figure-ring-content strong {
+    display: block;
+    font-size: 40px;
+    line-height: 1;
+  }
+
+  .figure-ring-content span {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .pill {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .metric-card {
+    padding: 18px;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .metric-card strong {
+    display: block;
+    font-size: 34px;
+    line-height: 1;
+  }
+
+  .metric-card span {
+    flex: 1;
+    min-height: 78px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .metric-card .accent {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+    line-height: 1.2;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .overview-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .overview-panel {
+    padding: 22px;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .panel-head p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .section-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .section-link {
+    display: grid;
+    grid-template-columns: 46px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .section-link:hover {
+    transform: translateY(-1px);
+    border-color: rgba(38, 208, 124, 0.28);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .section-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(38, 208, 124, 0.14);
+    color: #8df0b9;
+    font-size: 24px;
+  }
+
+  .section-link strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 16px;
+  }
+
+  .section-link span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .section-link em {
+    font-style: normal;
+    color: var(--green);
+    font-weight: 800;
+    font-size: 12px;
+  }
+
+  .insight-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .insight-item {
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .insight-item strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .insight-item span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  [data-theme="light"] .carbon-overview,
+  body.light-mode .carbon-overview {
+    --surface: rgba(255, 255, 255, 0.94);
+    --surface-2: rgba(247, 250, 255, 0.98);
+    --line: rgba(100, 116, 139, 0.18);
+    --text: #0f172a;
+    --muted: #64748b;
+    --green: #16a34a;
+    --blue: #0284c7;
+    --amber: #d97706;
+    --rose: #dc2626;
+    color: var(--text);
+  }
+
+  [data-theme="light"] .overview-hero,
+  body.light-mode .overview-hero,
+  [data-theme="light"] .overview-grid > *,
+  body.light-mode .overview-grid > *,
+  [data-theme="light"] .overview-panel,
+  body.light-mode .overview-panel {
+    background:
+      radial-gradient(1100px 220px at 12% 0%, rgba(38, 208, 124, 0.08), transparent 48%),
+      radial-gradient(900px 240px at 90% -8%, rgba(59, 167, 255, 0.08), transparent 42%),
+      linear-gradient(180deg, var(--surface), var(--surface-2));
+    box-shadow: 0 20px 42px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .hero-btn,
+  body.light-mode .hero-btn,
+  [data-theme="light"] .section-link,
+  body.light-mode .section-link,
+  [data-theme="light"] .insight-item,
+  body.light-mode .insight-item {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(100, 116, 139, 0.16);
+  }
+
+  [data-theme="light"] .hero-btn:hover,
+  body.light-mode .hero-btn:hover,
+  [data-theme="light"] .section-link:hover,
+  body.light-mode .section-link:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(22, 163, 74, 0.24);
+  }
+
+  [data-theme="light"] .hero-btn.primary,
+  body.light-mode .hero-btn.primary {
+    background: linear-gradient(135deg, #16a34a, #34d399);
+    color: #ffffff;
+    border-color: rgba(22, 163, 74, 0.38);
+  }
+
+  [data-theme="light"] .pill,
+  body.light-mode .pill {
+    background: rgba(255, 255, 255, 0.8);
+    color: #475569;
+    border-color: rgba(100, 116, 139, 0.18);
+  }
+
+  [data-theme="light"] .figure-ring,
+  body.light-mode .figure-ring {
+    box-shadow:
+      inset 0 0 0 22px rgba(15, 23, 42, 0.05),
+      inset 0 0 0 42px rgba(255, 255, 255, 0.92);
+  }
+
+  [data-theme="light"] .figure-ring::after,
+  body.light-mode .figure-ring::after {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(100, 116, 139, 0.16);
+  }
+
+  [data-theme="light"] .metric-card,
+  body.light-mode .metric-card {
+    background:
+      radial-gradient(900px 220px at 10% 0%, rgba(22, 163, 74, 0.05), transparent 50%),
+      linear-gradient(180deg, #ffffff, #f8fbff);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.07);
+  }
+
+  [data-theme="light"] .metric-card .accent,
+  body.light-mode .metric-card .accent {
+    color: #0f172a;
+  }
+
+  @media (max-width: 1100px) {
+    .overview-hero,
+    .overview-panels {
+      grid-template-columns: 1fr;
+    }
+
+    .overview-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 720px) {
+    .overview-grid,
+    .overview-panels {
+      grid-template-columns: 1fr;
+    }
+
+    .overview-hero,
+    .overview-panel {
+      padding: 18px;
+    }
+
+    .section-link {
+      grid-template-columns: 42px 1fr;
+    }
+
+    .section-link em {
+      display: none;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="carbon-overview">
+  <section class="overview-hero">
+    <div>
+      <span class="eyebrow"><span class="msr" aria-hidden="true">co2</span> Carbon overview</span>
+      <h1>Your footprint at a glance, without the blank page.</h1>
+      <p>
+        Track the biggest sources of emissions, jump straight into transport, electricity, and food logging,
+        and keep a running view of how your daily choices stack up across the month.
+      </p>
+      <div class="hero-actions">
+        <a class="hero-btn primary" href="{{ url_for('dashboard.dashboard') }}"><span class="msr" aria-hidden="true">dashboard</span>Open dashboard</a>
+        <a class="hero-btn" href="{{ url_for('transport.transport') }}"><span class="msr" aria-hidden="true">directions_car</span>Log transport</a>
+        <a class="hero-btn" href="{{ url_for('footprint.live_calculator') }}"><span class="msr" aria-hidden="true">calculate</span>Live calculator</a>
+      </div>
+    </div>
+
+    <div class="hero-figure" aria-label="Carbon mix summary">
+      <div class="figure-ring">
+        <div class="figure-ring-content">
+          <div>
+            <strong>12.8</strong>
+            <span>kg CO2 today</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-pills">
+        <span class="pill">Transport 42%</span>
+        <span class="pill">Electricity 25%</span>
+        <span class="pill">Food 21%</span>
+        <span class="pill">Other 12%</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="overview-grid" aria-label="Carbon summary metrics">
+    <article class="overview-panel metric-card">
+      <strong>12.8</strong>
+      <span>Estimated daily CO2 in today&apos;s overview.</span>
+      <div class="accent"><span class="msr" aria-hidden="true">trending_up</span> Healthy pace</div>
+    </article>
+    <article class="overview-panel metric-card">
+      <strong>38.4</strong>
+      <span>Monthly emissions currently tracked across footprint categories.</span>
+      <div class="accent"><span class="msr" aria-hidden="true">calendar_month</span> This month</div>
+    </article>
+    <article class="overview-panel metric-card">
+      <strong>4</strong>
+      <span>Major sections ready to open for detailed logging and analysis.</span>
+      <div class="accent"><span class="msr" aria-hidden="true">widgets</span> Transport, electricity, food, trends</div>
+    </article>
+    <article class="overview-panel metric-card">
+      <strong>1</strong>
+      <span>Fast path to the live calculator when you want a quick answer.</span>
+      <div class="accent"><span class="msr" aria-hidden="true">bolt</span> Instant calc</div>
+    </article>
+  </section>
+
+  <section class="overview-panels">
+    <article class="overview-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Go deeper</h2>
+          <p>Jump into the exact footprint area you want to work on next.</p>
+        </div>
+      </div>
+      <div class="section-list">
+        <a class="section-link" href="{{ url_for('transport.transport') }}">
+          <div class="section-icon"><span class="msr" aria-hidden="true">commute</span></div>
+          <div>
+            <strong>Transport</strong>
+            <span>Calculate route emissions, compare modes, and log trips.</span>
+          </div>
+          <em>Open</em>
+        </a>
+        <a class="section-link" href="{{ url_for('footprint.electricity') }}">
+          <div class="section-icon"><span class="msr" aria-hidden="true">power</span></div>
+          <div>
+            <strong>Electricity</strong>
+            <span>Review usage, estimate grid impact, and capture energy habits.</span>
+          </div>
+          <em>Open</em>
+        </a>
+        <a class="section-link" href="{{ url_for('footprint.food') }}">
+          <div class="section-icon"><span class="msr" aria-hidden="true">restaurant</span></div>
+          <div>
+            <strong>Food</strong>
+            <span>Build meal logs and keep each plate inside your carbon target.</span>
+          </div>
+          <em>Open</em>
+        </a>
+        <a class="section-link" href="{{ url_for('footprint.trends') }}">
+          <div class="section-icon"><span class="msr" aria-hidden="true">show_chart</span></div>
+          <div>
+            <strong>Monthly trends</strong>
+            <span>Spot patterns over time and see where your footprint is moving.</span>
+          </div>
+          <em>Open</em>
+        </a>
+      </div>
+    </article>
+
+    <article class="overview-panel">
+      <div class="panel-head">
+        <div>
+          <h2>What to do next</h2>
+          <p>Use the overview as the front door, then move into the tool that matches your goal.</p>
+        </div>
+      </div>
+      <div class="insight-list">
+        <div class="insight-item">
+          <strong>Start with the biggest emitter</strong>
+          <span>Transport usually moves the fastest, so it is the best first place to trim easy wins.</span>
+        </div>
+        <div class="insight-item">
+          <strong>Use the live calculator when you are in a hurry</strong>
+          <span>It gives you a quick carbon estimate without forcing you through the full logging flow.</span>
+        </div>
+        <div class="insight-item">
+          <strong>Return here for the big picture</strong>
+          <span>The overview should always summarize the whole footprint instead of leaving you on a blank page.</span>
+        </div>
+      </div>
+    </article>
+  </section>
+</div>
+ {% endblock %}

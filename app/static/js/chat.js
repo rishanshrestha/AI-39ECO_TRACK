@@ -20,11 +20,265 @@
   let typingIndicator = null;
   let isStreaming = false;
 
+  const getThemePreference = () => {
+    const themeValues = [];
+    const root = document.documentElement;
+    const body = document.body;
+
+    if (root?.dataset?.theme) themeValues.push(String(root.dataset.theme));
+    if (body?.dataset?.theme) themeValues.push(String(body.dataset.theme));
+    if (root?.dataset?.bsTheme) themeValues.push(String(root.dataset.bsTheme));
+    if (body?.dataset?.bsTheme) themeValues.push(String(body.dataset.bsTheme));
+
+    const classNames = [
+      ...(root?.classList ? Array.from(root.classList) : []),
+      ...(body?.classList ? Array.from(body.classList) : []),
+    ].map((value) => String(value).toLowerCase());
+
+    themeValues.push(...classNames);
+
+    try {
+      const storedTheme =
+        window.localStorage.getItem("theme") ||
+        window.localStorage.getItem("color-theme") ||
+        window.localStorage.getItem("site-theme") ||
+        window.localStorage.getItem("bs-theme");
+      if (storedTheme) themeValues.push(String(storedTheme));
+    } catch (error) {
+      // Ignore storage access failures and fall back to DOM/media queries.
+    }
+
+    if (themeValues.some((value) => /(?:^|[-_])dark(?:$|[-_])/.test(value) || value === "dark")) {
+      return "dark";
+    }
+    if (themeValues.some((value) => /(?:^|[-_])light(?:$|[-_])/.test(value) || value === "light")) {
+      return "light";
+    }
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  };
+
   const quickReplies = [
     "What's my biggest emission source?",
     "How do I reduce my transport CO2?",
     "Am I above the global average?",
   ];
+
+  const getUserDisplayName = () => {
+    const selectors = [
+      "[data-user-name]",
+      "[data-username]",
+      "[data-display-name]",
+      ".user-name",
+      ".profile-name",
+      ".account-name",
+      ".sidebar .name",
+      ".navbar .name",
+      ".header .name",
+      ".user-info .name",
+      ".profile strong",
+      ".user strong",
+    ];
+
+    for (const selector of selectors) {
+      const node = document.querySelector(selector);
+      const value =
+        node?.getAttribute("data-user-name") ||
+        node?.getAttribute("data-username") ||
+        node?.getAttribute("data-display-name") ||
+        node?.textContent ||
+        "";
+      const cleaned = String(value).replace(/\s+/g, " ").trim();
+      if (cleaned && cleaned.length <= 40 && /[A-Za-z]/.test(cleaned)) {
+        return cleaned;
+      }
+    }
+
+    const stopwords = /^(ecoTrack|ecotrack|chat|summary|actions|footprint|today|month|dashboard|overview|transport|electricity|food|goals?|alerts?|reports?)$/i;
+    for (const node of document.querySelectorAll("body *")) {
+      const cleaned = String(node.textContent || "").replace(/\s+/g, " ").trim();
+      if (
+        cleaned &&
+        cleaned.length <= 40 &&
+        /^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/.test(cleaned) &&
+        !stopwords.test(cleaned)
+      ) {
+        return cleaned;
+      }
+    }
+
+    const headings = document.querySelectorAll(".eco-chatbot h1, .eco-chatbot h2, .eco-chatbot h3, .eco-chatbot [class*='title']");
+    for (const node of headings) {
+      const cleaned = String(node.textContent || "").replace(/\s+/g, " ").trim();
+      if (
+        cleaned &&
+        cleaned.length <= 40 &&
+        /[A-Za-z]/.test(cleaned) &&
+        !/ecotrack|chat|summary|actions|footprint|today|month/i.test(cleaned)
+      ) {
+        return cleaned;
+      }
+    }
+
+    return "";
+  };
+
+  const getUserInitials = () => {
+    const rawName = getUserDisplayName();
+    const parts = rawName.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "ME";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  };
+
+  const injectLightModeStyles = () => {
+    if (!isNewLayout || getThemePreference() !== "light") return;
+    if (document.getElementById("eco-chatbot-light-theme")) return;
+
+    const style = document.createElement("style");
+    style.id = "eco-chatbot-light-theme";
+    style.textContent = `
+      html,
+      body,
+      .eco-chatbot,
+      .eco-chatbot * {
+        color-scheme: light;
+      }
+      html,
+      body,
+      .eco-chatbot {
+        background: linear-gradient(180deg, #f8fbfa 0%, #eef5f1 100%) !important;
+        color: #163028;
+      }
+      .eco-chatbot .eco-shell,
+      .eco-chatbot .eco-layout,
+      .eco-chatbot .eco-grid,
+      .eco-chatbot .eco-content,
+      .eco-chatbot .eco-sidebar,
+      .eco-chatbot .eco-main,
+      .eco-chatbot .eco-chat-panel,
+      .eco-chatbot .eco-card,
+      .eco-chatbot .eco-summary-card,
+      .eco-chatbot .chat-window,
+      .eco-chatbot .chat-panel,
+      .eco-chatbot .chatbot-shell,
+      .eco-chatbot .chatbot-panel,
+      .eco-chatbot .chatbot-content,
+      .eco-chatbot .chatbot-card,
+      .eco-chatbot .chatbot-surface,
+      .eco-chatbot .chatbot-sheet,
+      .eco-chatbot main > *,
+      .eco-chatbot .eco-main > *,
+      .eco-chatbot .eco-content > *,
+      .eco-chatbot .eco-layout > *,
+      .eco-chatbot [class*="card"],
+      .eco-chatbot [class*="panel"],
+      .eco-chatbot [class*="sheet"],
+      .eco-chatbot [class*="surface"],
+      .eco-chatbot main,
+      .eco-chatbot aside,
+      .eco-chatbot section,
+      .eco-chatbot .eco-shell,
+      .eco-chatbot .eco-sidebar,
+      .eco-chatbot .eco-main,
+      .eco-chatbot .eco-chat-panel {
+        background: rgba(255, 255, 255, 0.92) !important;
+        color: #163028 !important;
+        border-color: rgba(20, 54, 46, 0.12) !important;
+        box-shadow: 0 18px 45px rgba(12, 43, 36, 0.08) !important;
+        backdrop-filter: blur(16px);
+      }
+      .eco-chatbot .eco-content,
+      .eco-chatbot .eco-grid,
+      .eco-chatbot .eco-layout {
+        background: transparent !important;
+      }
+      .eco-chatbot .eco-shell {
+        border: 1px solid rgba(20, 54, 46, 0.08);
+      }
+      .eco-chatbot,
+      .eco-chatbot body,
+      .eco-chatbot .eco-app,
+      .eco-chatbot .eco-page,
+      .eco-chatbot .eco-dashboard,
+      .eco-chatbot .eco-content,
+      .eco-chatbot .eco-workspace {
+        background-color: #eef5f1 !important;
+      }
+      .eco-chatbot .eco-sidebar,
+      .eco-chatbot .eco-main,
+      .eco-chatbot .eco-chat-panel {
+        background-image: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(248,252,250,0.94)) !important;
+      }
+      .eco-chatbot .eco-sidebar * ,
+      .eco-chatbot .eco-main * ,
+      .eco-chatbot .eco-chat-panel * {
+        color: inherit;
+      }
+      .eco-chatbot h1,
+      .eco-chatbot h2,
+      .eco-chatbot h3,
+      .eco-chatbot h4,
+      .eco-chatbot p,
+      .eco-chatbot span,
+      .eco-chatbot li,
+      .eco-chatbot label {
+        color: inherit;
+      }
+      .eco-chatbot .eco-bubble {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(243, 250, 247, 0.98)) !important;
+        color: #18312a !important;
+        border: 1px solid rgba(20, 54, 46, 0.08);
+        box-shadow: 0 10px 24px rgba(12, 43, 36, 0.05);
+      }
+      .eco-chatbot .eco-message.user .eco-bubble {
+        background: linear-gradient(135deg, rgba(214, 244, 237, 0.99), rgba(194, 234, 225, 0.99)) !important;
+        color: #103229 !important;
+      }
+      .eco-chatbot .eco-avatar {
+        color: #f7fffb !important;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+      }
+      .eco-chatbot .eco-avatar.user {
+        background: linear-gradient(135deg, #237865, #49b79c) !important;
+      }
+      .eco-chatbot .eco-avatar.bot {
+        background: linear-gradient(135deg, #24463d, #2b5a4d) !important;
+      }
+      .eco-chatbot .eco-chip,
+      .eco-chatbot .chat-chip,
+      .eco-chatbot [data-prompt],
+      .eco-chatbot button:not(.eco-avatar):not(.chat-send):not(.chat-close) {
+        border-color: rgba(20, 54, 46, 0.12) !important;
+      }
+      .eco-chatbot .eco-chip,
+      .eco-chatbot .chat-chip,
+      .eco-chatbot [data-prompt] {
+        background: rgba(255, 255, 255, 0.94) !important;
+        color: #163028 !important;
+        box-shadow: 0 8px 18px rgba(12, 43, 36, 0.05);
+      }
+      .eco-chatbot input,
+      .eco-chatbot textarea {
+        background: rgba(255, 255, 255, 0.96) !important;
+        color: #163028 !important;
+        border-color: rgba(20, 54, 46, 0.16) !important;
+      }
+      .eco-chatbot .eco-timestamp {
+        color: rgba(22, 48, 40, 0.62) !important;
+      }
+      .eco-chatbot .eco-suggestions,
+      .eco-chatbot .chat-quick-replies {
+        gap: 0.65rem;
+      }
+      .eco-chatbot .eco-message {
+        align-items: flex-start;
+      }
+    `;
+    document.head.appendChild(style);
+  };
+
+  injectLightModeStyles();
 
   const scrollToBottom = () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -91,7 +345,8 @@
     if (role === "assistant") {
       avatar.innerHTML = botIconSvg;
     } else {
-      avatar.textContent = "ME";
+      avatar.textContent = getUserInitials();
+      avatar.title = getUserDisplayName() || "You";
     }
 
     const contentWrap = document.createElement("div");

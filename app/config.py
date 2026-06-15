@@ -11,7 +11,7 @@ class Config:
     MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
     MYSQL_USER = os.getenv("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
-    MYSQL_DB = os.getenv("MYSQL_DB", "ecotrack_ai")
+    MYSQL_DB = (os.getenv("MYSQL_DB", "ecotrack_ai") or "").strip() or "ecotrack_ai"
     MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
     MYSQL_CURSORCLASS = "DictCursor"
     SQLALCHEMY_DATABASE_URI = os.getenv(
@@ -21,6 +21,11 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WAQI_TOKEN = os.getenv("WAQI_TOKEN", "")
     WAQI_CITY = os.getenv("WAQI_CITY", "kathmandu")
+    WEATHER_API_KEY = os.getenv("WEATHER_API_KEY", "")
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+    ORS_API_KEY = os.getenv("ORS_API_KEY", "")
     MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.gmail.com")
     MAIL_PORT = int(os.getenv("MAIL_PORT", 587))
     MAIL_USE_TLS = True

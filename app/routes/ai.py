@@ -10,6 +10,11 @@ def insights():
     return ai_controller.insights()
 
 
+@ai_bp.get("/insights")
+def insights_page():
+    return ai_controller.insights()
+
+
 @ai_bp.get("/prediction")
 def prediction():
     return ai_controller.prediction()

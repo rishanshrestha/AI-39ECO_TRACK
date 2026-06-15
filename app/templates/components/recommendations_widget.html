@@ -1,0 +1,810 @@
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap");
+
+.er-root {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px;
+  color: #cfe6d6;
+  font-family: "DM Sans", sans-serif;
+  box-shadow: 0 20px 50px rgba(6, 14, 10, 0.45);
+}
+
+.er-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.er-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.er-header-icon {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
+  background: rgba(74, 222, 128, 0.12);
+  font-size: 18px;
+}
+
+.er-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #e6f7ee;
+}
+
+.er-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #6dbf8a;
+}
+
+.er-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7de2bc;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.er-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: er-pulse 1.4s ease infinite;
+}
+
+.er-breakdown-bar {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.er-breakdown-seg {
+  height: 100%;
+  width: 0;
+  transition: width 0.6s ease;
+}
+
+.er-breakdown-seg:first-child {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+
+.er-breakdown-seg:last-child {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+.er-breakdown-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #94b9a3;
+}
+
+.er-breakdown-note {
+  margin-top: 8px;
+  font-size: 12px;
+  font-style: italic;
+  color: #6dbf8a;
+}
+
+.er-threshold-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.er-threshold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-family: "DM Mono", monospace;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  background: rgba(15, 34, 24, 0.7);
+  color: #7de2bc;
+}
+
+.er-threshold-pill.ok {
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #7de2bc;
+}
+
+.er-threshold-pill.fired {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.er-threshold-pill span {
+  white-space: nowrap;
+}
+
+.er-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.er-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.er-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.er-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 3px solid transparent;
+  box-shadow: 0 14px 26px rgba(7, 17, 12, 0.35);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.er-card-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.er-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.er-card-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.er-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 226, 188, 0.35);
+}
+
+.er-card-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.er-card-action {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #e8f5ee;
+  margin: 0;
+}
+
+.er-card-why {
+  margin: 0;
+  font-size: 12px;
+  font-style: italic;
+  color: #4a7060;
+}
+
+.er-card-divider {
+  height: 1px;
+  background: #1a3028;
+  width: 100%;
+}
+
+.er-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.er-category-tag {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #0a1a14;
+  background: #4ade80;
+}
+
+.er-pct-tag {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.14);
+  color: #7de2bc;
+}
+
+.er-pct-high {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.er-kg-saved {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+}
+
+.er-card-side {
+  min-width: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+  font-family: "DM Mono", monospace;
+}
+
+.er-card-saved-kg {
+  font-size: 22px;
+  color: #4ade80;
+  line-height: 1.1;
+}
+
+.er-card-saved-label {
+  font-size: 10px;
+  color: #6dbf8a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+[data-theme="light"] .er-root {
+  color: #1f2937;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .er-title,
+[data-theme="light"] .er-loading-title,
+[data-theme="light"] .er-empty-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .er-subtitle,
+[data-theme="light"] .er-loading-sub,
+[data-theme="light"] .er-empty-sub,
+[data-theme="light"] .er-breakdown-legend {
+  color: #64748b;
+}
+
+[data-theme="light"] .er-live-badge {
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+[data-theme="light"] .er-breakdown-bar {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .er-breakdown-note {
+  color: #16a34a;
+}
+
+[data-theme="light"] .er-threshold-pill {
+  background: #ffffff;
+  color: #15803d;
+  border-color: rgba(34, 197, 94, 0.45);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .er-threshold-pill.fired {
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+[data-theme="light"] .er-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .er-card-action {
+  color: #0f172a;
+}
+
+[data-theme="light"] .er-card-why {
+  color: #64748b;
+}
+
+[data-theme="light"] .er-card-divider {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .er-pct-tag {
+  background: rgba(15, 118, 110, 0.08);
+  color: #0f766e;
+}
+
+[data-theme="light"] .er-pct-high {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+
+[data-theme="light"] .er-card-saved-kg {
+  color: #16a34a;
+}
+
+[data-theme="light"] .er-card-saved-label {
+  color: #64748b;
+}
+
+.er-diff-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.er-diff-easy {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.15);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.er-diff-medium {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.er-diff-hard {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.er-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  gap: 8px;
+  color: #a9c7b4;
+}
+
+.er-empty-icon {
+  font-size: 24px;
+}
+
+.er-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e6f7ee;
+}
+
+.er-empty-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #6dbf8a;
+}
+
+.er-loading-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  gap: 14px;
+}
+
+.er-spinner-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #4ade80;
+  animation: er-spin 0.75s linear infinite;
+}
+
+.er-loading-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #e6f7ee;
+  margin: 0;
+}
+
+.er-loading-sub {
+  font-size: 13px;
+  color: #6dbf8a;
+  margin: 0;
+}
+
+.er-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  gap: 10px;
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 12px;
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.er-error button {
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: transparent;
+  color: #f87171;
+  padding: 8px 14px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+@keyframes er-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes er-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+</style>
+
+<div class="er-root">
+  <div class="er-header">
+    <div>
+      <div class="er-title-row">
+        <span class="er-header-icon">📊</span>
+        <h3 class="er-title">Emission Recommendations</h3>
+      </div>
+      <p class="er-subtitle" id="erSubtitle">Based on your personal footprint this month</p>
+    </div>
+    <div class="er-live-badge">
+      <span class="er-live-dot"></span>
+      <span>Live</span>
+    </div>
+  </div>
+
+  <div class="er-breakdown-bar" id="erBreakdownBar"></div>
+  <div class="er-breakdown-legend" id="erBreakdownLegend"></div>
+  <div class="er-breakdown-note" id="erBreakdownNote" style="display:none"></div>
+  <div class="er-threshold-row" id="erThresholdRow"></div>
+
+  <div class="er-list" id="erList"></div>
+
+  <div class="er-empty" id="erEmpty" style="display:none">
+    <span class="er-empty-icon">✅</span>
+    <p class="er-empty-title">You're on track today!</p>
+    <p class="er-empty-sub">No emission source has exceeded its threshold.</p>
+  </div>
+
+  <div class="er-error" id="erError" style="display:none">
+    <span>Could not load recommendations.</span>
+    <button type="button" id="erRetryBtn">Retry</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SOURCE_COLORS = {
+    transport: "#4ade80",
+    food: "#f59e0b",
+    electricity: "#60a5fa",
+    other: "#6b7280",
+  };
+  const SOURCE_LABELS = {
+    transport: "🚗 Transport",
+    food: "🍽️ Food",
+    electricity: "⚡ Electricity",
+    other: "📦 Other",
+  };
+  const CATEGORY_BORDER = {
+    Transport: "#4ade80",
+    Food: "#f59e0b",
+    Electricity: "#60a5fa",
+  };
+  const CATEGORY_ICON = {
+    Transport: "🚗",
+    Food: "🍽️",
+    Electricity: "⚡",
+  };
+
+  const breakdownBar = document.getElementById("erBreakdownBar");
+  const breakdownLegend = document.getElementById("erBreakdownLegend");
+  const breakdownNote = document.getElementById("erBreakdownNote");
+  const subtitle = document.getElementById("erSubtitle");
+  const list = document.getElementById("erList");
+  const empty = document.getElementById("erEmpty");
+  const error = document.getElementById("erError");
+  const retryBtn = document.getElementById("erRetryBtn");
+  const thresholdRow = document.getElementById("erThresholdRow");
+
+  const THRESHOLDS = {
+    transport: { limit: 40, label: "Transport", icon: "🚗" },
+    electricity: { limit: 20, label: "Electricity", icon: "⚡" },
+    food: { limit: 30, label: "Food", icon: "🍽️" },
+  };
+
+  function setVisible(node, isVisible) {
+    node.style.display = isVisible ? "" : "none";
+  }
+
+  function showLoading() {
+    setVisible(error, false);
+    setVisible(empty, false);
+    list.innerHTML = `
+      <div class="er-loading-panel">
+        <div class="er-spinner-ring"></div>
+        <p class="er-loading-title">Loading recommendations...</p>
+        <p class="er-loading-sub">Checking your latest emission patterns</p>
+      </div>
+    `;
+    setVisible(list, true);
+    setVisible(breakdownBar, false);
+    setVisible(breakdownLegend, false);
+    setVisible(breakdownNote, false);
+    setVisible(thresholdRow, false);
+  }
+
+  function showError(message) {
+    setVisible(list, false);
+    setVisible(empty, false);
+    breakdownBar.innerHTML = "";
+    breakdownLegend.innerHTML = "";
+    thresholdRow.innerHTML = "";
+    setVisible(breakdownBar, false);
+    setVisible(breakdownLegend, false);
+    setVisible(breakdownNote, false);
+    setVisible(thresholdRow, false);
+    error.querySelector("span").textContent = message || "Could not load recommendations.";
+    setVisible(error, true);
+  }
+
+  function renderBreakdownBar(breakdown) {
+    if (!breakdown || !breakdown.breakdown || breakdown.total_kg <= 0) {
+      breakdownBar.innerHTML = "";
+      breakdownLegend.innerHTML = "";
+      thresholdRow.innerHTML = "";
+      setVisible(breakdownBar, false);
+      setVisible(breakdownLegend, false);
+      setVisible(breakdownNote, false);
+      setVisible(thresholdRow, false);
+      return;
+    }
+
+    breakdownBar.innerHTML = "";
+    breakdownLegend.innerHTML = "";
+    breakdownNote.textContent = "";
+    setVisible(breakdownBar, true);
+    setVisible(breakdownLegend, true);
+    setVisible(breakdownNote, false);
+
+    const order = ["transport", "food", "electricity", "other"];
+    const entries = order.filter((source) => {
+      const entry = breakdown.breakdown[source];
+      return entry && Number(entry.pct || 0) > 0;
+    });
+
+    entries.forEach((source, index) => {
+      const entry = breakdown.breakdown[source];
+      const pct = Number(entry.pct || 0);
+      const kg = Number(entry.kg || 0);
+
+      const segment = document.createElement("div");
+      segment.className = "er-breakdown-seg";
+      segment.style.backgroundColor = SOURCE_COLORS[source] || "#6b7280";
+      segment.style.width = "0%";
+      const label = SOURCE_LABELS[source] || source;
+      segment.title = `${label}: ${(pct * 100).toFixed(1)}% · ${kg.toFixed(1)} kg`;
+      breakdownBar.appendChild(segment);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          segment.style.width = `${(pct * 100).toFixed(1)}%`;
+        });
+      });
+
+      const legendItem = document.createElement("div");
+      legendItem.className = "er-legend-item";
+      legendItem.innerHTML = `
+        <span class="er-legend-dot" style="background:${SOURCE_COLORS[source] || "#6b7280"}"></span>
+        <span>${label}</span>
+        <span>${(pct * 100).toFixed(1)}%</span>
+      `;
+      breakdownLegend.appendChild(legendItem);
+    });
+
+    if (!breakdownBar.children.length) {
+      setVisible(breakdownBar, false);
+      setVisible(breakdownLegend, false);
+      setVisible(breakdownNote, false);
+      return;
+    }
+
+    if (entries.length === 1) {
+      const single = entries[0];
+      breakdownNote.textContent = `Only ${single} appears in this month's footprint - log other activities for a fuller breakdown`;
+      setVisible(breakdownNote, true);
+    }
+  }
+
+  function renderThresholdRow(breakdown) {
+    thresholdRow.innerHTML = "";
+    if (!breakdown || !breakdown.breakdown || breakdown.total_kg <= 0) {
+      setVisible(thresholdRow, false);
+      return;
+    }
+
+    Object.entries(THRESHOLDS).forEach(([source, config]) => {
+      const entry = breakdown.breakdown[source] || { pct: 0 };
+      const pct = Number(entry.pct || 0) * 100;
+      const fired = pct >= config.limit;
+      const pill = document.createElement("div");
+      pill.className = `er-threshold-pill ${fired ? "fired" : "ok"}`;
+      pill.innerHTML = `
+        <span>${config.icon}</span>
+        <span>${config.label}</span>
+        <span>${pct.toFixed(1)}%</span>
+        <span>→</span>
+        <span>limit ${config.limit}%</span>
+      `;
+      thresholdRow.appendChild(pill);
+    });
+
+    setVisible(thresholdRow, true);
+  }
+
+  function renderCards(recommendations) {
+    list.innerHTML = "";
+
+    if (!Array.isArray(recommendations) || recommendations.length === 0) {
+      setVisible(list, false);
+      setVisible(error, false);
+      setVisible(empty, true);
+      return;
+    }
+
+    setVisible(error, false);
+    setVisible(empty, false);
+    setVisible(list, true);
+
+    recommendations.forEach((rec, index) => {
+      const card = document.createElement("div");
+      card.className = "er-card";
+      const borderColor = CATEGORY_BORDER[rec.category] || "#4ade80";
+      const icon = CATEGORY_ICON[rec.category] || "🌿";
+      card.style.borderLeftColor = borderColor;
+
+      const pct = Number(rec.source_pct || 0).toFixed(1);
+      const pctClass = Number(rec.source_pct || 0) > 50 ? "er-pct-high" : "";
+      const kgSaved = Number(rec.kg_saved || 0).toFixed(1);
+      const diffClass = String(rec.difficulty || "Easy").toLowerCase();
+
+      card.innerHTML = `
+        <div class="er-card-content">
+          <div class="er-card-main">
+            <div class="er-card-icon">${icon}</div>
+            <p class="er-card-action">${rec.action || ""}</p>
+            <p class="er-card-why">${rec.why || ""}</p>
+            <div class="er-card-divider"></div>
+            <div class="er-card-meta">
+              <span class="er-category-tag" style="background:${borderColor};">${rec.category || ""}</span>
+              <span class="er-pct-tag ${pctClass}">${pct}% of today</span>
+              <span class="er-diff-badge er-diff-${diffClass}">${rec.difficulty || "Easy"}</span>
+            </div>
+          </div>
+          <div class="er-card-side">
+            <div class="er-card-saved-kg">${kgSaved} kg</div>
+            <div class="er-card-saved-label">saved/week</div>
+          </div>
+        </div>
+      `;
+
+      list.appendChild(card);
+      setTimeout(() => {
+        card.classList.add("er-card-in");
+      }, index * 100);
+    });
+  }
+
+  async function loadRecommendations() {
+    showLoading();
+    try {
+      const response = await fetch("/ai/recommendations/data", {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Response is not JSON — check Flask route returns jsonify()");
+      }
+
+      const data = await response.json();
+      if (subtitle) {
+        subtitle.textContent = data.scope_label
+          ? `Based on your personal footprint ${data.scope_label}`
+          : "Based on your personal footprint this month";
+      }
+      renderBreakdownBar(data.breakdown);
+      renderThresholdRow(data.breakdown);
+      renderCards(data.recommendations);
+
+      if (!data.has_data) {
+        setVisible(empty, true);
+        setVisible(list, false);
+      }
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  if (retryBtn) {
+    retryBtn.addEventListener("click", loadRecommendations);
+  }
+
+  document.addEventListener("DOMContentLoaded", loadRecommendations);
+})();
+</script>
