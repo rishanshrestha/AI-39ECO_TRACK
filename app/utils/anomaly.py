@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import numpy as np
@@ -29,6 +29,13 @@ def _to_float(value: Any) -> float:
         return 0.0
 
 
+def _normalize_category(value: Any) -> str:
+    category = str(value or "").strip().lower()
+    if category in {"transport", "electricity", "food", "other"}:
+        return category
+    return "other"
+
+
 def _ensure_anomaly_table(cursor) -> None:
     cursor.execute(
         """
@@ -47,7 +54,45 @@ def _ensure_anomaly_table(cursor) -> None:
     )
 
 
-def _fetch_recent_rows(cursor, user_id: int) -> list[dict[str, Any]]:
+def _fetch_user_activity_rows(cursor, user_id: int) -> list[dict[str, Any]]:
+    cutoff_date = date.today() - timedelta(days=LOOKBACK_DAYS - 1)
+    cursor.execute(
+        """
+        SELECT
+            COALESCE(activity_date, DATE(created_at)) AS activity_day,
+            COALESCE(category, '') AS category,
+            COALESCE(co2_kg, 0) AS co2_kg
+        FROM user_activity
+        WHERE user_id = %s
+          AND COALESCE(activity_date, DATE(created_at)) >= %s
+        ORDER BY COALESCE(activity_date, DATE(created_at)) ASC, id ASC
+        """,
+        (user_id, cutoff_date),
+    )
+    rows = list(cursor.fetchall() or [])
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        day = _as_iso_date(row.get("activity_day"))
+        if not day:
+            continue
+        bucket = grouped.setdefault(
+            day,
+            {
+                "date": day,
+                "transport_kg": 0.0,
+                "electricity_kg": 0.0,
+                "food_kg": 0.0,
+                "other_kg": 0.0,
+            },
+        )
+        category = _normalize_category(row.get("category"))
+        amount = _to_float(row.get("co2_kg"))
+        bucket[f"{category}_kg"] += amount
+    return list(grouped.values())
+
+
+def _fetch_daily_emissions_rows(cursor, user_id: int) -> list[dict[str, Any]]:
+    cutoff_date = date.today() - timedelta(days=LOOKBACK_DAYS - 1)
     cursor.execute(
         """
         SELECT
@@ -58,25 +103,22 @@ def _fetch_recent_rows(cursor, user_id: int) -> list[dict[str, Any]]:
             COALESCE(other_kg, 0) AS other_kg
         FROM daily_emissions
         WHERE user_id = %s
-        ORDER BY `date` DESC
-        LIMIT %s
+          AND `date` >= %s
+        ORDER BY `date` ASC
         """,
-        (user_id, LOOKBACK_DAYS),
+        (user_id, cutoff_date),
     )
     rows = list(cursor.fetchall() or [])
-    rows.reverse()
-    normalized: list[dict[str, Any]] = []
-    for row in rows:
-        normalized.append(
-            {
-                "date": _as_iso_date(row.get("date")),
-                "transport_kg": _to_float(row.get("transport_kg")),
-                "electricity_kg": _to_float(row.get("electricity_kg")),
-                "food_kg": _to_float(row.get("food_kg")),
-                "other_kg": _to_float(row.get("other_kg")),
-            }
-        )
-    return normalized
+    return [
+        {
+            "date": _as_iso_date(row.get("date")),
+            "transport_kg": _to_float(row.get("transport_kg")),
+            "electricity_kg": _to_float(row.get("electricity_kg")),
+            "food_kg": _to_float(row.get("food_kg")),
+            "other_kg": _to_float(row.get("other_kg")),
+        }
+        for row in rows
+    ]
 
 
 def _dominant_category(row: dict[str, Any]) -> str:
@@ -118,6 +160,17 @@ def _persist_anomalies(cursor, user_id: int, anomalies: list[dict[str, Any]]) ->
     )
 
 
+def _fetch_recent_rows(cursor, user_id: int) -> tuple[list[dict[str, Any]], str]:
+    cursor.execute("SHOW TABLES LIKE 'user_activity'")
+    has_user_activity = cursor.fetchone() is not None
+    if has_user_activity:
+        rows = _fetch_user_activity_rows(cursor, user_id)
+        if rows:
+            return rows, "user_activity"
+    rows = _fetch_daily_emissions_rows(cursor, user_id)
+    return rows, "daily_emissions"
+
+
 def get_anomalies(user_id: int) -> dict[str, Any]:
     conn = None
     cursor = None
@@ -126,13 +179,36 @@ def get_anomalies(user_id: int) -> dict[str, Any]:
         cursor = conn.cursor(dictionary=True)
         _ensure_anomaly_table(cursor)
 
-        rows = _fetch_recent_rows(cursor, user_id)
+        rows, source_table = _fetch_recent_rows(cursor, user_id)
         current_days = len(rows)
         if current_days < MIN_DAYS_REQUIRED:
+            chart_data = [
+                {
+                    "date": row["date"],
+                    "total_kg": round(
+                        _to_float(row.get("transport_kg"))
+                        + _to_float(row.get("electricity_kg"))
+                        + _to_float(row.get("food_kg"))
+                        + _to_float(row.get("other_kg")),
+                        4,
+                    ),
+                    "z_score": None,
+                    "is_anomaly": False,
+                }
+                for row in rows
+            ]
             return {
-                "status": "insufficient_data",
+                "status": "partial_data" if current_days > 0 else "insufficient_data",
                 "min_days": MIN_DAYS_REQUIRED,
                 "current_days": current_days,
+                "anomaly_count": 0,
+                "anomalies": [],
+                "mean_kg": 0.0,
+                "std_kg": 0.0,
+                "upper_threshold": 0.0,
+                "lower_threshold": 0.0,
+                "chart_data": chart_data,
+                "source_table": source_table,
             }
 
         totals = np.array(
@@ -173,6 +249,7 @@ def get_anomalies(user_id: int) -> dict[str, Any]:
                 "upper_threshold": round(mean_kg, 4),
                 "lower_threshold": round(mean_kg, 4),
                 "chart_data": chart_data,
+                "source_table": source_table,
             }
 
         upper_threshold = mean_kg + (ANOMALY_THRESHOLD * std_kg)
@@ -213,6 +290,7 @@ def get_anomalies(user_id: int) -> dict[str, Any]:
             "upper_threshold": round(upper_threshold, 4),
             "lower_threshold": round(lower_threshold, 4),
             "chart_data": chart_data,
+            "source_table": source_table,
         }
     except MySQLError:
         if conn is not None:
@@ -282,6 +360,7 @@ def build_anomaly_page_context(user_id: int) -> dict[str, Any]:
             "days_needed": max(0, MIN_DAYS_REQUIRED - current_days),
             "anomaly_data": result,
             "anomaly_summary": get_anomaly_summary(user_id),
+            "source_table": result.get("source_table", "user_activity"),
         }
 
     anomalies = [
@@ -302,4 +381,5 @@ def build_anomaly_page_context(user_id: int) -> dict[str, Any]:
             "chart_data": chart_data,
         },
         "anomaly_summary": get_anomaly_summary(user_id),
+        "source_table": result.get("source_table", "user_activity"),
     }

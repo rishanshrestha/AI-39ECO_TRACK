@@ -48,6 +48,12 @@
     margin: 0;
   }
 
+  .source-copy {
+    margin: 0.45rem 0 0;
+    color: rgba(126, 240, 164, 0.78);
+    font-size: 0.88rem;
+  }
+
   .hero-badge {
     white-space: nowrap;
     border-radius: 999px;
@@ -61,6 +67,14 @@
 
   .anomaly-empty {
     padding: 1.5rem;
+  }
+
+  .anomaly-note {
+    padding: 1rem 1.2rem;
+    border-radius: 18px;
+    border: 1px solid rgba(45, 211, 111, 0.14);
+    background: rgba(6, 18, 12, 0.74);
+    color: rgba(226, 243, 231, 0.76);
   }
 
   .anomaly-summary-grid {
@@ -234,6 +248,9 @@
       <p class="eyebrow">ANOMALY DETECTION</p>
       <h1>Emission Spike Detection</h1>
       <p class="hero-copy">Z-score algorithm monitors your last 30 days and flags unusual emission spikes automatically.</p>
+      {% if not no_data %}
+        <p class="source-copy">Based on {{ source_table | replace('_', ' ') | title }}</p>
+      {% endif %}
     </div>
     <div class="hero-badge">Updated {{ today }}</div>
   </section>
@@ -263,11 +280,17 @@
       </article>
     </section>
 
+    {% if anomaly_data.status != 'ok' %}
+      <section class="anomaly-note">
+        <strong>Tracking your data.</strong> You currently have {{ anomaly_data.current_days | default(0) }} day(s) logged. Anomaly scoring turns on after 7 days, so {{ days_needed | default(0) }} more day(s) are needed before spikes are flagged.
+      </section>
+    {% endif %}
+
     <section class="anomaly-card">
       <div class="section-heading">
         <div>
           <h2>Trend Chart with Anomaly Markers</h2>
-          <p>Green line shows total emissions, red dots flag anomalies, and the threshold lines show the z-score boundaries.</p>
+          <p>{% if anomaly_data.status == 'ok' %}Green line shows total emissions, red dots flag anomalies, and the threshold lines show the z-score boundaries.{% else %}Green line shows your logged daily total emissions. Z-score markers appear once 7 days are available.{% endif %}</p>
         </div>
       </div>
       <div class="chart-wrap">
@@ -347,6 +370,7 @@
   const meanKg = {{ anomaly_data.mean_kg | default(0) }};
   const upperThreshold = {{ anomaly_data.upper_threshold | default(0) }};
   const lowerThreshold = {{ anomaly_data.lower_threshold | default(0) }};
+  const isActive = {{ (anomaly_data.status == 'ok') | tojson }};
   const canvas = document.getElementById("anomalyChart");
   if (!canvas || !window.Chart) {
     return;
@@ -357,13 +381,13 @@
   const emissions = chartData.map((row) => ({ x: row.date, y: Number(row.total_kg || 0) }));
   const upperLine = chartData.map((row) => ({ x: row.date, y: Number(upperThreshold || 0) }));
   const meanLine = chartData.map((row) => ({ x: row.date, y: Number(meanKg || 0) }));
-  const anomalyPoints = anomalies.map((row) => ({
+  const anomalyPoints = isActive ? anomalies.map((row) => ({
     x: row.date,
     y: Number(row.total_kg || 0),
     z_score: Number(row.z_score || 0),
     severity: row.severity || "medium",
     category: row.category || "",
-  }));
+  })) : [];
 
   const annotationPlugin = window.ChartAnnotation || window["chartjs-plugin-annotation"];
   if (annotationPlugin) {
@@ -385,37 +409,39 @@
           tension: 0.25,
           fill: false,
         },
-        {
-          label: "Upper Threshold",
-          data: upperLine,
-          borderColor: "#ef4444",
-          borderDash: [8, 6],
-          borderWidth: 1.5,
-          pointRadius: 0,
-          tension: 0,
-          fill: false,
-        },
-        {
-          label: "Mean",
-          data: meanLine,
-          borderColor: "#ffffff",
-          borderDash: [6, 6],
-          borderWidth: 1.2,
-          pointRadius: 0,
-          tension: 0,
-          fill: false,
-        },
-        {
-          label: "Anomaly",
-          data: anomalyPoints,
-          type: "scatter",
-          showLine: false,
-          pointRadius: 8,
-          pointHoverRadius: 10,
-          pointBackgroundColor: "#ef4444",
-          pointBorderColor: "#ffb4b4",
-          pointBorderWidth: 2,
-        },
+        ...(isActive ? [
+          {
+            label: "Upper Threshold",
+            data: upperLine,
+            borderColor: "#ef4444",
+            borderDash: [8, 6],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0,
+            fill: false,
+          },
+          {
+            label: "Mean",
+            data: meanLine,
+            borderColor: "#ffffff",
+            borderDash: [6, 6],
+            borderWidth: 1.2,
+            pointRadius: 0,
+            tension: 0,
+            fill: false,
+          },
+          {
+            label: "Anomaly",
+            data: anomalyPoints,
+            type: "scatter",
+            showLine: false,
+            pointRadius: 8,
+            pointHoverRadius: 10,
+            pointBackgroundColor: "#ef4444",
+            pointBorderColor: "#ffb4b4",
+            pointBorderWidth: 2,
+          },
+        ] : []),
       ],
     },
     options: {
@@ -456,18 +482,20 @@
           },
           displayColors: false,
         },
-        annotation: {
-          annotations: {
-            lowerThreshold: {
-              type: "line",
-              scaleID: "y",
-              value: Number(lowerThreshold || 0),
-              borderColor: "#f59e0b",
-              borderDash: [8, 6],
-              borderWidth: 1.5,
+        ...(isActive ? {
+          annotation: {
+            annotations: {
+              lowerThreshold: {
+                type: "line",
+                scaleID: "y",
+                value: Number(lowerThreshold || 0),
+                borderColor: "#f59e0b",
+                borderDash: [8, 6],
+                borderWidth: 1.5,
+              },
             },
           },
-        },
+        } : {}),
       },
       scales: {
         x: {
