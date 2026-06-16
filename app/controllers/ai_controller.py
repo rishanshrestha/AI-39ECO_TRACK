@@ -16,39 +16,53 @@ def insights():
 @login_required
 def prediction():
     try:
-        predictions = get_prediction_cache(current_user.id)
-        actuals = load_forecast(current_user.id)
-        summary = get_prediction_summary(current_user.id) if predictions else {}
-        no_data = len(predictions) == 0
-
+        context = build_prediction_page_context(int(current_user.id))
         predictions = [
             {**row, "target_date": str(row.get("target_date", ""))}
-            for row in predictions
+            for row in context.get("predictions", [])
         ]
         actuals = [
             {**row, "date": str(row.get("date", ""))}
-            for row in actuals
+            for row in context.get("actuals", [])
         ]
-
-        context = {
-            "predictions": predictions,
-            "actuals": actuals,
-            "summary": summary,
-            "today": date.today().isoformat(),
-            "no_data": no_data,
-            "actuals_json": json.dumps(actuals, default=str),
-            "predictions_json": json.dumps(predictions, default=str),
-            "chart_actuals": [],
-            "chart_predictions": [],
-            "chart_prediction_upper": [],
-            "chart_prediction_lower": [],
-            "category_chart": {key: [] for key in ("transport", "electricity", "food", "other")},
-            "chart_today": date.today().isoformat(),
-            "chart_min": "",
-            "chart_max": "",
-            "no_data_message": "Run the forecast notebook first or wait for the scheduler to generate predictions",
-            **summary,
+        summary = {
+            key: context.get(key)
+            for key in (
+                "next_30_avg",
+                "next_90_avg",
+                "next_180_avg",
+                "trend_pct",
+                "trend_direction",
+                "annual_projection",
+                "vs_global_avg_pct",
+                "vs_global_direction",
+                "peak_day",
+                "peak_kg",
+                "lowest_day",
+                "lowest_kg",
+                "days_above_global",
+                "days_below_global",
+                "category_breakdown",
+            )
         }
+        category_breakdown = summary.get("category_breakdown") or {}
+        if category_breakdown:
+            ranked = sorted(category_breakdown.items(), key=lambda item: float(item[1] or 0))
+            summary["best_category"] = ranked[0][0]
+            summary["worst_category"] = ranked[-1][0]
+        else:
+            summary["best_category"] = "transport"
+            summary["worst_category"] = "transport"
+
+        context.update(
+            {
+                "predictions": predictions,
+                "actuals": actuals,
+                "summary": summary,
+                "actuals_json": json.dumps(actuals, default=str),
+                "predictions_json": json.dumps(predictions, default=str),
+            }
+        )
     except Exception:
         current_app.logger.exception("Prediction page context failed; falling back to empty state")
         context = {
@@ -65,6 +79,7 @@ def prediction():
             "chart_today": "",
             "chart_min": "",
             "chart_max": "",
+            "summary": {},
             "next_30_avg": 0.0,
             "next_90_avg": 0.0,
             "next_180_avg": 0.0,
@@ -200,6 +215,7 @@ def anomaly():
             "today": date.today().isoformat(),
             "no_data": True,
             "days_needed": 7,
+            "source_label": "Live source tables",
             "anomaly_data": {
                 "status": "insufficient_data",
                 "min_days": 7,
@@ -211,6 +227,7 @@ def anomaly():
                 "upper_threshold": 0.0,
                 "lower_threshold": 0.0,
                 "chart_data": [],
+                "source_label": "Live source tables",
             },
             "anomaly_summary": {
                 "total": 0,

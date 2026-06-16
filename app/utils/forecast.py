@@ -634,13 +634,17 @@ def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], di
         conn = _connect()
         cursor = conn.cursor(dictionary=True)
         columns = _table_columns(cursor, "daily_emissions")
-        required = {"date", "transport_kg", "electricity_kg", "food_kg", "other_kg"}
-        if not required.issubset(columns):
-            LOGGER.warning("daily_emissions is missing required columns for prediction page: %s", sorted(required - set(columns)))
+        date_column = _pick_date_column(columns)
+        required = {"transport_kg", "electricity_kg", "food_kg"}
+        if not date_column or not required.issubset(columns):
+            missing = sorted(required - set(columns))
+            if not date_column:
+                missing.append("date/log_date")
+            LOGGER.warning("daily_emissions is missing required columns for prediction page: %s", missing)
             return [], {
                 "today": date.today().isoformat(),
                 "source_table": "daily_emissions",
-                "source_date_column": None,
+                "source_date_column": date_column,
                 "source_row_count": 0,
                 "source_min_date": None,
                 "source_max_date": None,
@@ -651,8 +655,8 @@ def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], di
             }
 
         cursor.execute(
-            """
-            SELECT COUNT(*) AS row_count, MIN(`date`) AS min_date, MAX(`date`) AS max_date
+            f"""
+            SELECT COUNT(*) AS row_count, MIN(`{date_column}`) AS min_date, MAX(`{date_column}`) AS max_date
             FROM `daily_emissions`
             WHERE user_id = %s
             """,
@@ -665,13 +669,15 @@ def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], di
         today = date.today()
         anchor_date = max_date or today
         window_start = anchor_date - timedelta(days=FORECAST_DAYS - 1)
+        other_column = _pick_column(columns, ("other_kg", "other_co2", "co2_kg"))
+        other_select = f"`{other_column}` AS `other_kg`" if other_column else "0 AS `other_kg`"
         cursor.execute(
-            """
-            SELECT `date` AS emission_date, transport_kg, electricity_kg, food_kg, other_kg
+            f"""
+            SELECT `{date_column}` AS emission_date, transport_kg, electricity_kg, food_kg, {other_select}
             FROM `daily_emissions`
             WHERE user_id = %s
-              AND `date` BETWEEN %s AND %s
-            ORDER BY `date`
+              AND `{date_column}` BETWEEN %s AND %s
+            ORDER BY `{date_column}`
             """,
             (user_id, window_start, anchor_date),
         )
@@ -709,7 +715,7 @@ def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], di
         return normalized, {
             "today": today.isoformat(),
             "source_table": "daily_emissions",
-            "source_date_column": "date",
+            "source_date_column": date_column,
             "source_row_count": row_count,
             "source_min_date": min_date.isoformat() if min_date else None,
             "source_max_date": max_date.isoformat() if max_date else None,
@@ -916,15 +922,37 @@ def get_prediction_summary(user_id, actuals=None, predictions=None):
         )
         next_180_avg = float((cursor.fetchone() or {}).get("avg_kg") or 0)
 
-        cursor.execute(
-            """
-              SELECT AVG(transport_kg + electricity_kg + food_kg + other_kg) as avg_kg
-              FROM daily_emissions
-              WHERE user_id = %s AND date >= %s
-          """,
-            (user_id, day_30_ago),
-        )
-        last_30_actual = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+        if actuals is not None:
+            last_30_totals: list[float] = []
+            for row in actuals:
+                row_date = _as_date(row.get("date"))
+                if row_date and row_date >= day_30_ago:
+                    last_30_totals.append(
+                        _clamp_non_negative(row.get("total_kg"))
+                        or (
+                            _clamp_non_negative(row.get("transport_kg"))
+                            + _clamp_non_negative(row.get("electricity_kg"))
+                            + _clamp_non_negative(row.get("food_kg"))
+                            + _clamp_non_negative(row.get("other_kg"))
+                        )
+                    )
+            last_30_actual = float(np.mean(last_30_totals)) if last_30_totals else 0.0
+        else:
+            columns = _table_columns(cursor, "daily_emissions")
+            date_column = _pick_date_column(columns)
+            if date_column:
+                total_expr = _source_total_sum_expression(columns)
+                cursor.execute(
+                    f"""
+                      SELECT AVG({total_expr}) as avg_kg
+                      FROM daily_emissions
+                      WHERE user_id = %s AND DATE(`{date_column}`) >= %s
+                  """,
+                    (user_id, day_30_ago),
+                )
+                last_30_actual = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+            else:
+                last_30_actual = 0.0
 
         trend_pct = ((next_30_avg - last_30_actual) / last_30_actual * 100) if last_30_actual else 0
         trend_direction = "up" if trend_pct > 0 else "down"
