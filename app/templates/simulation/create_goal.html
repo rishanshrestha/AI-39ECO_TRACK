@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Create Goal · EcoTrack{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/create_goal.css') }}">
+
+<div class="goals-page">
+
+  <div class="goals-header">
+    <h1>Create Goal</h1>
+    <p>Set sustainability targets</p>
+  </div>
+
+  <div class="goals-card">
+
+    <form method="GET" action="{{ url_for('simulation.create_goal') }}">
+
+      <div class="field">
+        <label>Category</label>
+
+        <select name="category" onchange="this.form.submit()">
+
+          <option value="co2" {% if selected_category == 'co2' %}selected{% endif %}>CO₂ Emission</option>
+          <option value="electricity" {% if selected_category == 'electricity' %}selected{% endif %}>Electricity</option>
+          <option value="waste" {% if selected_category == 'waste' %}selected{% endif %}>Waste</option>
+          <option value="water" {% if selected_category == 'water' %}selected{% endif %}>Water</option>
+
+        </select>
+
+      </div>
+
+    </form>
+
+    <form method="POST" action="{{ url_for('simulation.create_goal') }}">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <input type="hidden" name="category" value="{{ selected_category }}">
+
+      <div class="field">
+        <label>Target Value</label>
+        <input type="number"
+               name="target_value"
+               placeholder="{{ placeholders.target }}"
+               required>
+      </div>
+
+      <div class="field">
+        <label>Current Value</label>
+        <input type="number"
+               name="current_value"
+               placeholder="{{ placeholders.current }}">
+      </div>
+
+      <div class="field">
+        <label>Goal Title</label>
+        <input type="text" name="title" required>
+      </div>
+
+      <div class="field">
+        <label>Deadline</label>
+        <input type="date" name="deadline" required>
+        
+      </div>
+
+      <div class="field">
+        <label>Priority</label>
+        <select name="priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <a href="{{ url_for('simulation.goals') }}" class="btn btn-cancel">Cancel</a>
+        <button type="submit" class="btn btn-primary">Create Goal</button>
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+{% endblock %}

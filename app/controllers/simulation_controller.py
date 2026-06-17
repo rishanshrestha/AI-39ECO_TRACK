@@ -1,9 +1,11 @@
 from flask import render_template
 
 
-def simulator():
-    return render_template("simulation/simulator.html")
 
 
 def goals():
     return render_template("simulation/goals.html")
+
+
+def create_goal():
+    return render_template("simulation/create_goal.html")
