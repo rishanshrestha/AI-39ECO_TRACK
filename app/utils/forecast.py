@@ -2,17 +2,16 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import mysql.connector
 from mysql.connector import Error as MySQLError
-from dotenv import load_dotenv
 import joblib
 import numpy as np
 import pandas as pd
+
+from app.utils.extensions import get_db_connection
 
 
 GLOBAL_AVG_KG = 13.7
@@ -28,19 +27,8 @@ def _project_root() -> Path:
     return current.parents[2]
 
 
-def _load_env() -> None:
-    load_dotenv(_project_root() / ".env", override=False)
-
-
 def _connect():
-    _load_env()
-    return mysql.connector.connect(
-        host=os.environ.get("MYSQL_HOST", "localhost"),
-        user=os.environ.get("MYSQL_USER", "root"),
-        password=os.environ.get("MYSQL_PASSWORD", ""),
-        database=os.environ.get("MYSQL_DB", "ecotrack_ai"),
-        port=int(os.environ.get("MYSQL_PORT", "3306")),
-    )
+    return get_db_connection()
 
 
 def _as_date(value: Any) -> date | None:
@@ -70,6 +58,28 @@ def _safe_iso_date(value: Any) -> str | None:
 
 def _clamp_non_negative(value: Any) -> float:
     return max(0.0, _round_float(value))
+
+
+def _column_set(cursor, table_name: str) -> set[str]:
+    cursor.execute(f"SHOW COLUMNS FROM `{table_name}`")
+    columns = set()
+    for row in cursor.fetchall() or []:
+        if isinstance(row, dict):
+            field = row.get("Field")
+        elif isinstance(row, (tuple, list)) and row:
+            field = row[0]
+        else:
+            field = None
+        if field:
+            columns.add(str(field).lower())
+    return columns
+
+
+def _pick_column_name(columns: set[str], candidates: tuple[str, ...]) -> str | None:
+    for candidate in candidates:
+        if candidate.lower() in columns:
+            return candidate
+    return None
 
 
 def _rolling_display_values(values: list[float], window: int = 7) -> list[float]:
@@ -730,69 +740,28 @@ def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], di
             conn.close()
 
 
-def get_prediction_cache(user_id: int) -> list[dict[str, Any]]:
-    conn = None
-    cursor = None
+def get_prediction_cache(user_id: int):
     try:
-        user_id = int(user_id)
-        conn = _connect()
+        conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-        columns = _table_columns(cursor, "prediction_cache")
-        required = {
-            "target_date",
-            "predicted_total_kg",
-            "predicted_transport_kg",
-            "predicted_electricity_kg",
-            "predicted_food_kg",
-            "predicted_other_kg",
-        }
-        if not required.issubset(columns):
-            LOGGER.warning(
-                "prediction_cache is missing required columns for user %s: %s",
-                user_id,
-                sorted(required - set(columns)),
-            )
-            return []
         cursor.execute(
             """
-            SELECT target_date, predicted_total_kg, predicted_transport_kg,
-                   predicted_electricity_kg, predicted_food_kg, predicted_other_kg
-            FROM prediction_cache
-            WHERE user_id = %s
-            ORDER BY target_date
+                SELECT target_date, predicted_total_kg,
+                       predicted_transport_kg, predicted_electricity_kg,
+                       predicted_food_kg, predicted_other_kg
+                FROM prediction_cache
+                WHERE user_id = %s
+                ORDER BY target_date ASC
             """,
             (user_id,),
         )
-        rows = cursor.fetchall() or []
-        prediction_rows = [
-            {
-                "target_date": _safe_iso_date(row.get("target_date")),
-                "predicted_total_kg": _round_float(row.get("predicted_total_kg")),
-                "predicted_transport_kg": _round_float(row.get("predicted_transport_kg")),
-                "predicted_electricity_kg": _round_float(row.get("predicted_electricity_kg")),
-                "predicted_food_kg": _round_float(row.get("predicted_food_kg")),
-                "predicted_other_kg": _round_float(row.get("predicted_other_kg")),
-            }
-            for row in rows
-            if _as_date(row.get("target_date"))
-        ]
-        if not prediction_rows:
-            cursor.execute("SELECT COUNT(*) AS row_count FROM prediction_cache")
-            total_rows = int((cursor.fetchone() or {}).get("row_count") or 0)
-            if total_rows > 0:
-                LOGGER.warning(
-                    "prediction_cache has data but not for user_id=%s",
-                    user_id,
-                )
-        return prediction_rows
-    except MySQLError:
-        LOGGER.exception("Failed to load prediction cache for user %s", user_id)
+        rows = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return rows if rows else []
+    except Exception as e:
+        print(f"[ERROR] get_prediction_cache failed: {e}")
         return []
-    finally:
-        if cursor is not None:
-            cursor.close()
-        if conn is not None:
-            conn.close()
 
 
 def _build_prediction_chart_series(
@@ -905,124 +874,142 @@ def _build_prediction_chart_series(
     }
 
 
-def get_prediction_summary(
-    user_id: int,
-    actuals: list[dict[str, Any]] | None = None,
-    predictions: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    if actuals is None:
-        actuals, _meta = _load_prediction_actual_rows(user_id)
-    if predictions is None:
-        predictions = get_prediction_cache(user_id)
+def get_prediction_summary(user_id, actuals=None, predictions=None):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    if not predictions or not actuals:
+        from datetime import date, timedelta
+        today = date.today()
+        day_30 = today + timedelta(days=30)
+        day_90 = today + timedelta(days=90)
+        day_180 = today + timedelta(days=180)
+        day_30_ago = today - timedelta(days=30)
+
+        cursor.execute(
+            """
+              SELECT AVG(predicted_total_kg) as avg_kg
+              FROM prediction_cache
+              WHERE user_id = %s AND target_date BETWEEN %s AND %s
+          """,
+            (user_id, today, day_30),
+        )
+        next_30_avg = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+
+        cursor.execute(
+            """
+              SELECT AVG(predicted_total_kg) as avg_kg
+              FROM prediction_cache
+              WHERE user_id = %s AND target_date BETWEEN %s AND %s
+          """,
+            (user_id, today, day_90),
+        )
+        next_90_avg = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+
+        cursor.execute(
+            """
+              SELECT AVG(predicted_total_kg) as avg_kg
+              FROM prediction_cache
+              WHERE user_id = %s AND target_date BETWEEN %s AND %s
+          """,
+            (user_id, today, day_180),
+        )
+        next_180_avg = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+
+        cursor.execute(
+            """
+              SELECT AVG(transport_kg + electricity_kg + food_kg + other_kg) as avg_kg
+              FROM daily_emissions
+              WHERE user_id = %s AND date >= %s
+          """,
+            (user_id, day_30_ago),
+        )
+        last_30_actual = float((cursor.fetchone() or {}).get("avg_kg") or 0)
+
+        trend_pct = ((next_30_avg - last_30_actual) / last_30_actual * 100) if last_30_actual else 0
+        trend_direction = "up" if trend_pct > 0 else "down"
+        annual_projection = round(next_180_avg * 365, 1)
+        vs_global = round((next_30_avg / 13.7 - 1) * 100, 1) if next_30_avg else 0
+        vs_global_direction = "above" if vs_global > 0 else "below"
+
+        cursor.execute(
+            """
+              SELECT target_date, predicted_total_kg
+              FROM prediction_cache WHERE user_id = %s
+              ORDER BY predicted_total_kg DESC LIMIT 1
+          """,
+            (user_id,),
+        )
+        peak = cursor.fetchone() or {}
+
+        cursor.execute(
+            """
+              SELECT target_date, predicted_total_kg
+              FROM prediction_cache WHERE user_id = %s
+              ORDER BY predicted_total_kg ASC LIMIT 1
+          """,
+            (user_id,),
+        )
+        lowest = cursor.fetchone() or {}
+
+        cursor.execute(
+            """
+              SELECT COUNT(*) as cnt FROM prediction_cache
+              WHERE user_id = %s AND predicted_total_kg > 13.7
+          """,
+            (user_id,),
+        )
+        days_above = int((cursor.fetchone() or {}).get("cnt") or 0)
+
+        cursor.execute(
+            """
+              SELECT COUNT(*) as cnt FROM prediction_cache
+              WHERE user_id = %s AND predicted_total_kg <= 13.7
+          """,
+            (user_id,),
+        )
+        days_below = int((cursor.fetchone() or {}).get("cnt") or 0)
+
+        cursor.execute(
+            """
+              SELECT AVG(predicted_transport_kg) as transport,
+                     AVG(predicted_electricity_kg) as electricity,
+                     AVG(predicted_food_kg) as food,
+                     AVG(predicted_other_kg) as other
+              FROM prediction_cache WHERE user_id = %s
+          """,
+            (user_id,),
+        )
+        cats = cursor.fetchone() or {}
+
+        cursor.close()
+        conn.close()
+
         return {
-            "next_30_avg": 0.0,
-            "next_90_avg": 0.0,
-            "next_180_avg": 0.0,
-            "predicted_avg": 0.0,
-            "trend_pct": 0.0,
-            "trend_direction": "down",
-            "annual_projection": 0.0,
-            "vs_global_avg_pct": 0.0,
-            "vs_global_direction": "below",
-            "peak_day": None,
-            "peak_kg": 0.0,
-            "lowest_day": None,
-            "lowest_kg": 0.0,
-            "days_above_global": 0,
-            "days_below_global": 0,
-            "category_breakdown": {key: 0.0 for key in ("transport", "electricity", "food", "other")},
-            "best_category": "transport",
-            "worst_category": "transport",
+            "next_30_avg": round(float(next_30_avg), 2),
+            "next_90_avg": round(float(next_90_avg), 2),
+            "next_180_avg": round(float(next_180_avg), 2),
+            "trend_pct": round(float(trend_pct), 1),
+            "trend_direction": trend_direction,
+            "annual_projection": annual_projection,
+            "vs_global_avg_pct": vs_global,
+            "vs_global_direction": vs_global_direction,
+            "peak_day": str(peak.get("target_date", "")),
+            "peak_kg": round(float(peak.get("predicted_total_kg", 0) or 0), 2),
+            "lowest_day": str(lowest.get("target_date", "")),
+            "lowest_kg": round(float(lowest.get("predicted_total_kg", 0) or 0), 2),
+            "days_above_global": days_above,
+            "days_below_global": days_below,
+            "category_breakdown": {
+                "transport": round(float(cats.get("transport") or 0), 2),
+                "electricity": round(float(cats.get("electricity") or 0), 2),
+                "food": round(float(cats.get("food") or 0), 2),
+                "other": round(float(cats.get("other") or 0), 2),
+            },
         }
-
-    actual_frame = pd.DataFrame(actuals).copy()
-    actual_frame["date"] = pd.to_datetime(actual_frame["date"], errors="coerce")
-    actual_frame = actual_frame.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
-
-    prediction_frame = pd.DataFrame(predictions).copy()
-    prediction_frame["target_date"] = pd.to_datetime(prediction_frame["target_date"], errors="coerce")
-    prediction_frame = prediction_frame.dropna(subset=["target_date"]).sort_values("target_date").reset_index(drop=True)
-
-    actual_daily = actual_frame[["date", "total_kg"]].copy()
-    actual_daily["total_kg"] = actual_daily["total_kg"].map(_clamp_non_negative)
-    actual_values = actual_daily["total_kg"].tolist()
-    last_30_actual_avg = sum(actual_values[-30:]) / len(actual_values[-30:]) if actual_values[-30:] else 0.0
-
-    predicted_totals = prediction_frame["predicted_total_kg"].map(_clamp_non_negative).tolist()
-    next_30 = predicted_totals[:30]
-    next_90 = predicted_totals[:90]
-    next_180 = predicted_totals[:180]
-
-    next_30_avg = sum(next_30) / len(next_30) if next_30 else 0.0
-    next_90_avg = sum(next_90) / len(next_90) if next_90 else 0.0
-    next_180_avg = sum(next_180) / len(next_180) if next_180 else 0.0
-
-    trend_pct = ((next_30_avg - last_30_actual_avg) / last_30_actual_avg) * 100 if last_30_actual_avg > 0 else 0.0
-    annual_projection = next_180_avg * 365
-    vs_global_avg_pct = ((next_30_avg / GLOBAL_AVG_KG) - 1) * 100 if GLOBAL_AVG_KG > 0 else 0.0
-
-    peak_index = int(pd.Series(predicted_totals).idxmax()) if predicted_totals else 0
-    low_index = int(pd.Series(predicted_totals).idxmin()) if predicted_totals else 0
-    peak_day = prediction_frame.iloc[peak_index]["target_date"].date().isoformat() if predicted_totals else None
-    lowest_day = prediction_frame.iloc[low_index]["target_date"].date().isoformat() if predicted_totals else None
-    peak_kg = _round_float(prediction_frame.iloc[peak_index]["predicted_total_kg"]) if predicted_totals else 0.0
-    lowest_kg = _round_float(prediction_frame.iloc[low_index]["predicted_total_kg"]) if predicted_totals else 0.0
-
-    days_above_global = sum(1 for value in predicted_totals if value > GLOBAL_AVG_KG)
-    days_below_global = sum(1 for value in predicted_totals if value <= GLOBAL_AVG_KG)
-
-    category_breakdown = {
-        "transport": _round_float(prediction_frame.get("predicted_transport_kg", pd.Series([], dtype="float64")).mean() if not prediction_frame.empty else 0.0),
-        "electricity": _round_float(prediction_frame.get("predicted_electricity_kg", pd.Series([], dtype="float64")).mean() if not prediction_frame.empty else 0.0),
-        "food": _round_float(prediction_frame.get("predicted_food_kg", pd.Series([], dtype="float64")).mean() if not prediction_frame.empty else 0.0),
-        "other": _round_float(prediction_frame.get("predicted_other_kg", pd.Series([], dtype="float64")).mean() if not prediction_frame.empty else 0.0),
-    }
-
-    forecast_first_30 = prediction_frame.head(30)
-    forecast_category_avgs = {
-        "transport": _round_float(forecast_first_30.get("predicted_transport_kg", pd.Series([], dtype="float64")).mean() if not forecast_first_30.empty else 0.0),
-        "electricity": _round_float(forecast_first_30.get("predicted_electricity_kg", pd.Series([], dtype="float64")).mean() if not forecast_first_30.empty else 0.0),
-        "food": _round_float(forecast_first_30.get("predicted_food_kg", pd.Series([], dtype="float64")).mean() if not forecast_first_30.empty else 0.0),
-        "other": _round_float(forecast_first_30.get("predicted_other_kg", pd.Series([], dtype="float64")).mean() if not forecast_first_30.empty else 0.0),
-    }
-
-    actual_category_avgs = {
-        "transport": _round_float(actual_frame.get("transport_kg", pd.Series([], dtype="float64")).tail(30).mean() if not actual_frame.empty else 0.0),
-        "electricity": _round_float(actual_frame.get("electricity_kg", pd.Series([], dtype="float64")).tail(30).mean() if not actual_frame.empty else 0.0),
-        "food": _round_float(actual_frame.get("food_kg", pd.Series([], dtype="float64")).tail(30).mean() if not actual_frame.empty else 0.0),
-        "other": _round_float(actual_frame.get("other_kg", pd.Series([], dtype="float64")).tail(30).mean() if not actual_frame.empty else 0.0),
-    }
-
-    deltas = {
-        key: forecast_category_avgs[key] - actual_category_avgs.get(key, 0.0)
-        for key in category_breakdown
-    }
-    best_category = min(deltas, key=deltas.get) if deltas else "transport"
-    worst_category = max(deltas, key=deltas.get) if deltas else "transport"
-
-    return {
-        "next_30_avg": round(next_30_avg, 2),
-        "next_90_avg": round(next_90_avg, 2),
-        "next_180_avg": round(next_180_avg, 2),
-        "predicted_avg": round(next_30_avg, 2),
-        "trend_pct": round(abs(trend_pct), 1),
-        "trend_direction": "up" if trend_pct >= 0 else "down",
-        "annual_projection": round(annual_projection, 1),
-        "vs_global_avg_pct": round(abs(vs_global_avg_pct), 1),
-        "vs_global_direction": "above" if vs_global_avg_pct >= 0 else "below",
-        "peak_day": peak_day,
-        "peak_kg": round(peak_kg, 2),
-        "lowest_day": lowest_day,
-        "lowest_kg": round(lowest_kg, 2),
-        "days_above_global": days_above_global,
-        "days_below_global": days_below_global,
-        "category_breakdown": {key: round(value, 2) for key, value in category_breakdown.items()},
-        "best_category": best_category,
-        "worst_category": worst_category,
-        "last_30_actual_avg": round(last_30_actual_avg, 2),
-    }
+    except Exception as e:
+        print(f"[ERROR] get_prediction_summary failed: {e}")
+        return {}
 
 
 def build_prediction_page_context(user_id: int) -> dict[str, Any]:
@@ -1032,7 +1019,7 @@ def build_prediction_page_context(user_id: int) -> dict[str, Any]:
     chart_series = _build_prediction_chart_series(actuals, predictions, band_std=band_std, window=7)
     summary = get_prediction_summary(user_id, actuals=actuals, predictions=predictions)
     anchor_date = _as_date(meta.get("query_anchor_date")) or date.today()
-    no_data = len(predictions) == 0
+    no_data = predictions is None or len(predictions) == 0
     return {
         "actuals": actuals,
         "predictions": predictions,

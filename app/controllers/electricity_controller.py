@@ -1,7 +1,10 @@
+from datetime import date
+
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from app.controllers import alerts_controller
+from app.models.monthly_trends import refresh_monthly_summary
 from app.utils.extensions import get_db_connection
 from app.utils.eco_tips_service import invalidate_tips_cache
 
@@ -264,4 +267,14 @@ def electricity_log():
     except Exception:
         pass
 
+<<<<<<< HEAD
     return redirect(url_for("dashboard.dashboard"))
+=======
+    try:
+        today = date.today()
+        refresh_monthly_summary(user_id, today.year, today.month)
+    except Exception:
+        pass
+
+    return redirect(url_for("electricity.electricity_home"))
+>>>>>>> e07b671332623b680d8af1eac95bab3e3af04c4b

@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template
-from flask_login import login_required
+from __future__ import annotations
 
+from flask import Blueprint, render_template, request, jsonify
+from flask_login import login_required
 from app.controllers import footprint_controller
 
 footprint_bp = Blueprint("footprint", __name__, url_prefix="/footprint")
@@ -30,3 +31,5 @@ def trends():
 @login_required
 def live_calculator():
     return render_template("footprint/live_calculator.html")
+
+

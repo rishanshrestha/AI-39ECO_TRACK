@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import date
 
 import requests
 from flask import Blueprint, current_app, jsonify, render_template, request
@@ -17,6 +18,7 @@ from app.models.transport_model import (
     get_month_co2,
     get_total_trips,
 )
+from app.models.monthly_trends import refresh_monthly_summary
 from app.utils.eco_tips_service import invalidate_tips_cache
 
 transport_bp = Blueprint("transport", __name__, url_prefix="/footprint")
@@ -322,7 +324,16 @@ def log_transport():
     except Exception:
         current_app.logger.exception("Failed to invalidate eco tips after transport log")
 
+<<<<<<< HEAD
     sustainability_score = _fetch_sustainability_score(int(current_user.id))
+=======
+    try:
+        today = date.today()
+        refresh_monthly_summary(current_user.id, today.year, today.month)
+    except Exception:
+        current_app.logger.exception("Failed to refresh monthly summary after transport log")
+
+>>>>>>> e07b671332623b680d8af1eac95bab3e3af04c4b
     return jsonify(
         {
             "success": True,

@@ -1,12 +1,13 @@
 """Shared Flask extensions."""
 from __future__ import annotations
-
 import pymysql
 from authlib.integrations.flask_client import OAuth
-from flask import g
+from flask import g 
 from flask_login import LoginManager
 from flask_mail import Mail
-from flask_wtf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect
+
+
 
 
 class PyMySQLCompat:
@@ -25,13 +26,14 @@ class PyMySQLCompat:
         return pymysql.connect(
             host=self.app.config.get("MYSQL_HOST", "localhost"),
             user=self.app.config.get("MYSQL_USER", "root"),
-            password=self.app.config.get("MYSQL_PASSWORD", ""),
-            database=self.app.config.get("MYSQL_DB", ""),
+            password=self.app.config.get("MYSQL_PASSWORD", "root"),
+            database=self.app.config.get("MYSQL_DB", "ecotrack_ai"),
             port=int(self.app.config.get("MYSQL_PORT", 3306)),
             cursorclass=pymysql.cursors.DictCursor,
             autocommit=False,
             charset="utf8mb4",
         )
+    
 
     @property
     def connection(self):

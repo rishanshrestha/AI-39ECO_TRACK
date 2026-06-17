@@ -47,6 +47,9 @@ def log_emission():
 @login_required
 def monthly_trends():
     rows = get_monthly_summaries(current_user.id)
+    months_count = len(rows)
+    has_mom_data = months_count >= 2
+    has_limited_data = months_count <= 1
     deltas = []
     for idx in range(1, len(rows)):
         delta = round(rows[idx]["total_kg"] - rows[idx - 1]["total_kg"], 2)
@@ -55,6 +58,15 @@ def monthly_trends():
     avg_6m = round(sum(row["total_kg"] for row in rows) / len(rows), 1) if rows else 0.0
     best = min(rows, key=lambda row: row["total_kg"]) if rows else None
     current = rows[-1] if rows else None
+    goal_value = float(current["goal_kg"]) if current else 0.0
+    goal_display = int(goal_value) if float(goal_value).is_integer() else round(goal_value, 1)
+    goal_delta = round(abs(float(current["total_kg"]) - goal_value), 1) if current else 0.0
+    goal_is_under = bool(current and float(current["total_kg"]) <= goal_value)
+    goal_subtitle = (
+        f"{goal_delta:.1f} kg under your {goal_display} kg goal"
+        if goal_is_under
+        else f"{goal_delta:.1f} kg over your {goal_display} kg goal"
+    )
 
     return render_template(
         "monthly_trends.html",
@@ -63,6 +75,11 @@ def monthly_trends():
         best=best,
         current=current,
         avg_6m=avg_6m,
+        months_count=months_count,
+        has_mom_data=has_mom_data,
+        has_limited_data=has_limited_data,
+        goal_subtitle=goal_subtitle,
+        goal_is_under=goal_is_under,
     )
 
 

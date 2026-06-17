@@ -88,6 +88,9 @@ def create_app():
             "transport_modes",
             "transport_trips",
             "electricity_logs",
+            "industry_fuel_consumption",
+            "industry_emissions_intensity",
+            "industry_risk",
             "food_items",
             "meal_logs",
             "meal_log_items",
@@ -100,6 +103,7 @@ def create_app():
             "grid_sources",
             "forecast_cache",
             "prediction_cache",
+            "anomaly_logs",
             "user_activity",
             "user_notifications",
             "user_preferences",
@@ -565,8 +569,10 @@ def create_app():
 
     with app.app_context():
         from app.models.transport_model import ensure_transport_schema
+        from app.models.industry_emission import ensure_industry_schema
 
         ensure_transport_schema()
+        ensure_industry_schema()
         warn_if_critical_tables_missing()
         ensure_user_profile_columns()
         ensure_chat_tables()
@@ -593,6 +599,7 @@ def create_app():
     from app.routes.industry import industry_bp
     from app.routes.legal import legal_bp
     from app.routes.monthly_trends import monthly_trends_bp
+    from app.routes.anomaly import anomaly_bp
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.forecast import forecast_bp
@@ -612,6 +619,7 @@ def create_app():
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(monthly_trends_bp)
+    app.register_blueprint(anomaly_bp)
     app.register_blueprint(environment_bp)
     app.register_blueprint(food_bp)
     app.register_blueprint(simulation_bp)

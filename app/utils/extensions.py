@@ -1,12 +1,24 @@
-import mysql.connector
+import os
+from pathlib import Path
 
-from app.config import Config
+import mysql.connector
+from dotenv import load_dotenv
+
+
+def _load_env() -> None:
+    project_root = Path(__file__).resolve()
+    for parent in project_root.parents:
+        if (parent / ".env").exists():
+            load_dotenv(parent / ".env", override=False)
+            return
 
 
 def get_db_connection():
+    _load_env()
     return mysql.connector.connect(
-        host=Config.MYSQL_HOST,
-        user=Config.MYSQL_USER,
-        password=Config.MYSQL_PASSWORD,
-        database=Config.MYSQL_DB,
+        host=os.getenv("MYSQL_HOST", "localhost"),
+        user=os.getenv("MYSQL_USER", "root"),
+        password=os.getenv("MYSQL_PASSWORD", ""),
+        database=os.getenv("MYSQL_DB", "ecotrack_ai"),
+        port=int(os.getenv("MYSQL_PORT", "3306")),
     )
