@@ -4,15 +4,21 @@
 {% block content %}
 <style>
   .prediction-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
     display: grid;
     gap: 1.4rem;
+    color: var(--text);
   }
   .prediction-hero,
   .prediction-card,
   .prediction-empty {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(6, 18, 12, 0.8);
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.14);
     border-radius: 24px;
   }
   .prediction-hero {
@@ -21,7 +27,7 @@
     justify-content: space-between;
     gap: 1rem;
     align-items: flex-start;
-    background: linear-gradient(135deg, rgba(4, 20, 14, 0.96), rgba(8, 32, 21, 0.92));
+    background: var(--surface);
   }
   .prediction-hero h1 {
     margin: 0.2rem 0 0.5rem;
@@ -32,21 +38,21 @@
     margin: 0;
     text-transform: uppercase;
     letter-spacing: 0.18em;
-    color: #7ef0a4;
+    color: var(--primary);
     font-size: 0.78rem;
     font-weight: 700;
   }
   .hero-copy {
     max-width: 68ch;
     margin: 0;
-    color: rgba(232, 249, 235, 0.76);
+    color: var(--muted);
   }
   .hero-badge {
     padding: 0.55rem 0.9rem;
     border-radius: 999px;
-    border: 1px solid rgba(45, 211, 111, 0.24);
-    color: #b7f5ca;
-    background: rgba(45, 211, 111, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    color: #15803d;
+    background: rgba(34, 197, 94, 0.08);
     white-space: nowrap;
   }
   .section-heading h2 {
@@ -55,7 +61,7 @@
   }
   .section-heading p {
     margin: 0 0 1rem;
-    color: rgba(226, 243, 231, 0.7);
+    color: var(--muted);
   }
   .summary-grid,
   .insight-grid,
@@ -88,13 +94,13 @@
     min-height: 132px;
   }
   .card-label {
-    color: rgba(226, 243, 231, 0.72);
+    color: var(--muted);
     font-size: 0.88rem;
   }
   .card-value {
     font-size: 2rem;
     line-height: 1;
-    color: #f7faf7;
+    color: var(--text);
   }
   .card-value.is-up {
     color: #f87171;
@@ -104,7 +110,7 @@
     color: #7ef0a4;
   }
   .card-sub {
-    color: rgba(226, 243, 231, 0.62);
+    color: var(--muted);
     font-size: 0.9rem;
   }
   .prediction-empty {
@@ -133,9 +139,9 @@
     padding: 0.45rem 0.75rem;
     border-radius: 999px;
     font-size: 0.86rem;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(243, 250, 244, 0.9);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
   }
   .chip.good {
     color: #b7f5ca;
@@ -247,6 +253,110 @@
     .chart-wrap {
       min-height: 380px;
     }
+  }
+
+  [data-theme="light"] .prediction-hero,
+  body.light-mode .prediction-hero,
+  [data-theme="light"] .prediction-card,
+  body.light-mode .prediction-card,
+  [data-theme="light"] .prediction-empty,
+  body.light-mode .prediction-empty {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .eyebrow,
+  body.light-mode .eyebrow {
+    color: #15803d;
+  }
+
+  [data-theme="light"] .hero-copy,
+  body.light-mode .hero-copy,
+  [data-theme="light"] .section-heading p,
+  body.light-mode .section-heading p,
+  [data-theme="light"] .card-label,
+  body.light-mode .card-label,
+  [data-theme="light"] .card-sub,
+  body.light-mode .card-sub,
+  [data-theme="light"] .small-note,
+  body.light-mode .small-note {
+    color: #475569;
+  }
+
+  [data-theme="light"] .prediction-hero h1,
+  body.light-mode .prediction-hero h1,
+  [data-theme="light"] .section-heading h2,
+  body.light-mode .section-heading h2,
+  [data-theme="light"] .card-value,
+  body.light-mode .card-value,
+  [data-theme="light"] .category-name strong,
+  body.light-mode .category-name strong {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .hero-badge,
+  body.light-mode .hero-badge,
+  [data-theme="light"] .chip.good,
+  body.light-mode .chip.good {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+  }
+
+  [data-theme="light"] .chip,
+  body.light-mode .chip,
+  [data-theme="light"] .prediction-summary-card,
+  body.light-mode .prediction-summary-card {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(148, 163, 184, 0.16);
+  }
+
+  [data-theme="light"] .chip.bad,
+  body.light-mode .chip.bad {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.18);
+    color: #b91c1c;
+  }
+
+  [data-theme="light"] .category-transport .mini-bar > span,
+  body.light-mode .category-transport .mini-bar > span {
+    background: linear-gradient(90deg, #16a34a, rgba(22, 163, 74, 0.35));
+  }
+
+  [data-theme="light"] .category-electricity .mini-bar > span,
+  body.light-mode .category-electricity .mini-bar > span {
+    background: linear-gradient(90deg, #0284c7, rgba(2, 132, 199, 0.35));
+  }
+
+  [data-theme="light"] .category-food .mini-bar > span,
+  body.light-mode .category-food .mini-bar > span {
+    background: linear-gradient(90deg, #d97706, rgba(217, 119, 6, 0.35));
+  }
+
+  [data-theme="light"] .category-other .mini-bar > span,
+  body.light-mode .category-other .mini-bar > span {
+    background: linear-gradient(90deg, #dc2626, rgba(220, 38, 38, 0.35));
+  }
+
+  [data-theme="light"] .badge.red,
+  body.light-mode .badge.red {
+    background: rgba(239, 68, 68, 0.08);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.18);
+  }
+
+  [data-theme="light"] .badge.green,
+  body.light-mode .badge.green {
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+    border-color: rgba(34, 197, 94, 0.18);
+  }
+
+  [data-theme="light"] .spinner,
+  body.light-mode .spinner {
+    border-color: rgba(15, 23, 42, 0.16);
+    border-top-color: rgba(34, 197, 94, 0.95);
   }
 </style>
 
@@ -415,6 +525,27 @@
     Chart.register(annotationPlugin);
   }
 
+  const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+    || document.body?.classList.contains("light-mode");
+
+  const palette = isLightTheme()
+    ? {
+        legend: "#0f172a",
+        ticks: "#475569",
+        grid: "rgba(15, 23, 42, 0.08)",
+        title: "#0f172a",
+        annotationBg: "rgba(15, 23, 42, 0.8)",
+        annotationText: "#ffffff",
+      }
+    : {
+        legend: "#d7f3df",
+        ticks: "#a9c7b0",
+        grid: "rgba(255,255,255,0.04)",
+        title: "#d7f3df",
+        annotationBg: "rgba(0,0,0,0.35)",
+        annotationText: "#ffffff",
+      };
+
   const actuals = {{ actuals | tojson }};
   const predictions = {{ predictions | tojson }};
   const summary = {{ summary | tojson }};
@@ -571,7 +702,7 @@
         normalized: true,
         interaction: { mode: "nearest", intersect: false },
         plugins: {
-          legend: { labels: { color: "#d7f3df" } },
+          legend: { labels: { color: palette.legend } },
           annotation: {
             annotations: {
               todayLine: {
@@ -585,8 +716,8 @@
                   display: true,
                   content: "TODAY",
                   position: "start",
-                  color: "#ffffff",
-                  backgroundColor: "rgba(0,0,0,0.35)",
+                  color: palette.annotationText,
+                  backgroundColor: palette.annotationBg,
                 },
               },
               globalAvg: {
@@ -601,7 +732,7 @@
                   content: "Global Avg 13.7 kg",
                   position: "end",
                   color: "#ef4444",
-                  backgroundColor: "rgba(0,0,0,0.35)",
+                  backgroundColor: palette.annotationBg,
                 },
               },
             },
@@ -614,14 +745,14 @@
             max: forecastMeta.chart_max || forecastMeta.today,
             offset: false,
             time: { unit: "month" },
-            ticks: { color: "#a9c7b0", maxRotation: 0 },
-            grid: { color: "rgba(255,255,255,0.04)", tickLength: 4 },
+            ticks: { color: palette.ticks, maxRotation: 0 },
+            grid: { color: palette.grid, tickLength: 4 },
           },
           y: {
             beginAtZero: true,
-            title: { display: true, text: "kg CO₂ / day", color: "#d7f3df" },
-            ticks: { color: "#a9c7b0" },
-            grid: { color: "rgba(255,255,255,0.04)", tickLength: 4 },
+            title: { display: true, text: "kg CO₂ / day", color: palette.title },
+            ticks: { color: palette.ticks },
+            grid: { color: palette.grid, tickLength: 4 },
           },
         },
       },
@@ -658,22 +789,22 @@
         normalized: true,
         interaction: { mode: "nearest", intersect: false },
         plugins: {
-          legend: { labels: { color: "#d7f3df" } },
+          legend: { labels: { color: palette.legend } },
         },
         scales: {
           x: {
             type: "time",
             time: { unit: "month" },
-            ticks: { color: "#a9c7b0", maxRotation: 0 },
-            grid: { color: "rgba(255,255,255,0.04)", tickLength: 4 },
+            ticks: { color: palette.ticks, maxRotation: 0 },
+            grid: { color: palette.grid, tickLength: 4 },
             stacked: true,
           },
           y: {
             beginAtZero: true,
             stacked: true,
-            title: { display: true, text: "kg CO₂ / day", color: "#d7f3df" },
-            ticks: { color: "#a9c7b0" },
-            grid: { color: "rgba(255,255,255,0.04)", tickLength: 4 },
+            title: { display: true, text: "kg CO₂ / day", color: palette.title },
+            ticks: { color: palette.ticks },
+            grid: { color: palette.grid, tickLength: 4 },
           },
         },
       },
