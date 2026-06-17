@@ -4,19 +4,23 @@
 {% block content %}
 <style>
   .anomaly-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
     display: grid;
     gap: 1.25rem;
+    color: var(--text);
   }
 
   .anomaly-hero,
   .anomaly-card,
   .anomaly-empty {
     border-radius: 26px;
-    border: 1px solid rgba(45, 211, 111, 0.13);
-    background:
-      linear-gradient(180deg, rgba(4, 16, 11, 0.98), rgba(8, 21, 15, 0.9)),
-      rgba(8, 20, 15, 0.88);
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.18);
   }
 
   .anomaly-hero {
@@ -35,7 +39,7 @@
 
   .eyebrow {
     margin: 0;
-    color: #7ef0a4;
+    color: var(--green, #22c55e);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     font-size: 0.78rem;
@@ -44,7 +48,7 @@
 
   .hero-copy {
     max-width: 66ch;
-    color: rgba(226, 243, 231, 0.72);
+    color: var(--muted);
     margin: 0;
   }
 
@@ -62,13 +66,12 @@
     justify-items: start;
     padding: 1rem 1.1rem;
     border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background:
-      linear-gradient(180deg, rgba(14, 34, 23, 0.88), rgba(8, 22, 15, 0.92));
+    border: 1px solid var(--line);
+    background: var(--surface-2);
   }
 
   .hero-stat-label {
-    color: rgba(226, 243, 231, 0.68);
+    color: var(--muted);
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -77,17 +80,17 @@
   .hero-stat-value {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #effaf1;
+    color: var(--text);
   }
 
   .hero-stat-sub {
-    color: rgba(226, 243, 231, 0.58);
+    color: var(--muted);
     font-size: 0.85rem;
   }
 
   .source-copy {
     margin: 0.55rem 0 0;
-    color: rgba(126, 240, 164, 0.8);
+    color: var(--green, #22c55e);
     font-size: 0.9rem;
   }
 
@@ -95,9 +98,9 @@
     white-space: nowrap;
     border-radius: 999px;
     padding: 0.45rem 0.8rem;
-    border: 1px solid rgba(45, 211, 111, 0.2);
-    background: rgba(45, 211, 111, 0.12);
-    color: #b7f5ca;
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
     font-size: 0.84rem;
     font-weight: 700;
   }
@@ -109,9 +112,9 @@
   .anomaly-note {
     padding: 1rem 1.2rem;
     border-radius: 18px;
-    border: 1px solid rgba(45, 211, 111, 0.14);
-    background: rgba(6, 18, 12, 0.74);
-    color: rgba(226, 243, 231, 0.76);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
   }
 
   .anomaly-summary-grid {
@@ -125,14 +128,13 @@
     display: grid;
     gap: 0.45rem;
     border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    background:
-      linear-gradient(180deg, rgba(8, 24, 16, 0.9), rgba(6, 18, 12, 0.82));
+    border: 1px solid var(--line);
+    background: var(--surface-2);
     min-height: 138px;
   }
 
   .summary-label {
-    color: rgba(226, 243, 231, 0.68);
+    color: var(--muted);
     font-size: 0.88rem;
   }
 
@@ -154,18 +156,18 @@
   }
 
   .summary-pill.neutral {
-    background: rgba(45, 211, 111, 0.1);
-    color: #b7f5ca;
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
   }
 
   .summary-pill.high {
-    background: rgba(239, 68, 68, 0.16);
-    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
   }
 
   .summary-pill.medium {
-    background: rgba(245, 158, 11, 0.16);
-    color: #fdba74;
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
   }
 
   .anomaly-card {
@@ -187,16 +189,16 @@
 
   .section-heading p {
     margin: 0;
-    color: rgba(226, 243, 231, 0.68);
+    color: var(--muted);
   }
 
   .section-chip {
     align-self: flex-start;
     padding: 0.34rem 0.7rem;
     border-radius: 999px;
-    border: 1px solid rgba(45, 211, 111, 0.18);
-    background: rgba(45, 211, 111, 0.08);
-    color: #b7f5ca;
+    border: 1px solid rgba(34, 197, 94, 0.16);
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
     font-size: 0.8rem;
     white-space: nowrap;
   }
@@ -224,14 +226,14 @@
     font-size: 0.82rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(226, 243, 231, 0.7);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
   }
 
   .anomaly-table tbody td {
     padding: 0.9rem 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    color: #e8f5ee;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
   }
 
   .severity-badge {
@@ -261,8 +263,8 @@
     gap: 0.45rem;
     padding: 0.34rem 0.58rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    color: #cfe4d7;
+    background: var(--surface-2);
+    color: var(--text);
     font-size: 0.82rem;
   }
 
@@ -271,7 +273,7 @@
   }
 
   .positive-note {
-    color: #7ef0a4;
+    color: #15803d;
     font-weight: 700;
   }
 
@@ -281,7 +283,7 @@
 
   .how-card p {
     margin: 0;
-    color: rgba(226, 243, 231, 0.72);
+    color: var(--muted);
     line-height: 1.65;
   }
 
@@ -297,6 +299,115 @@
     .section-heading {
       flex-direction: column;
     }
+  }
+
+  [data-theme="light"] .anomaly-hero,
+  [data-theme="light"] .anomaly-card,
+  [data-theme="light"] .anomaly-empty,
+  body.light-mode .anomaly-hero,
+  body.light-mode .anomaly-card,
+  body.light-mode .anomaly-empty {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.22);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .hero-copy,
+  body.light-mode .hero-copy,
+  [data-theme="light"] .hero-stat-label,
+  body.light-mode .hero-stat-label,
+  [data-theme="light"] .hero-stat-sub,
+  body.light-mode .hero-stat-sub,
+  [data-theme="light"] .summary-label,
+  body.light-mode .summary-label,
+  [data-theme="light"] .section-heading p,
+  body.light-mode .section-heading p,
+  [data-theme="light"] .how-card p,
+  body.light-mode .how-card p,
+  [data-theme="light"] .anomaly-note,
+  body.light-mode .anomaly-note {
+    color: #475569;
+  }
+
+  [data-theme="light"] .eyebrow,
+  body.light-mode .eyebrow,
+  [data-theme="light"] .source-copy,
+  body.light-mode .source-copy,
+  [data-theme="light"] .positive-note,
+  body.light-mode .positive-note {
+    color: #15803d;
+  }
+
+  [data-theme="light"] .hero-stat,
+  body.light-mode .hero-stat,
+  [data-theme="light"] .summary-card,
+  body.light-mode .summary-card,
+  [data-theme="light"] .anomaly-note,
+  body.light-mode .anomaly-note {
+    background: linear-gradient(180deg, rgba(248, 251, 255, 0.98), rgba(240, 246, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.18);
+  }
+
+  [data-theme="light"] .hero-stat-value,
+  body.light-mode .hero-stat-value,
+  [data-theme="light"] .summary-value,
+  body.light-mode .summary-value,
+  [data-theme="light"] .anomaly-table tbody td,
+  body.light-mode .anomaly-table tbody td,
+  [data-theme="light"] .section-heading h2,
+  body.light-mode .section-heading h2,
+  [data-theme="light"] .how-card h2,
+  body.light-mode .how-card h2 {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .hero-badge,
+  body.light-mode .hero-badge,
+  [data-theme="light"] .summary-pill.neutral,
+  body.light-mode .summary-pill.neutral,
+  [data-theme="light"] .section-chip,
+  body.light-mode .section-chip {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+  }
+
+  [data-theme="light"] .summary-pill.medium,
+  body.light-mode .summary-pill.medium,
+  [data-theme="light"] .severity-badge.medium,
+  body.light-mode .severity-badge.medium {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+
+  [data-theme="light"] .summary-pill.high,
+  body.light-mode .summary-pill.high,
+  [data-theme="light"] .severity-badge.high,
+  body.light-mode .severity-badge.high {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+  }
+
+  [data-theme="light"] .anomaly-table,
+  body.light-mode .anomaly-table {
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  [data-theme="light"] .anomaly-table thead th,
+  body.light-mode .anomaly-table thead th {
+    color: #64748b;
+    border-bottom-color: rgba(148, 163, 184, 0.22);
+  }
+
+  [data-theme="light"] .anomaly-table tbody td,
+  body.light-mode .anomaly-table tbody td {
+    border-bottom-color: rgba(148, 163, 184, 0.14);
+  }
+
+  [data-theme="light"] .category-chip,
+  body.light-mode .category-chip {
+    background: rgba(15, 23, 42, 0.04);
+    color: #334155;
   }
 </style>
 
@@ -438,6 +549,23 @@
     return;
   }
 
+  const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+    || document.body?.classList.contains("light-mode");
+
+  const chartPalette = () => (isLightTheme()
+    ? {
+        legend: "#0f172a",
+        ticks: "#475569",
+        grid: "rgba(15, 23, 42, 0.08)",
+        title: "#0f172a",
+      }
+    : {
+        legend: "#d7f3df",
+        ticks: "#a9c7b0",
+        grid: "rgba(255,255,255,0.04)",
+        title: "#d7f3df",
+      });
+
   const annotationPlugin = window.ChartAnnotation || window["chartjs-plugin-annotation"];
   if (annotationPlugin) {
     Chart.register(annotationPlugin);
@@ -454,6 +582,7 @@
     chart: null,
     data: null,
   };
+  let themeObserver = null;
 
   const initialData = {{ anomaly_data | tojson | safe }};
   const initialSummary = {{ anomaly_summary | tojson | safe }};
@@ -580,6 +709,8 @@
       state.chart.destroy();
     }
 
+    const palette = chartPalette();
+
     state.chart = new Chart(canvas.getContext("2d"), {
       type: "line",
       data: {
@@ -640,7 +771,7 @@
         plugins: {
           legend: {
             labels: {
-              color: "#d7f3df",
+              color: palette.legend,
             },
           },
           tooltip: {
@@ -699,23 +830,23 @@
               unit: "day",
             },
             ticks: {
-              color: "#a9c7b0",
+              color: palette.ticks,
             },
             grid: {
-              color: "rgba(255,255,255,0.04)",
+              color: palette.grid,
             },
           },
           y: {
             title: {
               display: true,
               text: "kg CO₂ / day",
-              color: "#d7f3df",
+              color: palette.title,
             },
             ticks: {
-              color: "#a9c7b0",
+              color: palette.ticks,
             },
             grid: {
-              color: "rgba(255,255,255,0.04)",
+              color: palette.grid,
             },
           },
         },
@@ -729,6 +860,13 @@
     renderNote(data);
     renderList(data);
     buildChart(data);
+  };
+
+  const syncTheme = () => {
+    if (!state.data) {
+      return;
+    }
+    buildChart(state.data);
   };
 
   const refreshData = async () => {
@@ -752,6 +890,20 @@
     ...initialSummary,
     source_label: initialData.source_label || initialSummary.source_label || "Live source tables",
   });
+
+  themeObserver = new MutationObserver(() => {
+    syncTheme();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme", "class"],
+  });
+  if (document.body) {
+    themeObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+  }
 
   refreshData();
   window.setInterval(refreshData, 60000);

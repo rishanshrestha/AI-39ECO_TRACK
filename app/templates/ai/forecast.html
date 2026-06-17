@@ -4,8 +4,14 @@
 {% block content %}
 <style>
   .forecast-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
     display: grid;
-    gap: 1.5rem;
+    gap: 1.35rem;
+    color: var(--text);
   }
   .page-hero {
     display: flex;
@@ -14,9 +20,9 @@
     gap: 1rem;
     padding: 1.5rem;
     border-radius: 24px;
-    background: linear-gradient(135deg, rgba(4, 20, 14, 0.96), rgba(8, 32, 21, 0.9));
-    border: 1px solid rgba(45, 211, 111, 0.16);
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.18);
   }
   .page-hero h1 {
     margin: 0.25rem 0 0.5rem;
@@ -25,7 +31,7 @@
   }
   .eyebrow {
     margin: 0;
-    color: #7ef0a4;
+    color: var(--primary);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     font-size: 0.78rem;
@@ -33,22 +39,22 @@
   }
   .hero-copy {
     max-width: 62ch;
-    color: rgba(232, 249, 235, 0.74);
+    color: var(--muted);
     margin: 0;
   }
   .hero-badge {
     white-space: nowrap;
-    background: rgba(45, 211, 111, 0.12);
-    border: 1px solid rgba(45, 211, 111, 0.2);
-    color: #b7f5ca;
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    color: #15803d;
   }
   .forecast-empty-card,
   .forecast-chart-card,
   .forecast-summary-card {
     border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(6, 18, 12, 0.78);
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.14);
   }
   .forecast-empty-card {
     padding: 1.5rem;
@@ -64,7 +70,7 @@
     gap: 0.4rem;
   }
   .summary-label {
-    color: rgba(226, 243, 231, 0.7);
+    color: var(--muted);
     font-size: 0.88rem;
   }
   .forecast-summary-card strong {
@@ -72,14 +78,14 @@
     line-height: 1;
   }
   .forecast-summary-card small {
-    color: rgba(226, 243, 231, 0.62);
+    color: var(--muted);
   }
   .forecast-summary-card strong.is-up,
   .forecast-summary-card strong.is-down {
-    color: #7ef0a4;
+    color: #15803d;
   }
   .forecast-summary-card strong.is-down {
-    color: #f87171;
+    color: #b91c1c;
   }
   .forecast-chart-card {
     padding: 1.25rem;
@@ -89,11 +95,11 @@
   }
   .section-heading p {
     margin: 0 0 1rem;
-    color: rgba(226, 243, 231, 0.68);
+    color: var(--muted);
   }
   .forecast-canvas-wrap {
     position: relative;
-    min-height: 480px;
+    min-height: 420px;
   }
   @media (max-width: 900px) {
     .page-hero {
@@ -107,6 +113,63 @@
     .forecast-summary-grid {
       grid-template-columns: 1fr;
     }
+  }
+
+  [data-theme="light"] .page-hero,
+  body.light-mode .page-hero,
+  [data-theme="light"] .forecast-empty-card,
+  body.light-mode .forecast-empty-card,
+  [data-theme="light"] .forecast-chart-card,
+  body.light-mode .forecast-chart-card,
+  [data-theme="light"] .forecast-summary-card,
+  body.light-mode .forecast-summary-card {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .eyebrow,
+  body.light-mode .eyebrow {
+    color: #15803d;
+  }
+
+  [data-theme="light"] .hero-copy,
+  body.light-mode .hero-copy,
+  [data-theme="light"] .section-heading p,
+  body.light-mode .section-heading p,
+  [data-theme="light"] .forecast-empty-card p,
+  body.light-mode .forecast-empty-card p,
+  [data-theme="light"] .summary-label,
+  body.light-mode .summary-label,
+  [data-theme="light"] .forecast-summary-card small,
+  body.light-mode .forecast-summary-card small {
+    color: #475569;
+  }
+
+  [data-theme="light"] .page-hero h1,
+  body.light-mode .page-hero h1,
+  [data-theme="light"] .forecast-summary-card strong,
+  body.light-mode .forecast-summary-card strong,
+  [data-theme="light"] .section-heading h2,
+  body.light-mode .section-heading h2 {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .hero-badge,
+  body.light-mode .hero-badge {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+  }
+
+  [data-theme="light"] .forecast-summary-card strong.is-up,
+  body.light-mode .forecast-summary-card strong.is-up {
+    color: #15803d;
+  }
+
+  [data-theme="light"] .forecast-summary-card strong.is-down,
+  body.light-mode .forecast-summary-card strong.is-down {
+    color: #b91c1c;
   }
 </style>
 <div class="page-shell forecast-page">
@@ -150,11 +213,14 @@
 
     <section class="forecast-chart-card">
       <div class="section-heading">
-        <h2>Forecast chart</h2>
-        <p>Solid green is actual data, dashed green is the forecast, and the shaded area shows the confidence band.</p>
+        <div>
+          <h2>Forecast chart</h2>
+          <p>The green line shows recent history, the teal line shows the forecast, and the shaded band is the widening confidence range.</p>
+        </div>
+        <span class="hero-badge">Global Avg 13.7 kg</span>
       </div>
       <div class="forecast-canvas-wrap">
-        <canvas id="forecastChart" height="140"></canvas>
+        <canvas id="forecastChart" height="120"></canvas>
       </div>
     </section>
   {% endif %}
@@ -167,10 +233,18 @@
 <script id="chart-predictions-data" type="application/json">{{ chart_predictions | default([]) | tojson }}</script>
 <script id="chart-prediction-upper-data" type="application/json">{{ chart_prediction_upper | default([]) | tojson }}</script>
 <script id="chart-prediction-lower-data" type="application/json">{{ chart_prediction_lower | default([]) | tojson }}</script>
+<script id="chart-bounds-data" type="application/json">{{ {
+  "y_min": chart_y_min | default(0),
+  "y_max": chart_y_max | default(1),
+  "history_window_days": history_window_days | default(45),
+  "chart_min": chart_min,
+  "chart_max": chart_max
+} | tojson }}</script>
 <script id="forecast-meta" type="application/json">{{ {
   "today": chart_today | default(today, true),
   "chart_min": chart_min,
   "chart_max": chart_max,
+  "history_window_days": history_window_days | default(45),
   "anchor": forecast_meta.get("query_anchor_date") if forecast_meta else chart_today,
   "source_table": forecast_meta.get("source_table") if forecast_meta else None
 } | tojson }}</script>
@@ -183,14 +257,39 @@
   if (window.Chart && annotationPlugin) {
     Chart.register(annotationPlugin);
   }
+
+  const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+    || document.body?.classList.contains("light-mode");
+
+  const chartPalette = () => (isLightTheme()
+    ? {
+        legend: "#0f172a",
+        ticks: "#475569",
+        grid: "rgba(15, 23, 42, 0.08)",
+        title: "#0f172a",
+        annotation: "rgba(15, 23, 42, 0.8)",
+        annotationText: "#ffffff",
+      }
+    : {
+        legend: "#d7f3df",
+        ticks: "#a9c7b0",
+        grid: "rgba(255,255,255,0.04)",
+        title: "#d7f3df",
+        annotation: "rgba(0,0,0,0.35)",
+        annotationText: "#ffffff",
+      });
+
   const actuals = JSON.parse(document.getElementById("actuals-data").textContent || "[]");
   const predictions = JSON.parse(document.getElementById("predictions-data").textContent || "[]");
   const chartActuals = JSON.parse(document.getElementById("chart-actuals-data").textContent || "[]");
   const chartPredictions = JSON.parse(document.getElementById("chart-predictions-data").textContent || "[]");
   const chartPredictionUpper = JSON.parse(document.getElementById("chart-prediction-upper-data").textContent || "[]");
   const chartPredictionLower = JSON.parse(document.getElementById("chart-prediction-lower-data").textContent || "[]");
+  const chartBounds = JSON.parse(document.getElementById("chart-bounds-data").textContent || "{}");
   const forecastMeta = JSON.parse(document.getElementById("forecast-meta").textContent || "{}");
   const summaryUrl = "/api/forecast/summary";
+  const chartYMin = Number(chartBounds.y_min ?? 0);
+  const chartYMax = Number(chartBounds.y_max ?? 1);
 
   const setSummary = (data) => {
     const predictedAvg = document.getElementById("predicted-avg");
@@ -246,68 +345,76 @@
     y: Math.max(0, Number(row.lower_bound || row.predicted_kg || 0)),
   }));
 
-  console.info("[EcoTrack Forecast] actual points:", actualData.length, actualData[0], actualData[actualData.length - 1]);
-  console.info("[EcoTrack Forecast] forecast points:", predictionData.length, predictionData[0], predictionData[predictionData.length - 1]);
-  console.info("[EcoTrack Forecast] meta:", forecastMeta);
-
   const chartEl = document.getElementById("forecastChart");
   if (!chartEl) return;
 
   const ctx = chartEl.getContext("2d");
+  const palette = chartPalette();
+  const actualGradient = ctx.createLinearGradient(0, 0, 0, 320);
+  actualGradient.addColorStop(0, "rgba(46, 204, 113, 0.32)");
+  actualGradient.addColorStop(1, "rgba(46, 204, 113, 0.03)");
+
+  const bandGradient = ctx.createLinearGradient(0, 0, 0, 320);
+  bandGradient.addColorStop(0, "rgba(26, 188, 156, 0.11)");
+  bandGradient.addColorStop(1, "rgba(26, 188, 156, 0.03)");
+
   const today = forecastMeta.today || "{{ chart_today | default(today, true) }}";
   const xMin = forecastMeta.chart_min || today;
   const xMax = forecastMeta.chart_max || today;
 
   new Chart(ctx, {
-    type: "bar",
+    type: "line",
     data: {
       datasets: [
         {
-          label: "Actual total_kg",
-          type: "bar",
+          label: "Actual trend",
           data: actualData,
-          borderColor: "rgba(45, 211, 111, 0.9)",
-          backgroundColor: "rgba(45, 211, 111, 0.58)",
-          borderWidth: 1,
-          borderSkipped: false,
-          borderRadius: 2,
-          barThickness: 4,
-          maxBarThickness: 6,
+          borderColor: "#2ecc71",
+          backgroundColor: actualGradient,
+          borderWidth: 3.4,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointBackgroundColor: "#2ecc71",
+          pointBorderColor: "#08170f",
+          pointBorderWidth: 2,
+          tension: 0.42,
+          fill: true,
+          spanGaps: true,
           order: 1,
         },
         {
           label: "Forecast upper",
-          type: "line",
           data: upperBand,
           borderColor: "rgba(0,0,0,0)",
           pointRadius: 0,
           borderWidth: 0,
-          tension: 0.25,
+          tension: 0.35,
           order: 2,
         },
         {
           label: "Forecast lower",
-          type: "line",
           data: lowerBand,
           borderColor: "rgba(0,0,0,0)",
           pointRadius: 0,
           borderWidth: 0,
           fill: "-1",
-          backgroundColor: "rgba(45, 211, 111, 0.16)",
-          tension: 0.25,
+          backgroundColor: bandGradient,
+          tension: 0.35,
           order: 2,
         },
         {
-          label: "Forecast predicted_kg",
-          type: "line",
+          label: "Forecast trend",
           data: predictionData,
-          borderColor: "#21c55d",
-          borderDash: [8, 6],
-          backgroundColor: "rgba(33, 197, 93, 0.08)",
-          tension: 0.25,
+          borderColor: "#1abc9c",
+          borderDash: [7, 7],
+          backgroundColor: "rgba(26, 188, 156, 0.06)",
+          tension: 0.42,
           pointRadius: 0,
-          pointHoverRadius: 0,
-          borderWidth: 1.5,
+          pointHoverRadius: 5,
+          pointBackgroundColor: "#1abc9c",
+          pointBorderColor: "#08170f",
+          pointBorderWidth: 2,
+          borderWidth: 2.5,
           fill: false,
           spanGaps: false,
           order: 3,
@@ -320,11 +427,7 @@
       interaction: { mode: "nearest", intersect: false },
       normalized: true,
       plugins: {
-        legend: {
-          labels: {
-            color: "#d7f3df",
-          },
-        },
+        legend: { display: false },
         annotation: {
           annotations: {
             todayLine: {
@@ -338,23 +441,8 @@
                 display: true,
                 content: "TODAY",
                 position: "start",
-                color: "#ffffff",
-                backgroundColor: "rgba(0,0,0,0.35)",
-              },
-            },
-            globalAvg: {
-              type: "line",
-              scaleID: "y",
-              value: 13.7,
-              borderColor: "#ef4444",
-              borderWidth: 1,
-              borderDash: [8, 6],
-              label: {
-                display: true,
-                content: "Global Avg 13.7 kg",
-                position: "end",
-                color: "#ef4444",
-                backgroundColor: "rgba(0,0,0,0.35)",
+                color: palette.annotationText,
+                backgroundColor: palette.annotation,
               },
             },
           },
@@ -370,11 +458,11 @@
             unit: "month",
           },
           ticks: {
-            color: "#a9c7b0",
+            color: palette.ticks,
             maxRotation: 0,
           },
           grid: {
-            color: "rgba(255,255,255,0.04)",
+            color: palette.grid,
             tickLength: 4,
           },
         },
@@ -382,14 +470,17 @@
           title: {
             display: true,
             text: "kg CO₂",
-            color: "#d7f3df",
+            color: palette.title,
           },
+          min: chartYMin,
+          max: chartYMax,
           beginAtZero: true,
           ticks: {
-            color: "#a9c7b0",
+            color: palette.ticks,
+            maxTicksLimit: 7,
           },
           grid: {
-            color: "rgba(255,255,255,0.04)",
+            color: palette.grid,
             tickLength: 4,
           },
         },

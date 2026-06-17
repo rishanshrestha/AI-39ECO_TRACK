@@ -166,6 +166,9 @@ def forecast():
             "chart_predictions": [],
             "chart_prediction_upper": [],
             "chart_prediction_lower": [],
+            "chart_y_min": 0.0,
+            "chart_y_max": 1.0,
+            "history_window_days": 45,
             "forecast_meta": {},
             "no_data": True,
         }
@@ -196,6 +199,9 @@ def forecast():
             chart_predictions=[],
             chart_prediction_upper=[],
             chart_prediction_lower=[],
+            chart_y_min=0.0,
+            chart_y_max=1.0,
+            history_window_days=45,
             forecast_meta={},
             no_data=True,
         )

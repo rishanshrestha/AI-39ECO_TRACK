@@ -16,6 +16,7 @@ from app.utils.extensions import get_db_connection
 
 GLOBAL_AVG_KG = 13.7
 FORECAST_DAYS = 180
+HISTORY_WINDOW_DAYS = 45
 LOGGER = logging.getLogger(__name__)
 
 
@@ -90,11 +91,28 @@ def _rolling_display_values(values: list[float], window: int = 7) -> list[float]
     return [round(float(value), 3) for value in smoothed.tolist()]
 
 
+def _chart_bounds(values: list[float]) -> tuple[float, float]:
+    cleaned = [float(value) for value in values if value is not None]
+    if not cleaned:
+        return 0.0, 1.0
+
+    min_value = min(cleaned)
+    max_value = max(cleaned)
+    y_min = min(0.0, float(np.floor(min_value)))
+    # Keep a small buffer above the tallest data point so the line/band breathe
+    # without letting the global benchmark dictate the chart height.
+    y_max = float(np.ceil(max_value * 1.15))
+    if y_max <= y_min:
+        y_max = y_min + 1.0
+    return y_min, y_max
+
+
 def _build_chart_series(
     actuals: list[dict[str, Any]],
     predictions: list[dict[str, Any]],
     start_date: date | None = None,
     end_date: date | None = None,
+    history_window_days: int = HISTORY_WINDOW_DAYS,
     window: int = 7,
 ) -> dict[str, list[dict[str, Any]]]:
     actual_lookup: dict[date, float] = {}
@@ -122,8 +140,11 @@ def _build_chart_series(
     prediction_rows.sort(key=lambda item: item["date"])
 
     if actual_dates:
-        start_date = start_date or min(actual_dates)
         end_date = end_date or max(actual_dates)
+        history_floor = end_date - timedelta(days=max(1, history_window_days) - 1)
+        # Show only the recent historical window so older values do not flatten
+        # the left side of the chart with long placeholder runs.
+        start_date = start_date or max(min(actual_dates), history_floor)
     elif prediction_rows:
         start_date = start_date or prediction_rows[0]["date"]
         end_date = end_date or prediction_rows[-1]["date"]
@@ -137,20 +158,20 @@ def _build_chart_series(
 
     forecast_dates = [row["date"] for row in prediction_rows]
     forecast_raw = [row["predicted_kg"] for row in prediction_rows]
-    lower_raw = [row["lower_bound"] for row in prediction_rows]
-    upper_raw = [row["upper_bound"] for row in prediction_rows]
+    actual_display = _rolling_display_values(actual_raw, window=window)
+    forecast_display = _rolling_display_values(forecast_raw, window=window)
 
-    combined_pred_display = _rolling_display_values(actual_raw + forecast_raw, window=window)
-    combined_lower_display = _rolling_display_values(actual_raw + lower_raw, window=window)
-    combined_upper_display = _rolling_display_values(actual_raw + upper_raw, window=window)
-
-    actual_display = combined_pred_display[: len(actual_calendar)] if combined_pred_display else _rolling_display_values(actual_raw, window=window)
-    forecast_display = combined_pred_display[len(actual_calendar):] if combined_pred_display else _rolling_display_values(forecast_raw, window=window)
-    lower_display = combined_lower_display[len(actual_calendar):] if combined_lower_display else _rolling_display_values(lower_raw, window=window)
-    upper_display = combined_upper_display[len(actual_calendar):] if combined_upper_display else _rolling_display_values(upper_raw, window=window)
-
-    forecast_lower_display = [min(lower, predicted) for lower, predicted in zip(lower_display, forecast_display)]
-    forecast_upper_display = [max(upper, predicted) for upper, predicted in zip(upper_display, forecast_display)]
+    forecast_spread_seed = max(
+        float(pd.Series(actual_raw, dtype="float64").std(ddof=0) or 0) * 0.35,
+        0.45,
+    )
+    forecast_widths = [
+        forecast_spread_seed * float(np.sqrt(index + 1))
+        for index in range(len(forecast_display))
+    ]
+    # The confidence band should expand gradually the farther we move from today.
+    forecast_lower_display = [max(0.0, predicted - width) for predicted, width in zip(forecast_display, forecast_widths)]
+    forecast_upper_display = [predicted + width for predicted, width in zip(forecast_display, forecast_widths)]
 
     return {
         "actual_series": [
@@ -169,6 +190,10 @@ def _build_chart_series(
             {"x": day.isoformat(), "y": _clamp_non_negative(value)}
             for day, value in zip(forecast_dates, forecast_lower_display)
         ],
+        "chart_min": start_date.isoformat() if start_date else date.today().isoformat(),
+        "chart_max": forecast_dates[-1].isoformat() if forecast_dates else (end_date.isoformat() if end_date else date.today().isoformat()),
+        "chart_y_min": _chart_bounds(actual_display + forecast_display + forecast_lower_display + forecast_upper_display)[0],
+        "chart_y_max": _chart_bounds(actual_display + forecast_display + forecast_lower_display + forecast_upper_display)[1],
     }
 
 
@@ -319,8 +344,12 @@ def _build_forecast_from_actuals(actuals: list[dict[str, Any]]) -> list[dict[str
 
     std = float(std or max(0.5, float(frame["total_kg"].std(ddof=0) or 0) * 0.35))
     future_df["predicted_kg"] = pd.to_numeric(future_df["predicted_kg"], errors="coerce").fillna(0).clip(lower=0)
-    future_df["lower_bound"] = np.maximum(0, future_df["predicted_kg"] - 1.28 * std)
-    future_df["upper_bound"] = np.maximum(future_df["lower_bound"], future_df["predicted_kg"] + 1.28 * std)
+    # Grow the uncertainty band smoothly so farther-out dates are always less
+    # certain than near-term ones.
+    band_seed = max(float(std or 0.0) * 0.35, 0.45)
+    band_widths = band_seed * np.sqrt(np.arange(1, len(future_df) + 1, dtype=float))
+    future_df["lower_bound"] = np.maximum(0, future_df["predicted_kg"] - band_widths)
+    future_df["upper_bound"] = future_df["predicted_kg"] + band_widths
 
     forecast_rows: list[dict[str, Any]] = []
     for row in future_df.itertuples(index=False):
@@ -607,9 +636,22 @@ def build_forecast_page_context(user_id: int) -> dict[str, Any]:
         predictions = get_forecast_cache(user_id)
     query_start = _as_date(meta.get("query_window_start"))
     query_end = _as_date(meta.get("query_window_end"))
-    chart_series = _build_chart_series(actuals, predictions, start_date=query_start, end_date=query_end, window=7)
+    chart_series = _build_chart_series(
+        actuals,
+        predictions,
+        start_date=query_start,
+        end_date=query_end,
+        history_window_days=HISTORY_WINDOW_DAYS,
+        window=7,
+    )
     summary = get_forecast_summary(user_id, actuals=actuals, predictions=predictions)
     anchor_date = _as_date(meta.get("query_anchor_date")) or date.today()
+    y_min, y_max = _chart_bounds(
+        [point["y"] for point in chart_series["actual_series"]]
+        + [point["y"] for point in chart_series["forecast_series"]]
+        + [point["y"] for point in chart_series["forecast_lower_series"]]
+        + [point["y"] for point in chart_series["forecast_upper_series"]]
+    )
     return {
         "actuals": actuals,
         "predictions": predictions,
@@ -617,10 +659,13 @@ def build_forecast_page_context(user_id: int) -> dict[str, Any]:
         "chart_predictions": chart_series["forecast_series"],
         "chart_prediction_upper": chart_series["forecast_upper_series"],
         "chart_prediction_lower": chart_series["forecast_lower_series"],
+        "chart_y_min": y_min,
+        "chart_y_max": y_max,
+        "history_window_days": HISTORY_WINDOW_DAYS,
         "today": meta.get("today") or date.today().isoformat(),
         "chart_today": date.today().isoformat(),
-        "chart_min": (anchor_date - timedelta(days=FORECAST_DAYS)).isoformat(),
-        "chart_max": (anchor_date + timedelta(days=FORECAST_DAYS)).isoformat(),
+        "chart_min": chart_series.get("chart_min") or (anchor_date - timedelta(days=HISTORY_WINDOW_DAYS)).isoformat(),
+        "chart_max": chart_series.get("chart_max") or (anchor_date + timedelta(days=FORECAST_DAYS)).isoformat(),
         "forecast_meta": meta,
         "no_data": not bool(actuals or predictions),
         **summary,
