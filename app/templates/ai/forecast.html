@@ -215,7 +215,7 @@
       <div class="section-heading">
         <div>
           <h2>Forecast chart</h2>
-          <p>The green line shows recent history, the teal line shows the forecast, and the shaded band is the widening confidence range.</p>
+          <p>The green line shows recent history, the teal dashed line shows the forecast trend, and the benchmark line shows the 13.7 kg/day global average.</p>
         </div>
         <span class="hero-badge">Global Avg 13.7 kg</span>
       </div>
@@ -354,10 +354,6 @@
   actualGradient.addColorStop(0, "rgba(46, 204, 113, 0.32)");
   actualGradient.addColorStop(1, "rgba(46, 204, 113, 0.03)");
 
-  const bandGradient = ctx.createLinearGradient(0, 0, 0, 320);
-  bandGradient.addColorStop(0, "rgba(26, 188, 156, 0.11)");
-  bandGradient.addColorStop(1, "rgba(26, 188, 156, 0.03)");
-
   const today = forecastMeta.today || "{{ chart_today | default(today, true) }}";
   const xMin = forecastMeta.chart_min || today;
   const xMax = forecastMeta.chart_max || today;
@@ -371,46 +367,26 @@
           data: actualData,
           borderColor: "#2ecc71",
           backgroundColor: actualGradient,
-          borderWidth: 3.4,
+          borderWidth: 3,
           pointRadius: 0,
-          pointHoverRadius: 5,
+          pointHoverRadius: 4,
           pointBackgroundColor: "#2ecc71",
           pointBorderColor: "#08170f",
           pointBorderWidth: 2,
-          tension: 0.42,
+          tension: 0.34,
           fill: true,
           spanGaps: true,
           order: 1,
-        },
-        {
-          label: "Forecast upper",
-          data: upperBand,
-          borderColor: "rgba(0,0,0,0)",
-          pointRadius: 0,
-          borderWidth: 0,
-          tension: 0.35,
-          order: 2,
-        },
-        {
-          label: "Forecast lower",
-          data: lowerBand,
-          borderColor: "rgba(0,0,0,0)",
-          pointRadius: 0,
-          borderWidth: 0,
-          fill: "-1",
-          backgroundColor: bandGradient,
-          tension: 0.35,
-          order: 2,
         },
         {
           label: "Forecast trend",
           data: predictionData,
           borderColor: "#1abc9c",
           borderDash: [7, 7],
-          backgroundColor: "rgba(26, 188, 156, 0.06)",
-          tension: 0.42,
+          backgroundColor: "rgba(26, 188, 156, 0.04)",
+          tension: 0.34,
           pointRadius: 0,
-          pointHoverRadius: 5,
+          pointHoverRadius: 4,
           pointBackgroundColor: "#1abc9c",
           pointBorderColor: "#08170f",
           pointBorderWidth: 2,
@@ -442,6 +418,21 @@
                 content: "TODAY",
                 position: "start",
                 color: palette.annotationText,
+                backgroundColor: palette.annotation,
+              },
+            },
+            globalAvg: {
+              type: "line",
+              scaleID: "y",
+              value: 13.7,
+              borderColor: "#3b82f6",
+              borderWidth: 1,
+              borderDash: [6, 6],
+              label: {
+                display: true,
+                content: "Global Avg 13.7 kg",
+                position: "end",
+                color: "#3b82f6",
                 backgroundColor: palette.annotation,
               },
             },
@@ -477,7 +468,7 @@
           beginAtZero: true,
           ticks: {
             color: palette.ticks,
-            maxTicksLimit: 7,
+            maxTicksLimit: 6,
           },
           grid: {
             color: palette.grid,

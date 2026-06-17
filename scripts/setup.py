@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -108,6 +109,20 @@ def _run_sql_file(cursor, connection, sql_path: Path) -> bool:
     return not had_error
 
 
+def _run_python_seed(script_path: Path) -> bool:
+    if not script_path.exists():
+        return True
+
+    print(f"Running {script_path.name}...")
+    result = subprocess.run([sys.executable, str(script_path)], check=False)
+    if result.returncode == 0:
+        print("  [OK] Seed script completed")
+        return True
+
+    print(f"  [ERROR] Seed script exited with code {result.returncode}")
+    return False
+
+
 def main() -> int:
     project_root = Path(__file__).resolve().parents[1]
     sql_dir = project_root / "scripts"
@@ -125,7 +140,8 @@ def main() -> int:
         try:
             migrate_ok = _run_sql_file(cursor, connection, sql_dir / "migrate.sql")
             seed_ok = _run_sql_file(cursor, connection, sql_dir / "seed_dev_data.sql")
-            if migrate_ok and seed_ok:
+            demo_seed_ok = _run_python_seed(sql_dir / "seed_monthly_trends_demo.py")
+            if migrate_ok and seed_ok and demo_seed_ok:
                 print("Setup completed successfully.")
                 return 0
             print("Setup completed with errors. Review the messages above.")
