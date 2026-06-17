@@ -188,13 +188,23 @@ body.light-mode .nav-badge {
   border-color: #22c55e;
 }
 
-[data-theme="light"] .nav-item {
-  color: var(--text-primary);
+[data-theme="light"] .nav-item,
+body.light-mode .nav-item {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 
 [data-theme="light"] .nav-icon,
 body.light-mode .nav-icon {
-  color: #64748b;
+  color: #475569;
+}
+
+[data-theme="light"] .nav-label,
+body.light-mode .nav-label {
+  color: inherit;
+  font-weight: 600;
 }
 
 [data-theme="light"] .sidebar-inner {
@@ -205,21 +215,38 @@ body.light-mode .nav-icon {
   background: rgba(100, 116, 139, 0.45);
 }
 
-[data-theme="light"] .nav-item.active {
-  background: #f0fdf4;
-  color: #16a34a;
-  box-shadow: inset 2px 0 0 #16a34a, 0 0 0 1px #dcfce7;
+[data-theme="light"] .nav-item.active,
+body.light-mode .nav-item.active {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.14), rgba(56, 189, 248, 0.08));
+  color: #0f172a;
+  border-color: rgba(34, 197, 94, 0.18);
+  box-shadow: inset 2px 0 0 #16a34a, 0 8px 18px -16px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(34, 197, 94, 0.08);
 }
 
 [data-theme="light"] .nav-item:hover,
 body.light-mode .nav-item:hover {
-  background: rgba(15, 23, 42, 0.06);
-  color: #334155;
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+  border-color: rgba(148, 163, 184, 0.2);
+  transform: translateY(-1px);
 }
 
 [data-theme="light"] .nav-item.active .nav-icon,
 body.light-mode .nav-item.active .nav-icon {
   color: #16a34a;
+}
+
+[data-theme="light"] .nav-group-title,
+body.light-mode .nav-group-title,
+[data-theme="light"] .nav-section-label,
+body.light-mode .nav-section-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .sidebar,
+body.light-mode .sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-right-color: #dbe3ee;
 }
 
 [data-theme="light"] .app-shell.sidebar-collapsed .sidebar {

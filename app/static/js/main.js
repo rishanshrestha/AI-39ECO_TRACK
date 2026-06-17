@@ -5,6 +5,40 @@ function renderThemeIcon(theme) {
   return theme === "light" ? moonIcon : sunIcon;
 }
 
+function resolveTopbarSearchTarget(rawQuery) {
+  const query = String(rawQuery || "").trim().toLowerCase();
+  if (!query) return null;
+
+  const routes = [
+    { terms: ["dashboard", "overview", "home"], url: "/dashboard" },
+    { terms: ["carbon overview", "footprint", "carbon"], url: "/footprint/" },
+    { terms: ["transport", "commute", "travel"], url: "/footprint/transport" },
+    { terms: ["electricity", "power", "energy"], url: "/footprint/electricity" },
+    { terms: ["food", "meal", "diet"], url: "/footprint/food" },
+    { terms: ["monthly trends", "trends"], url: "/monthly-trends" },
+    { terms: ["live calculator", "calculator"], url: "/footprint/live-calculator" },
+    { terms: ["ai insights", "insights"], url: "/ai/" },
+    { terms: ["prediction", "predict"], url: "/prediction" },
+    { terms: ["forecast", "6 month", "six month"], url: "/ai/forecast" },
+    { terms: ["anomaly", "anomalies", "spike"], url: "/anomaly" },
+    { terms: ["recommendation", "tips"], url: "/ai/recommendations" },
+    { terms: ["aqi", "air quality", "environment"], url: "/environment/aqi" },
+    { terms: ["alerts", "notification", "warnings"], url: "/environment/alerts" },
+    { terms: ["industry", "fuel", "emission intensity", "risk", "compliance"], url: "/industry/" },
+    { terms: ["scenario", "goals"], url: "/simulation/" },
+    { terms: ["reports", "pdf"], url: "/reports" },
+    { terms: ["chatbot", "chat", "ai chat"], url: "/chatbot/" },
+  ];
+
+  for (const route of routes) {
+    if (route.terms.some((term) => query.includes(term))) {
+      return route.url;
+    }
+  }
+
+  return query.length > 2 ? "/dashboard" : null;
+}
+
 function toggleTheme() {
   const html = document.documentElement;
   const body = document.body;
@@ -29,6 +63,23 @@ function toggleTheme() {
   }
   const btn = document.getElementById("theme-toggle");
   if (btn) btn.innerHTML = renderThemeIcon(saved);
+})();
+
+(function () {
+  const input = document.getElementById("topbar-search-input");
+  if (!input) return;
+
+  const goSearch = () => {
+    const target = resolveTopbarSearchTarget(input.value);
+    if (!target) return;
+    window.location.href = target;
+  };
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    goSearch();
+  });
 })();
 
 // Landing mobile auth menu

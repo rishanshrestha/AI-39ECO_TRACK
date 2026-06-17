@@ -126,6 +126,44 @@
   .chart-wrap.small {
     min-height: 360px;
   }
+  .chart-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  .chart-fallback svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .chart-wrap canvas {
+    position: relative;
+    z-index: 1;
+  }
+  .prediction-fallback-svg {
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(18, 20, 42, 0.95), rgba(18, 20, 42, 0.78));
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    overflow: visible;
+  }
+  .prediction-fallback-svg .chart-grid line {
+    stroke: rgba(148, 163, 184, 0.18);
+    stroke-width: 1;
+  }
+  .prediction-fallback-svg .chart-labels text {
+    fill: #94a3b8;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .prediction-fallback-svg rect {
+    shape-rendering: geometricPrecision;
+  }
+  .prediction-fallback-svg .chart-bar-actual {
+    fill: rgba(45, 211, 111, 0.82);
+  }
+  .prediction-fallback-svg .chart-bar-forecast {
+    fill: rgba(33, 197, 93, 0.62);
+  }
   .chip-row {
     display: flex;
     flex-wrap: wrap;
@@ -358,6 +396,22 @@
     border-color: rgba(15, 23, 42, 0.16);
     border-top-color: rgba(34, 197, 94, 0.95);
   }
+
+  [data-theme="light"] .prediction-fallback-svg,
+  body.light-mode .prediction-fallback-svg {
+    background: linear-gradient(180deg, rgba(248, 251, 255, 0.98), rgba(240, 246, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+
+  [data-theme="light"] .prediction-fallback-svg .chart-grid line,
+  body.light-mode .prediction-fallback-svg .chart-grid line {
+    stroke: rgba(100, 116, 139, 0.18);
+  }
+
+  [data-theme="light"] .prediction-fallback-svg .chart-labels text,
+  body.light-mode .prediction-fallback-svg .chart-labels text {
+    fill: #64748b;
+  }
 </style>
 
 <div class="page-shell prediction-page">
@@ -462,19 +516,25 @@
     <section class="prediction-card">
       <div class="section-heading">
         <h2>Main Prediction Chart</h2>
-        <p>Solid green bars are actual totals, dashed green is the forecast, and the shaded area shows the confidence band.</p>
+        <p>Solid green bars show actual totals and lighter green bars show the forecast across the same timeline.</p>
       </div>
       <div class="chart-wrap">
+        <div class="chart-fallback">
+          {{ chart_fallback_main | safe }}
+        </div>
         <canvas id="predictionChart" height="140"></canvas>
       </div>
     </section>
 
     <section class="prediction-card">
       <div class="section-heading">
-        <h2>Category Stacked Area Chart</h2>
+        <h2>Category Stacked Bar Chart</h2>
         <p>Predicted transport, electricity, food, and other emissions across the forecast horizon.</p>
       </div>
       <div class="chart-wrap small">
+        <div class="chart-fallback">
+          {{ chart_fallback_category | safe }}
+        </div>
         <canvas id="categoryChart" height="120"></canvas>
       </div>
     </section>
@@ -628,16 +688,6 @@
     y: Math.max(0, Number(row.predicted_total_kg || 0)),
   }));
 
-  const upperBand = chartPredictionUpper.length ? chartPredictionUpper : predictions.map((row) => ({
-    x: row.target_date,
-    y: Math.max(0, Number(row.predicted_total_kg || 0)),
-  }));
-
-  const lowerBand = chartPredictionLower.length ? chartPredictionLower : predictions.map((row) => ({
-    x: row.target_date,
-    y: Math.max(0, Number(row.predicted_total_kg || 0)),
-  }));
-
   const predictionCanvas = document.getElementById("predictionChart");
   if (predictionCanvas) {
     new Chart(predictionCanvas.getContext("2d"), {
@@ -653,45 +703,25 @@
             borderWidth: 1,
             borderSkipped: false,
             borderRadius: 2,
-            barThickness: 4,
-            maxBarThickness: 6,
+            barThickness: 8,
+            maxBarThickness: 10,
+            categoryPercentage: 0.8,
+            barPercentage: 0.9,
             order: 1,
           },
           {
-            label: "Forecast upper",
-            type: "line",
-            data: upperBand,
-            borderColor: "rgba(0,0,0,0)",
-            pointRadius: 0,
-            borderWidth: 0,
-            tension: 0.25,
-            order: 2,
-          },
-          {
-            label: "Forecast lower",
-            type: "line",
-            data: lowerBand,
-            borderColor: "rgba(0,0,0,0)",
-            pointRadius: 0,
-            borderWidth: 0,
-            fill: "-1",
-            backgroundColor: "rgba(45, 211, 111, 0.16)",
-            tension: 0.25,
-            order: 2,
-          },
-          {
             label: "Forecast predicted_total_kg",
-            type: "line",
+            type: "bar",
             data: predictionData,
             borderColor: "#21c55d",
-            borderDash: [8, 6],
-            backgroundColor: "rgba(33, 197, 93, 0.08)",
-            tension: 0.25,
-            pointRadius: 0,
-            pointHoverRadius: 0,
-            borderWidth: 1.5,
-            fill: false,
-            spanGaps: false,
+            backgroundColor: "rgba(33, 197, 93, 0.32)",
+            borderWidth: 1,
+            borderSkipped: false,
+            borderRadius: 2,
+            barThickness: 8,
+            maxBarThickness: 10,
+            categoryPercentage: 0.8,
+            barPercentage: 0.9,
             order: 3,
           },
         ],
@@ -768,19 +798,20 @@
       other: "rgba(239, 68, 68, 0.82)",
     };
     new Chart(categoryCanvas.getContext("2d"), {
-      type: "line",
+      type: "bar",
       data: {
         datasets: ["transport", "electricity", "food", "other"].map((key) => ({
           label: key.charAt(0).toUpperCase() + key.slice(1),
-          type: "line",
+          type: "bar",
           data: (categoryChartData[key] || []),
           borderColor: palette[key],
-          backgroundColor: palette[key].replace("0.82", "0.16"),
-          fill: true,
-          tension: 0.28,
-          pointRadius: 0,
-          borderWidth: 1.6,
+          backgroundColor: palette[key].replace("0.82", "0.75"),
+          borderWidth: 0,
+          borderSkipped: false,
+          borderRadius: 3,
           stack: "predictions",
+          categoryPercentage: 0.78,
+          barPercentage: 0.9,
         })),
       },
       options: {

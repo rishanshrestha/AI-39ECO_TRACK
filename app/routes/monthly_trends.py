@@ -1,10 +1,13 @@
+from __future__ import annotations
+
+import json
 from datetime import datetime
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.extensions import csrf, mysql
-from app.models.monthly_trends import get_monthly_summaries, refresh_monthly_summary
+from app.models.monthly_trends import build_monthly_trends_report, get_monthly_summaries, refresh_monthly_summary
 
 monthly_trends_bp = Blueprint("monthly_trends", __name__)
 
@@ -46,41 +49,21 @@ def log_emission():
 @monthly_trends_bp.get("/monthly-trends")
 @login_required
 def monthly_trends():
-    rows = get_monthly_summaries(current_user.id)
-    months_count = len(rows)
-    has_mom_data = months_count >= 2
-    has_limited_data = months_count <= 1
-    deltas = []
-    for idx in range(1, len(rows)):
-        delta = round(rows[idx]["total_kg"] - rows[idx - 1]["total_kg"], 2)
-        deltas.append(delta)
-
-    avg_6m = round(sum(row["total_kg"] for row in rows) / len(rows), 1) if rows else 0.0
-    best = min(rows, key=lambda row: row["total_kg"]) if rows else None
-    current = rows[-1] if rows else None
-    goal_value = float(current["goal_kg"]) if current else 0.0
-    goal_display = int(goal_value) if float(goal_value).is_integer() else round(goal_value, 1)
-    goal_delta = round(abs(float(current["total_kg"]) - goal_value), 1) if current else 0.0
-    goal_is_under = bool(current and float(current["total_kg"]) <= goal_value)
-    goal_subtitle = (
-        f"{goal_delta:.1f} kg under your {goal_display} kg goal"
-        if goal_is_under
-        else f"{goal_delta:.1f} kg over your {goal_display} kg goal"
-    )
-
+    period = request.args.get("period", "6m")
+    report = build_monthly_trends_report(int(current_user.id), period)
     return render_template(
         "monthly_trends.html",
-        rows=rows,
-        deltas=deltas,
-        best=best,
-        current=current,
-        avg_6m=avg_6m,
-        months_count=months_count,
-        has_mom_data=has_mom_data,
-        has_limited_data=has_limited_data,
-        goal_subtitle=goal_subtitle,
-        goal_is_under=goal_is_under,
+        report=report,
+        report_json=json.dumps(report, default=str),
+        selected_period=report.get("period", "6m"),
     )
+
+
+@monthly_trends_bp.get("/api/monthly-trends")
+@login_required
+def monthly_trends_api():
+    period = request.args.get("period", "6m")
+    return jsonify(build_monthly_trends_report(int(current_user.id), period))
 
 
 @monthly_trends_bp.get("/api/dashboard/trend-widget")

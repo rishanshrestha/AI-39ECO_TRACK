@@ -1,462 +1,1168 @@
 {% extends "base.html" %}
 {% block title %}Monthly Trends{% endblock %}
 {% block content %}
+{% set summary = report.summary %}
 <style>
-  .range-pill {
-    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+  .monthly-trends-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--bg-secondary);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --blue: #38bdf8;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+    display: grid;
+    gap: 1.1rem;
+    color: var(--text);
   }
+
+  .trends-hero,
+  .trends-card,
+  .trends-empty {
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.16);
+  }
+
+  .trends-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .eyebrow {
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--green);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .trends-hero h1 {
+    margin: 0.3rem 0 0.45rem;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.03;
+  }
+
+  .hero-copy {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .hero-actions {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: end;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.52rem 0.86rem;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .period-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 1rem;
+  }
+
+  .range-pill {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease, color 180ms ease;
+  }
+
   .range-pill:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px -12px rgba(29, 158, 117, 0.55), 0 0 0 1px rgba(29, 158, 117, 0.2) inset;
-    border-color: rgba(29, 158, 117, 0.65);
+    box-shadow: 0 8px 18px -12px rgba(34, 197, 94, 0.42), 0 0 0 1px rgba(34, 197, 94, 0.16) inset;
+    border-color: rgba(34, 197, 94, 0.45);
   }
+
   .range-pill.active {
-    box-shadow: 0 10px 22px -14px rgba(29, 158, 117, 0.65), 0 0 0 1px rgba(29, 158, 117, 0.28) inset;
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.3);
+    color: #86efac;
+    box-shadow: 0 10px 24px -16px rgba(34, 197, 94, 0.42), 0 0 0 1px rgba(34, 197, 94, 0.18) inset;
   }
-  .metric-delta.positive {
-    color: #2ecc71;
-  }
-  .metric-delta.negative {
-    color: #e74c3c;
-  }
-  .metric-delta.neutral {
-    color: #888;
-  }
-  #export-csv-btn,
+
   .btn-export {
     background: transparent;
     border: 1.5px solid #2ecc71;
     color: #2ecc71;
-    border-radius: 8px;
-    padding: 8px 16px;
+    border-radius: 12px;
+    padding: 10px 14px;
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    justify-content: center;
+    gap: 7px;
+    line-height: 1;
+    white-space: nowrap;
+    min-height: 44px;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
   }
-  #export-csv-btn:hover,
+
   .btn-export:hover {
     background: #2ecc71;
     color: #0d0d1a;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px -20px rgba(46, 204, 113, 0.65);
   }
-  #export-csv-btn svg,
+
   .btn-export svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     flex: 0 0 auto;
   }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .metric-card,
+  .trends-card,
+  .trends-empty {
+    padding: 1.2rem;
+  }
+
+  .metric-card {
+    display: grid;
+    gap: 0.3rem;
+    min-height: 132px;
+  }
+
+  .metric-label {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .metric-value {
+    margin: 0;
+    font-size: clamp(1.9rem, 3vw, 2.35rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .metric-value.goal-value {
+    font-size: clamp(1.15rem, 1.85vw, 1.6rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    max-width: 12ch;
+  }
+
+  .metric-sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .metric-value.is-up {
+    color: var(--red);
+  }
+
+  .metric-value.is-down,
+  .metric-value.is-positive {
+    color: #7ef0a4;
+  }
+
+  .trends-card h2,
+  .trends-empty h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.28rem;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-heading p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .card-note {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 0.35rem;
+  }
+
   .chart-wrap {
     position: relative;
-    height: 340px;
+    min-height: 360px;
   }
-  .chart-shell {
+
+  .chart-wrap.large {
+    min-height: 430px;
+  }
+
+  .chart-wrap.small {
+    min-height: 280px;
+  }
+
+  .chart-empty {
+    min-height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chart-fallback {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
   }
-  .empty-state-chart,
-  .empty-state-mom {
+
+  .chart-fallback svg {
     width: 100%;
     height: 100%;
-    min-height: 240px;
-    border: 1px dashed rgba(255, 255, 255, 0.1);
-    border-radius: 14px;
-    background: rgba(26, 26, 46, 0.72);
-    color: #888;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: block;
+  }
+
+  .chart-fallback-svg {
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(18, 20, 42, 0.95), rgba(18, 20, 42, 0.78));
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    overflow: visible;
+  }
+
+  .chart-fallback-svg .chart-grid line {
+    stroke: rgba(148, 163, 184, 0.18);
+    stroke-width: 1;
+  }
+
+  .chart-fallback-svg .chart-grid text,
+  .chart-fallback-svg .chart-labels text {
+    fill: #94a3b8;
+    font-size: 12px;
+    font-family: inherit;
+  }
+
+  .chart-fallback-svg .chart-area {
+    fill: url(#mainChartFill);
+  }
+
+  .chart-fallback-svg .chart-line {
+    fill: none;
+    stroke: #2dd36f;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chart-fallback-svg .chart-goal {
+    fill: none;
+    stroke: #38bdf8;
+    stroke-width: 2.5;
+    stroke-dasharray: 9 8;
+    stroke-linecap: round;
+  }
+
+  .chart-fallback-svg .chart-points circle {
+    fill: #0f172a;
+    stroke: #2dd36f;
+    stroke-width: 3;
+  }
+
+  .chart-fallback-svg .stacked-bar rect {
+    opacity: 0.96;
+  }
+
+  .empty-panel {
+    width: 100%;
+    min-height: 100%;
+    border-radius: 18px;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    background: rgba(26, 26, 46, 0.74);
+    display: grid;
+    place-items: center;
     text-align: center;
-    gap: 6px;
+    padding: 24px;
+    color: #c9d6e4;
   }
-  .empty-state-chart .icon,
-  .empty-state-mom .icon {
-    font-size: 1.8rem;
-    line-height: 1;
+
+  .empty-panel .icon {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    margin-bottom: 12px;
+    background: rgba(34, 197, 94, 0.08);
+    color: var(--green);
+    font-size: 1.4rem;
   }
-  .empty-state-chart p,
-  .empty-state-mom p {
-    margin: 0;
-    color: #b0b0c3;
+
+  .empty-panel p {
+    margin: 0.5rem 0 0;
+    color: #aebccc;
+    line-height: 1.6;
+    max-width: 32rem;
+  }
+
+  .mini-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .mini-card {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+    min-height: 104px;
+  }
+
+  .mini-card .label {
+    color: var(--muted);
+    font-size: 0.82rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .mini-card .value {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+  }
+
+  .mini-card .sub {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.1rem;
+  }
+
+  .legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.66rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-size: 0.8rem;
     font-weight: 600;
   }
-  .empty-state-chart small,
-  .empty-state-mom small,
-  .data-notice {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.7rem;
-    color: #888;
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    flex: 0 0 auto;
+  }
+
+  .help-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .help-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.34rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    color: #86efac;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .data-empty {
+    display: none;
+  }
+
+  @media (max-width: 1024px) {
+    .summary-grid,
+    .bottom-grid,
+    .mini-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 760px) {
+    .trends-hero {
+      flex-direction: column;
+    }
+
+    .hero-actions {
+      justify-items: start;
+    }
+
+    .summary-grid,
+    .bottom-grid,
+    .mini-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .chart-wrap.large {
+      min-height: 320px;
+    }
+  }
+
+  [data-theme="light"] .trends-hero,
+  body.light-mode .trends-hero,
+  [data-theme="light"] .trends-card,
+  body.light-mode .trends-card,
+  [data-theme="light"] .trends-empty,
+  body.light-mode .trends-empty {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.2);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .hero-copy,
+  body.light-mode .hero-copy,
+  [data-theme="light"] .metric-label,
+  body.light-mode .metric-label,
+  [data-theme="light"] .metric-sub,
+  body.light-mode .metric-sub,
+  [data-theme="light"] .section-heading p,
+  body.light-mode .section-heading p,
+  [data-theme="light"] .card-note,
+  body.light-mode .card-note,
+  [data-theme="light"] .mini-card .label,
+  body.light-mode .mini-card .label,
+  [data-theme="light"] .mini-card .sub,
+  body.light-mode .mini-card .sub {
+    color: #475569;
+  }
+
+  [data-theme="light"] .metric-value,
+  body.light-mode .metric-value,
+  [data-theme="light"] .trends-card h2,
+  body.light-mode .trends-card h2,
+  [data-theme="light"] .trends-empty h2,
+  body.light-mode .trends-empty h2,
+  [data-theme="light"] .mini-card .value,
+  body.light-mode .mini-card .value {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .legend-chip,
+  body.light-mode .legend-chip {
+    background: rgba(255, 255, 255, 0.84);
+    border-color: rgba(148, 163, 184, 0.18);
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .empty-panel,
+  body.light-mode .empty-panel {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: linear-gradient(180deg, rgba(248, 251, 255, 0.98), rgba(240, 246, 252, 0.98));
+    color: #334155;
+  }
+
+  [data-theme="light"] .empty-panel p,
+  body.light-mode .empty-panel p {
+    color: #64748b;
+  }
+
+  [data-theme="light"] .chart-fallback-svg,
+  body.light-mode .chart-fallback-svg {
+    background: linear-gradient(180deg, rgba(248, 251, 255, 0.98), rgba(240, 246, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+
+  [data-theme="light"] .chart-fallback-svg .chart-grid line,
+  body.light-mode .chart-fallback-svg .chart-grid line {
+    stroke: rgba(100, 116, 139, 0.18);
+  }
+
+  [data-theme="light"] .chart-fallback-svg .chart-grid text,
+  body.light-mode .chart-fallback-svg .chart-grid text,
+  [data-theme="light"] .chart-fallback-svg .chart-labels text,
+  body.light-mode .chart-fallback-svg .chart-labels text {
+    fill: #64748b;
+  }
+
+  [data-theme="light"] .chart-fallback-svg .chart-points circle,
+  body.light-mode .chart-fallback-svg .chart-points circle {
+    fill: #ffffff;
+  }
+
+  [data-theme="light"] .hero-badge,
+  body.light-mode .hero-badge,
+  [data-theme="light"] .help-pill,
+  body.light-mode .help-pill {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+  }
+
+  [data-theme="light"] .range-pill.active,
+  body.light-mode .range-pill.active {
+    color: #0f172a;
   }
 </style>
-<section class="page-headline" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
-  <div>
-    <h1>Monthly Trends</h1>
-    <p>Your CO2 history aggregated by month</p>
-  </div>
-  {% if rows %}
-  <button id="export-csv-btn" class="btn-export" type="button" aria-label="Export Monthly Trends CSV">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <path d="M7 10l5 5 5-5" />
-      <path d="M12 15V3" />
-    </svg>
-    <span>Export CSV</span>
-  </button>
-  {% endif %}
-</section>
 
-{% if rows %}
-  <section style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">
-    <button class="chip range-pill" data-range="3" type="button" style="cursor:pointer;">3M</button>
-    <button class="chip range-pill active" data-range="6" type="button" style="cursor:pointer;">6M</button>
-    <button class="chip range-pill" data-range="12" type="button" style="cursor:pointer;">1Y</button>
+<div class="page-shell monthly-trends-page" id="monthlyTrendsPage" data-period="{{ report.period }}">
+  <section class="trends-hero">
+    <div>
+      <p class="eyebrow">MONTHLY TRENDS</p>
+      <h1>Monthly Trends</h1>
+      <p class="hero-copy">Your CO2 history aggregated by month, with the active period, monthly goal, and category breakdown rendered from live data.</p>
+
+      <div class="period-toggle" role="tablist" aria-label="Monthly trend period">
+        {% for period_value, label in [("3m", "3M"), ("6m", "6M"), ("1y", "1Y")] %}
+          <button
+            class="chip range-pill {% if report.period == period_value %}active{% endif %}"
+            type="button"
+            data-period="{{ period_value }}"
+            aria-pressed="{% if report.period == period_value %}true{% else %}false{% endif %}"
+          >{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <div class="hero-badge" id="selectedPeriodBadge">{{ report.period_label }} view</div>
+      <button id="export-csv-btn" class="btn-export" type="button" aria-label="Export Monthly Trends CSV">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M12 15V3" />
+        </svg>
+        <span>Export CSV</span>
+      </button>
+    </div>
   </section>
 
-  <section class="metric-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));" id="mt-stat-cards">
-    <article class="metric-card">
-      <div>
-        <p class="metric-title">This month</p>
-        <p class="metric-value" id="stat-this-month">{{ current.total_kg|round(1) }} kg</p>
-        <p class="metric-delta" id="stat-this-month-trend"></p>
-      </div>
+  <section class="summary-grid" id="summaryGrid">
+    <article class="trends-card metric-card">
+      <p class="metric-label">This Month</p>
+      <p class="metric-value" id="stat-this-month">{{ '%.1f'|format(summary.latest_total_kg) }} kg</p>
+      <p class="metric-sub" id="stat-this-month-sub">{{ summary.latest_month_label }}</p>
     </article>
-    <article class="metric-card">
-      <div>
-        <p class="metric-title">6-month avg</p>
-        <p class="metric-value" id="stat-avg">{{ avg_6m }} kg</p>
-        <p class="metric-delta" id="stat-avg-trend"></p>
-        {% if has_limited_data %}
-        <small class="data-notice">Based on {{ months_count }} month{{ 's' if months_count != 1 else '' }} of data</small>
-        {% endif %}
-      </div>
+    <article class="trends-card metric-card">
+      <p class="metric-label" id="avg-card-label">{{ report.period_months }}-Month Avg</p>
+      <p class="metric-value" id="stat-avg">{{ '%.1f'|format(summary.average_kg) }} kg</p>
+      <p class="metric-sub" id="stat-avg-sub">Based on {{ report.months_count }} month{{ 's' if report.months_count != 1 else '' }} of data</p>
     </article>
-    <article class="metric-card">
-      <div>
-        <p class="metric-title">Best month</p>
-        <p class="metric-value" id="stat-best">{{ best.total_kg|round(1) }} kg</p>
-        <p class="metric-delta neutral" id="stat-best-trend">{{ best.month_label }} {{ best.year }}</p>
-        {% if has_limited_data %}
-        <small class="data-notice">Based on {{ months_count }} month{{ 's' if months_count != 1 else '' }} of data</small>
-        {% endif %}
-      </div>
+    <article class="trends-card metric-card">
+      <p class="metric-label">Best Month</p>
+      <p class="metric-value" id="stat-best">{{ '%.1f'|format(summary.best_month_total_kg) }} kg</p>
+      <p class="metric-sub" id="stat-best-sub">{{ summary.best_month_label }}</p>
     </article>
-    <article class="metric-card" id="goal-card">
-      <div>
-        <p class="metric-title">vs monthly goal</p>
-        <p class="metric-value" id="stat-goal-gap"></p>
-        <p class="metric-delta {{ 'positive' if goal_is_under else 'negative' }}" id="stat-goal-trend">
-          {{ goal_subtitle }}
-        </p>
-      </div>
+    <article class="trends-card metric-card">
+      <p class="metric-label">Vs Monthly Goal</p>
+      <p class="metric-value goal-value {% if summary.goal_direction == 'over' %}is-up{% elif summary.goal_direction == 'under' %}is-down{% endif %}" id="stat-goal-gap">
+        {{ summary.goal_message }}
+      </p>
+      <p class="metric-sub" id="stat-goal-sub">Goal: {{ '%.0f'|format(report.goal_kg) }} kg / month</p>
     </article>
   </section>
 
-  <section class="card" style="padding:18px;min-height:380px;">
-    <div class="chart-wrap">
-      <canvas id="trend-chart" style="{% if not has_mom_data %}display:none;{% endif %}"></canvas>
-      <div id="trend-empty-state" class="empty-state-chart" style="{% if has_mom_data %}display:none;{% endif %}">
-        <span class="icon">📊</span>
-        <p>Not enough data yet</p>
-        <small>Log activities across at least 2 months to see your trend.</small>
+  <section class="trends-card">
+    <div class="section-heading">
+      <div>
+        <h2>Main Trend Chart</h2>
+        <p>Monthly totals with the dashed reference line showing the selected monthly goal.</p>
+      </div>
+      <span class="hero-badge">Goal line: {{ '%.0f'|format(report.goal_kg) }} kg</span>
+    </div>
+    <div class="chart-wrap large" id="mainChartWrap">
+      <div class="chart-fallback" id="mainChartFallback">
+        {{ report.charts.fallback.main | safe }}
+      </div>
+      <canvas id="trendChart" aria-label="Monthly trends chart" role="img"></canvas>
+      <div class="chart-empty" id="mainChartEmpty">
+        <div class="empty-panel">
+          <div>
+            <span class="icon">📈</span>
+            <h2>No trend data yet</h2>
+            <p>Log a few months of emissions and the trend chart will show your monthly movement, goal line, and relative direction.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="insight-strip" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">
-    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
-      <div style="font-size:12px;color:var(--muted);">Best streak</div>
-      <div id="ins-best-streak" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+  <section class="mini-grid">
+    <article class="trends-card mini-card">
+      <span class="label">Best streak</span>
+      <span class="value" id="ins-best-streak">{{ summary.best_streak_message }}</span>
+      <span class="sub">Longest consecutive stretch under the monthly goal.</span>
     </article>
-    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
-      <div style="font-size:12px;color:var(--muted);">Biggest drop</div>
-      <div id="ins-biggest-drop" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+    <article class="trends-card mini-card">
+      <span class="label">Biggest drop</span>
+      <span class="value" id="ins-biggest-drop">
+        {% if summary.biggest_drop %}
+          {{ summary.biggest_drop.month_label }} ({{ '%.1f'|format(summary.biggest_drop.delta_kg) }} kg)
+        {% else %}
+          No drop yet
+        {% endif %}
+      </span>
+      <span class="sub">Largest month-over-month decrease in the selected period.</span>
     </article>
-    <article class="card" style="padding:12px 14px;flex:1;min-width:220px;">
-      <div style="font-size:12px;color:var(--muted);">Forecast status</div>
-      <div id="ins-forecast" style="font-size:15px;font-weight:600;margin-top:4px;"></div>
+    <article class="trends-card mini-card">
+      <span class="label">Forecast status</span>
+      <span class="value" id="ins-forecast">{{ summary.forecast_status }}</span>
+      <span class="sub" id="ins-forecast-note">{{ summary.forecast_note }}</span>
     </article>
   </section>
 
-  <section class="grid grid-2 mt-6" style="gap:16px;">
-    <article class="card" style="padding:18px;min-height:280px;">
-      <header style="margin-bottom:10px;">
-        <h3 style="font-size:16px;">Source breakdown</h3>
-        <p id="source-subtitle" style="font-size:12px;color:var(--muted);margin-top:4px;"></p>
-      </header>
-      <div style="position:relative;height:210px;">
-        <canvas id="source-chart"></canvas>
+  <section class="bottom-grid">
+    <article class="trends-card">
+      <div class="section-heading">
+        <div>
+          <h2>Source Breakdown</h2>
+          <p>Stacked monthly emissions by category across the selected period.</p>
+          <div class="legend-row">
+            <span class="legend-chip"><span class="legend-dot" style="background:#2dd36f"></span>Transport</span>
+            <span class="legend-chip"><span class="legend-dot" style="background:#38bdf8"></span>Electricity</span>
+            <span class="legend-chip"><span class="legend-dot" style="background:#f59e0b"></span>Food</span>
+            <span class="legend-chip"><span class="legend-dot" style="background:#fb7185"></span>Other</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap small" id="sourceChartWrap">
+        <div class="chart-fallback" id="sourceChartFallback">
+          {{ report.charts.fallback.source | safe }}
+        </div>
+        <canvas id="sourceChart" aria-label="Source breakdown chart" role="img"></canvas>
+        <div class="chart-empty" id="sourceChartEmpty">
+          <div class="empty-panel">
+            <div>
+              <span class="icon">🧩</span>
+              <h2>No source breakdown yet</h2>
+              <p>The stacked source chart appears once the dashboard has monthly category data to plot.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </article>
-    <article class="card" style="padding:18px;min-height:280px;">
-      <header style="margin-bottom:10px;">
-        <h3 style="font-size:16px;">Month-over-month change</h3>
-        <p style="font-size:12px;color:var(--muted);margin-top:4px;">Green = improvement · Red = increase</p>
-      </header>
-      <div style="position:relative;height:210px;">
-        <canvas id="delta-chart" style="{% if not has_mom_data %}display:none;{% endif %}"></canvas>
-        <div id="delta-empty-state" class="empty-state-mom" style="{% if has_mom_data %}display:none;{% endif %}">
-          <span class="icon">📉</span>
-          <p>No change data yet</p>
-          <small>Appears once you have data for 2 or more months.</small>
+
+    <article class="trends-card">
+      <div class="section-heading">
+        <div>
+          <h2>Month-over-Month Change</h2>
+          <p>Green bars mean improvement. Red bars mean the month increased.</p>
+        </div>
+      </div>
+      <div class="chart-wrap small" id="changeChartWrap">
+        <div class="chart-fallback" id="changeChartFallback">
+          {{ report.charts.fallback.change | safe }}
+        </div>
+        <canvas id="changeChart" aria-label="Month over month change chart" role="img"></canvas>
+        <div class="chart-empty" id="changeChartEmpty">
+          <div class="empty-panel">
+            <div>
+              <span class="icon">📉</span>
+              <h2>No change data yet</h2>
+              <p>Month-over-month change appears once you have at least 2 months of data.</p>
+            </div>
+          </div>
         </div>
       </div>
     </article>
   </section>
-{% else %}
-  <section class="card" style="padding:18px;">
-    <p>No data yet, start logging your emissions.</p>
-  </section>
-{% endif %}
-{% endblock %}
+</div>
 
+<script id="monthly-trends-data" type="application/json">{{ report_json | safe }}</script>
+
+{% endblock %}
 {% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  {% if rows %}
   <script>
-    const initialRows = {{ rows | tojson }};
-    let currentRowsData = [...initialRows];
-    let trendChart = null;
-    let sourceChart = null;
-    let deltaChart = null;
-    const initialHasMomData = {{ 'true' if has_mom_data else 'false' }};
+  (function () {
+    const initialReport = JSON.parse(document.getElementById("monthly-trends-data").textContent || "{}");
+    const periodButtons = Array.from(document.querySelectorAll("[data-period]"));
+    const exportBtn = document.getElementById("export-csv-btn");
+    const chartNodes = {
+      main: document.getElementById("trendChart"),
+      source: document.getElementById("sourceChart"),
+      change: document.getElementById("changeChart"),
+    };
+    const fallbackNodes = {
+      main: document.getElementById("mainChartFallback"),
+      source: document.getElementById("sourceChartFallback"),
+      change: document.getElementById("changeChartFallback"),
+    };
+    const emptyNodes = {
+      main: document.getElementById("mainChartEmpty"),
+      source: document.getElementById("sourceChartEmpty"),
+      change: document.getElementById("changeChartEmpty"),
+    };
+    const state = {
+      report: initialReport,
+      charts: {
+        main: null,
+        source: null,
+        change: null,
+      },
+    };
+    const canUseChartJs = typeof window.Chart === "function";
 
-    function round1(v) { return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1); }
+    const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+      || document.body?.classList.contains("light-mode");
 
-    function setChartState(canvasId, emptyId, shouldShowChart) {
-      const canvas = document.getElementById(canvasId);
-      const emptyState = document.getElementById(emptyId);
+    const palette = () => (isLightTheme()
+      ? {
+          text: "#0f172a",
+          muted: "#475569",
+          grid: "rgba(15, 23, 42, 0.08)",
+          goal: "#0284c7",
+          green: "#16a34a",
+          greenSoft: "rgba(34, 197, 94, 0.15)",
+          red: "#dc2626",
+          redSoft: "rgba(220, 38, 38, 0.15)",
+          amber: "#d97706",
+          card: "#ffffff",
+        }
+      : {
+          text: "#d7f3df",
+          muted: "#a9c7b0",
+          grid: "rgba(255,255,255,0.04)",
+          goal: "#38bdf8",
+          green: "#2dd36f",
+          greenSoft: "rgba(45, 211, 111, 0.14)",
+          red: "#ef4444",
+          redSoft: "rgba(239, 68, 68, 0.15)",
+          amber: "#f59e0b",
+          card: "#0f1720",
+        });
+
+    const destroyChart = (chart) => {
+      if (chart) {
+        chart.destroy();
+      }
+    };
+
+    const setActivePeriod = (period) => {
+      periodButtons.forEach((btn) => {
+        const active = btn.dataset.period === period;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    };
+
+    const updateMetric = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+
+    const updateMetricClass = (id, cls) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove("is-up", "is-down", "is-positive");
+        if (cls) el.classList.add(cls);
+      }
+    };
+
+    const renderSummary = (report) => {
+      const summary = report.summary || {};
+      const monthsCount = Number(report.months_count || 0);
+      const periodMonths = Number(report.period_months || 6);
+
+      updateMetric("stat-this-month", `${Number(summary.latest_total_kg || 0).toFixed(1)} kg`);
+      updateMetric("stat-this-month-sub", summary.latest_month_label || "--");
+      updateMetric("avg-card-label", `${periodMonths}-Month Avg`);
+      updateMetric("stat-avg", `${Number(summary.average_kg || 0).toFixed(1)} kg`);
+      updateMetric("stat-avg-sub", `Based on ${monthsCount} month${monthsCount === 1 ? "" : "s"} of data`);
+      updateMetric("stat-best", `${Number(summary.best_month_total_kg || 0).toFixed(1)} kg`);
+      updateMetric("stat-best-sub", summary.best_month_label || "--");
+      updateMetric("stat-goal-gap", summary.goal_message || "0.0 kg under goal");
+      updateMetric("stat-goal-sub", `Goal: ${Number(report.goal_kg || 0).toFixed(0)} kg / month`);
+      updateMetric("selectedPeriodBadge", `${String(report.period_label || "6M")} view`);
+      updateMetric("ins-best-streak", summary.best_streak_message || "No under-goal streak yet");
+      if (summary.biggest_drop) {
+        updateMetric("ins-biggest-drop", `${summary.biggest_drop.month_label} (${Number(summary.biggest_drop.delta_kg || 0).toFixed(1)} kg)`);
+      } else {
+        updateMetric("ins-biggest-drop", "No drop yet");
+      }
+      updateMetric("ins-forecast", summary.forecast_status || "Need more data");
+      updateMetric("ins-forecast-note", summary.forecast_note || "Add more months for a stronger forecast.");
+
+      updateMetricClass("stat-goal-gap", summary.goal_direction === "over" ? "is-up" : "is-down");
+      setActivePeriod(report.period || "6m");
+      document.getElementById("monthlyTrendsPage")?.setAttribute("data-period", report.period || "6m");
+    };
+
+    const setEmptyState = (target, showEmpty) => {
+      const canvas = chartNodes[target];
+      const empty = emptyNodes[target];
+      const fallback = fallbackNodes[target];
       if (canvas) {
-        canvas.style.display = shouldShowChart ? 'block' : 'none';
+        canvas.style.display = showEmpty ? "none" : "block";
       }
-      if (emptyState) {
-        emptyState.style.display = shouldShowChart ? 'none' : 'flex';
+      if (fallback) {
+        fallback.style.display = showEmpty ? "none" : "block";
       }
-    }
-
-    function buildDeltas(actuals) {
-      const out = [];
-      for (let i = 1; i < actuals.length; i += 1) out.push(Number((actuals[i] - actuals[i - 1]).toFixed(2)));
-      return out;
-    }
-
-    function computeInsights(rowsData, avg6m, deltas) {
-      let streak = 0;
-      let maxStreak = 0;
-      rowsData.forEach((r) => {
-        if (Number(r.total_kg) < avg6m) {
-          streak += 1;
-          maxStreak = Math.max(maxStreak, streak);
-        } else {
-          streak = 0;
-        }
-      });
-
-      let biggestDrop = null;
-      for (let i = 0; i < deltas.length; i += 1) {
-        if (deltas[i] < 0 && (!biggestDrop || deltas[i] < biggestDrop.delta)) {
-          biggestDrop = { month_label: rowsData[i + 1].month_label, delta: deltas[i] };
-        }
+      if (empty) {
+        empty.style.display = showEmpty ? "flex" : "none";
       }
+    };
 
-      const last = rowsData[rowsData.length - 1];
-      const prev = rowsData[rowsData.length - 2];
-      const onTrack = !!(last && prev && Number(last.total_kg) < Number(last.goal_kg) && Number(prev.total_kg) < Number(prev.goal_kg));
+    const renderCharts = (report) => {
+      const theme = palette();
+      const rows = Array.isArray(report.rows) ? report.rows : [];
+      const labels = rows.map((row) => row.month_label);
+      const totals = rows.map((row) => Number(row.total_kg || 0));
+      const goal = rows.map((row) => Number(row.goal_kg || report.goal_kg || 0));
+      const sourceSeries = (report.charts && report.charts.source && report.charts.source.series) || {};
+      const changeLabels = (report.charts && report.charts.change && report.charts.change.labels) || [];
+      const changeValues = (report.charts && report.charts.change && report.charts.change.deltas) || [];
+      const hasData = !!report.has_data && labels.length > 0 && totals.some((value) => value > 0);
+      const hasChangeData = !!report.has_change_data && changeLabels.length > 0;
 
-      return {
-        best_streak: maxStreak,
-        biggest_drop: biggestDrop,
-        forecast_status: onTrack ? 'On track to stay under goal next month' : 'At risk of exceeding goal next month'
-      };
-    }
+      setEmptyState("main", !hasData);
+      setEmptyState("source", !hasData);
+      setEmptyState("change", !hasChangeData);
 
-    function renderStats(rowsData) {
-      const current = rowsData[rowsData.length - 1];
-      const previous = rowsData.length > 1 ? rowsData[rowsData.length - 2] : null;
-      const actuals = rowsData.map(r => Number(r.total_kg));
-      const avg6m = actuals.length ? (actuals.reduce((a, b) => a + b, 0) / actuals.length) : 0;
+      destroyChart(state.charts.main);
+      destroyChart(state.charts.source);
+      destroyChart(state.charts.change);
 
-      document.getElementById('stat-this-month').textContent = `${round1(current.total_kg)} kg`;
-      const monthDelta = previous ? Number((Number(current.total_kg) - Number(previous.total_kg)).toFixed(1)) : 0;
-      const monthTrendEl = document.getElementById('stat-this-month-trend');
-      if (monthDelta <= 0) {
-        monthTrendEl.className = 'metric-delta positive';
-        monthTrendEl.textContent = `▼ ${round1(Math.abs(monthDelta))} kg vs previous month`;
-      } else {
-        monthTrendEl.className = 'metric-delta negative';
-        monthTrendEl.textContent = `▲ ${round1(monthDelta)} kg vs previous month`;
-      }
+      if (hasData && chartNodes.main && canUseChartJs) {
+        const mainCtx = chartNodes.main.getContext("2d");
+        const goodGradient = mainCtx.createLinearGradient(0, 0, 0, 380);
+        goodGradient.addColorStop(0, isLightTheme() ? "rgba(34, 197, 94, 0.32)" : "rgba(34, 197, 94, 0.24)");
+        goodGradient.addColorStop(1, "rgba(34, 197, 94, 0.02)");
+        const badGradient = mainCtx.createLinearGradient(0, 0, 0, 380);
+        badGradient.addColorStop(0, isLightTheme() ? "rgba(239, 68, 68, 0.26)" : "rgba(239, 68, 68, 0.18)");
+        badGradient.addColorStop(1, "rgba(239, 68, 68, 0.02)");
+        const fillGradient = (report.summary && report.summary.goal_direction === "over") ? badGradient : goodGradient;
+        const segmentColor = (ctx) => {
+          const goalValue = Number(report.goal_kg || 0);
+          const y0 = Number(ctx.p0?.parsed?.y || 0);
+          const y1 = Number(ctx.p1?.parsed?.y || 0);
+          return (y0 <= goalValue && y1 <= goalValue) ? theme.green : theme.red;
+        };
 
-      document.getElementById('stat-avg').textContent = `${round1(avg6m)} kg`;
-      const firstHalf = actuals.slice(0, Math.floor(actuals.length / 2));
-      const secondHalf = actuals.slice(Math.floor(actuals.length / 2));
-      const prevAvg = firstHalf.length ? (firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length) : avg6m;
-      const currAvg = secondHalf.length ? (secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length) : avg6m;
-      const pct = prevAvg ? Number((((currAvg - prevAvg) / prevAvg) * 100).toFixed(1)) : 0;
-      const avgTrendEl = document.getElementById('stat-avg-trend');
-      if (pct <= 0) {
-        avgTrendEl.className = 'metric-delta positive';
-        avgTrendEl.textContent = `▼ ${round1(Math.abs(pct))}% vs prior period`;
-      } else {
-        avgTrendEl.className = 'metric-delta negative';
-        avgTrendEl.textContent = `▲ ${round1(pct)}% vs prior period`;
-      }
-
-      const best = rowsData.reduce((min, r) => Number(r.total_kg) < Number(min.total_kg) ? r : min, rowsData[0]);
-      document.getElementById('stat-best').textContent = `${round1(best.total_kg)} kg`;
-      document.getElementById('stat-best-trend').textContent = `${best.month_label} ${best.year}`;
-
-      const goalValue = Number(current.goal_kg) || 0;
-      const goalLabel = Number.isInteger(goalValue) ? String(goalValue) : round1(goalValue);
-      const goalDifference = Number((goalValue - Number(current.total_kg)).toFixed(1));
-      const gap = Number((Number(current.total_kg) - goalValue).toFixed(1));
-      const gapEl = document.getElementById('stat-goal-gap');
-      const goalTrendEl = document.getElementById('stat-goal-trend');
-      const goalCard = document.getElementById('goal-card');
-      gapEl.textContent = `${gap > 0 ? '+' : ''}${round1(gap)} kg`;
-      if (goalDifference >= 0) {
-        gapEl.style.color = '#1D9E75';
-        goalTrendEl.className = 'metric-delta positive';
-        goalTrendEl.textContent = `${round1(goalDifference)} kg under your ${goalLabel} kg goal`;
-        goalCard.style.borderColor = 'rgba(29,158,117,.55)';
-        goalCard.style.boxShadow = '0 0 0 1px rgba(29,158,117,.25) inset';
-      } else {
-        gapEl.style.color = '#ef4444';
-        goalTrendEl.className = 'metric-delta negative';
-        goalTrendEl.textContent = `${round1(Math.abs(goalDifference))} kg over your ${goalLabel} kg goal`;
-        goalCard.style.borderColor = 'var(--border)';
-        goalCard.style.boxShadow = '';
-      }
-
-      document.getElementById('source-subtitle').textContent = `${current.month_label} ${current.year} · ${round1(current.total_kg)} kg total`;
-
-      return { current, avg6m };
-    }
-
-    function renderCharts(rowsData) {
-      currentRowsData = [...rowsData];
-      const months = rowsData.map(r => r.month_label);
-      const actuals = rowsData.map(r => Number(r.total_kg));
-      const goals = rowsData.map(r => Number(r.goal_kg));
-      const deltas = buildDeltas(actuals);
-      const { current, avg6m } = renderStats(rowsData);
-      const hasTrendData = rowsData.length >= 2;
-
-      setChartState('trend-chart', 'trend-empty-state', hasTrendData);
-      if (hasTrendData) {
-        const yMax = Math.ceil((Math.max(...actuals) * 1.4) / 10) * 10;
-        if (trendChart) trendChart.destroy();
-        trendChart = new Chart(document.getElementById('trend-chart'), {
+        state.charts.main = new Chart(mainCtx, {
+          type: "line",
           data: {
-            labels: months,
+            labels,
             datasets: [
-              { type:'bar', data:actuals, backgroundColor:'#1D9E75', borderRadius:4, label:'Actual' },
-              { type:'line', data:goals, borderColor:'#378ADD', borderDash:[5,5], borderWidth:1.5, pointRadius:0, fill:false, label:'Goal' }
-            ]
+              {
+                label: "Monthly total",
+                data: totals,
+                borderColor: theme.green,
+                borderWidth: 2.5,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                pointBackgroundColor: theme.card,
+                pointBorderColor: theme.green,
+                pointBorderWidth: 2,
+                tension: 0.28,
+                fill: true,
+                backgroundColor: fillGradient,
+                segment: {
+                  borderColor: segmentColor,
+                },
+              },
+              {
+                label: "Monthly goal",
+                data: goal,
+                borderColor: theme.goal,
+                borderDash: [7, 6],
+                borderWidth: 1.8,
+                pointRadius: 0,
+                tension: 0,
+                fill: false,
+              },
+            ],
           },
           options: {
-            responsive:true, maintainAspectRatio:false,
-            plugins:{
-              legend:{ display:false },
-              tooltip:{ callbacks:{ label: (ctx) => `${ctx.dataset.label || 'Value'}: ${Number(ctx.raw).toFixed(1)} kg` } }
+            responsive: true,
+            maintainAspectRatio: false,
+            normalized: true,
+            interaction: { mode: "nearest", intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: theme.card,
+                titleColor: theme.text,
+                bodyColor: theme.text,
+                borderColor: isLightTheme() ? "rgba(148, 163, 184, 0.22)" : "rgba(255,255,255,0.08)",
+                borderWidth: 1,
+                callbacks: {
+                  label(context) {
+                    return `${context.dataset.label}: ${Number(context.raw || 0).toFixed(1)} kg`;
+                  },
+                },
+              },
             },
-            scales:{
-              y:{ min:0, max:yMax, ticks:{ callback: v => v + ' kg' } }
-            }
-          }
+            scales: {
+              x: {
+                ticks: { color: theme.muted },
+                grid: { color: "transparent" },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: theme.muted,
+                  callback: (value) => `${value} kg`,
+                },
+                grid: { color: theme.grid },
+                title: { display: true, text: "kg CO2 / month", color: theme.text },
+              },
+            },
+          },
         });
-      } else if (trendChart) {
-        trendChart.destroy();
-        trendChart = null;
       }
 
-      setChartState('delta-chart', 'delta-empty-state', hasTrendData);
-      if (sourceChart) sourceChart.destroy();
-      sourceChart = new Chart(document.getElementById('source-chart'), {
-        type: 'bar',
-        data: {
-          labels: ['Transport','Food','Electricity'],
-          datasets:[{ data:[current.transport_kg, current.food_kg, current.electricity_kg], backgroundColor:['#185FA5','#1D9E75','#EF9F27'], borderRadius:4 }]
-        },
-        options:{
-          indexAxis:'y', responsive:true, maintainAspectRatio:false,
-          plugins:{
-            legend:{ display:false },
-            tooltip:{ callbacks:{ label: (ctx) => `${Number(ctx.raw).toFixed(1)} kg` } }
-          }
-        }
-      });
-
-      if (hasTrendData) {
-        if (deltaChart) deltaChart.destroy();
-        deltaChart = new Chart(document.getElementById('delta-chart'), {
-          type: 'bar',
+      if (hasData && chartNodes.source && canUseChartJs) {
+        const sourceCtx = chartNodes.source.getContext("2d");
+        state.charts.source = new Chart(sourceCtx, {
+          type: "bar",
           data: {
-            labels: months.slice(1),
-            datasets:[{ data:deltas, backgroundColor: deltas.map(v => v < 0 ? '#1D9E75' : '#ef4444'), borderRadius:4 }]
+            labels,
+            datasets: [
+              {
+                label: "Transport",
+                data: sourceSeries.transport || [],
+                backgroundColor: "#2dd36f",
+                borderRadius: 4,
+                stack: "source",
+              },
+              {
+                label: "Electricity",
+                data: sourceSeries.electricity || [],
+                backgroundColor: "#38bdf8",
+                borderRadius: 4,
+                stack: "source",
+              },
+              {
+                label: "Food",
+                data: sourceSeries.food || [],
+                backgroundColor: "#f59e0b",
+                borderRadius: 4,
+                stack: "source",
+              },
+              {
+                label: "Other",
+                data: sourceSeries.other || [],
+                backgroundColor: "#fb7185",
+                borderRadius: 4,
+                stack: "source",
+              },
+            ],
           },
           options: {
-            responsive:true, maintainAspectRatio:false,
-            plugins:{
-              legend:{ display:false },
-              tooltip:{ callbacks:{ label: (ctx) => `${Number(ctx.raw) > 0 ? '+' : ''}${Number(ctx.raw).toFixed(1)} kg` } }
+            responsive: true,
+            maintainAspectRatio: false,
+            normalized: true,
+            interaction: { mode: "nearest", intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: theme.card,
+                titleColor: theme.text,
+                bodyColor: theme.text,
+                borderColor: isLightTheme() ? "rgba(148, 163, 184, 0.22)" : "rgba(255,255,255,0.08)",
+                borderWidth: 1,
+                callbacks: {
+                  label(context) {
+                    return `${context.dataset.label}: ${Number(context.raw || 0).toFixed(1)} kg`;
+                  },
+                },
+              },
             },
-            scales:{ y:{ ticks:{ callback: v => (v > 0 ? '+' : '') + v + ' kg' } } }
-          }
+            scales: {
+              x: {
+                stacked: true,
+                ticks: { color: theme.muted },
+                grid: { color: "transparent" },
+              },
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                  color: theme.muted,
+                  callback: (value) => `${value} kg`,
+                },
+                grid: { color: theme.grid },
+                title: { display: true, text: "kg CO2 / month", color: theme.text },
+              },
+            },
+          },
         });
-      } else if (deltaChart) {
-        deltaChart.destroy();
-        deltaChart = null;
       }
 
-      const insights = computeInsights(rowsData, avg6m, deltas);
-      document.getElementById('ins-best-streak').textContent = `${insights.best_streak} month(s) below average`;
-      document.getElementById('ins-biggest-drop').textContent = insights.biggest_drop
-        ? `${insights.biggest_drop.month_label} (${Number(insights.biggest_drop.delta).toFixed(1)} kg)`
-        : 'No month-over-month drop yet';
-      document.getElementById('ins-forecast').textContent = insights.forecast_status;
-    }
+      if (hasChangeData && chartNodes.change && canUseChartJs) {
+        const changeCtx = chartNodes.change.getContext("2d");
+        const barColors = changeValues.map((value) => (Number(value || 0) <= 0 ? theme.green : theme.red));
+        state.charts.change = new Chart(changeCtx, {
+          type: "bar",
+          data: {
+            labels: changeLabels,
+            datasets: [
+              {
+                label: "Month-over-month change",
+                data: changeValues,
+                backgroundColor: barColors,
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            normalized: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: theme.card,
+                titleColor: theme.text,
+                bodyColor: theme.text,
+                borderColor: isLightTheme() ? "rgba(148, 163, 184, 0.22)" : "rgba(255,255,255,0.08)",
+                borderWidth: 1,
+                callbacks: {
+                  label(context) {
+                    const value = Number(context.raw || 0);
+                    const prefix = value > 0 ? "+" : "";
+                    return `${prefix}${value.toFixed(1)} kg`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: theme.muted },
+                grid: { color: "transparent" },
+              },
+              y: {
+                ticks: {
+                  color: theme.muted,
+                  callback: (value) => `${value} kg`,
+                },
+                grid: { color: theme.grid },
+                title: { display: true, text: "kg delta", color: theme.text },
+              },
+            },
+          },
+        });
+      }
+    };
 
-    function setActiveRange(rangeValue) {
-      document.querySelectorAll('.range-pill').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.range === String(rangeValue));
-      });
-    }
+    const applyReport = (report) => {
+      state.report = report;
+      renderSummary(report);
+      renderCharts(report);
+    };
 
-    renderCharts(initialRows);
-    if (!initialHasMomData) {
-      setChartState('trend-chart', 'trend-empty-state', false);
-      setChartState('delta-chart', 'delta-empty-state', false);
-    }
+    const loadPeriod = async (period) => {
+      try {
+        const response = await fetch(`/api/monthly-trends?period=${encodeURIComponent(period)}`, {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          return;
+        }
+        const data = await response.json();
+        applyReport(data);
+        const url = new URL(window.location.href);
+        url.searchParams.set("period", period);
+        window.history.replaceState({}, "", url);
+      } catch (error) {
+        console.error("Failed to load monthly trends period", error);
+      }
+    };
 
-    document.querySelectorAll('.range-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const range = btn.dataset.range;
-        fetch(`/api/dashboard/trend-widget?range=${range}`)
-          .then(r => r.json())
-          .then(data => {
-            if (!Array.isArray(data) || !data.length) return;
-            setActiveRange(range);
-            renderCharts(data);
-          });
+    const exportCsv = () => {
+      const report = state.report || {};
+      const rows = Array.isArray(report.rows) ? report.rows : [];
+      if (!rows.length) return;
+
+      const csv = [
+        "Month,Transport kg,Electricity kg,Food kg,Other kg,Total kg,Goal kg,Goal Delta kg",
+        ...rows.map((row) => [
+          `"${String(row.month_label || "")}"`,
+          Number(row.transport_kg || 0).toFixed(2),
+          Number(row.electricity_kg || 0).toFixed(2),
+          Number(row.food_kg || 0).toFixed(2),
+          Number(row.other_kg || 0).toFixed(2),
+          Number(row.total_kg || 0).toFixed(2),
+          Number(row.goal_kg || 0).toFixed(2),
+          Number(row.goal_delta_kg || 0).toFixed(2),
+        ].join(",")),
+      ];
+
+      const blob = new Blob([csv.join("\n")], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "ecotrack_monthly_trends.csv";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 500);
+    };
+
+    const syncTheme = () => {
+      if (!state.report) return;
+      renderCharts(state.report);
+    };
+
+    applyReport(initialReport);
+
+    periodButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const period = button.dataset.period || "6m";
+        if (period === (state.report && state.report.period)) return;
+        loadPeriod(period);
       });
     });
 
-    document.getElementById('export-csv-btn').addEventListener('click', () => {
-      const csv = ['Month,Total kg,Transport kg,Food kg,Electricity kg,Goal kg'];
-      currentRowsData.forEach(r => csv.push([r.month_label, r.total_kg, r.transport_kg, r.food_kg, r.electricity_kg, r.goal_kg].join(',')));
-      const blob = new Blob([csv.join('\n')], {type:'text/csv'});
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'ecotrack_monthly_trends.csv';
-      a.click();
+    if (exportBtn) {
+      exportBtn.addEventListener("click", exportCsv);
+    }
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
     });
+    if (document.body) {
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["data-theme", "class"],
+      });
+    }
+  })();
   </script>
-  {% endif %}
 {% endblock %}
