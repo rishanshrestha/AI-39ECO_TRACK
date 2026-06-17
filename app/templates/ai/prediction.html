@@ -91,7 +91,7 @@
     overflow: hidden;
     display: grid;
     gap: 0.35rem;
-    min-height: 132px;
+    min-height: 112px;
   }
   .card-label {
     color: var(--muted);
@@ -163,6 +163,30 @@
   }
   .prediction-fallback-svg .chart-bar-forecast {
     fill: rgba(33, 197, 93, 0.62);
+  }
+  .prediction-fallback-svg .chart-line-actual {
+    fill: none;
+    stroke: #2dd36f;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .prediction-fallback-svg .chart-line-forecast {
+    fill: none;
+    stroke: #86efac;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 10 7;
+  }
+  .prediction-fallback-svg .chart-band {
+    fill: rgba(45, 211, 111, 0.12);
+  }
+  .prediction-fallback-svg .chart-legend text,
+  .prediction-fallback-svg .chart-center text {
+    fill: #94a3b8;
+    font-size: 12px;
+    font-family: inherit;
   }
   .chip-row {
     display: flex;
@@ -412,6 +436,13 @@
   body.light-mode .prediction-fallback-svg .chart-labels text {
     fill: #64748b;
   }
+
+  [data-theme="light"] .prediction-fallback-svg .chart-legend text,
+  body.light-mode .prediction-fallback-svg .chart-legend text,
+  [data-theme="light"] .prediction-fallback-svg .chart-center text,
+  body.light-mode .prediction-fallback-svg .chart-center text {
+    fill: #475569;
+  }
 </style>
 
 <div class="page-shell prediction-page">
@@ -419,7 +450,7 @@
     <div>
       <p class="eyebrow">ML Predictions</p>
       <h1>ML Based Emission Predictions</h1>
-      <p class="hero-copy">A per-category prediction view built from your historical daily emissions. Bars show actual history, the dashed line shows the forecast, and the stacked area chart breaks down category-level contributions.</p>
+      <p class="hero-copy">A per-category prediction view built from your historical daily emissions. The main chart is a line graph with an uncertainty band, and the category section shows a share-based breakdown.</p>
     </div>
     <div class="hero-badge">Updated {{ today }}</div>
   </section>
@@ -433,28 +464,23 @@
     <section class="prediction-card">
       <div class="section-heading">
         <h2>Summary</h2>
-        <p>These values update from <code>/api/prediction/summary</code> after the page loads.</p>
       </div>
       <div class="summary-grid is-loading" data-loading-group="summary">
         <article class="prediction-summary-card" data-summary-card>
           <span class="card-label">Predicted avg (next 30 days)</span>
           <strong class="card-value" id="next-30-avg"><span class="metric-loading"><span class="spinner"></span><span>--</span></span></strong>
-          <small class="card-sub">kg/day</small>
         </article>
         <article class="prediction-summary-card" data-summary-card>
           <span class="card-label">Trend vs last 30 days</span>
           <strong class="card-value" id="trend-value"><span class="metric-loading"><span class="spinner"></span><span>--</span></span></strong>
-          <small class="card-sub" id="trend-note">Compared with last 30 days</small>
         </article>
         <article class="prediction-summary-card" data-summary-card>
           <span class="card-label">Annual projection</span>
           <strong class="card-value" id="annual-projection"><span class="metric-loading"><span class="spinner"></span><span>--</span></span></strong>
-          <small class="card-sub">kg/year</small>
         </article>
         <article class="prediction-summary-card" data-summary-card>
           <span class="card-label">vs Global Avg</span>
           <strong class="card-value" id="global-compare"><span class="metric-loading"><span class="spinner"></span><span>--</span></span></strong>
-          <small class="card-sub">13.7 kg/day baseline</small>
         </article>
       </div>
     </section>
@@ -516,26 +542,26 @@
     <section class="prediction-card">
       <div class="section-heading">
         <h2>Main Prediction Chart</h2>
-        <p>Solid green bars show actual totals and lighter green bars show the forecast across the same timeline.</p>
+        <p>Actual emissions and forecasted emissions shown as a line graph with a confidence band.</p>
       </div>
       <div class="chart-wrap">
         <div class="chart-fallback">
           {{ chart_fallback_main | safe }}
         </div>
-        <canvas id="predictionChart" height="140"></canvas>
+        <canvas id="predictionChart" height="180"></canvas>
       </div>
     </section>
 
     <section class="prediction-card">
       <div class="section-heading">
-        <h2>Category Stacked Bar Chart</h2>
-        <p>Predicted transport, electricity, food, and other emissions across the forecast horizon.</p>
+        <h2>Category Breakdown</h2>
+        <p>Predicted transport, electricity, food, and other emissions summarized as a share of the forecast.</p>
       </div>
       <div class="chart-wrap small">
         <div class="chart-fallback">
           {{ chart_fallback_category | safe }}
         </div>
-        <canvas id="categoryChart" height="120"></canvas>
+        <canvas id="categoryChart" height="160"></canvas>
       </div>
     </section>
 
@@ -691,37 +717,61 @@
   const predictionCanvas = document.getElementById("predictionChart");
   if (predictionCanvas) {
     new Chart(predictionCanvas.getContext("2d"), {
-      type: "bar",
+      type: "line",
       data: {
         datasets: [
           {
-            label: "Actual total_kg",
-            type: "bar",
+            label: "Actual total",
             data: actualData,
-            borderColor: "rgba(45, 211, 111, 0.95)",
-            backgroundColor: "rgba(45, 211, 111, 0.6)",
-            borderWidth: 1,
-            borderSkipped: false,
-            borderRadius: 2,
-            barThickness: 8,
-            maxBarThickness: 10,
-            categoryPercentage: 0.8,
-            barPercentage: 0.9,
+            borderColor: "rgba(45, 211, 111, 0.98)",
+            backgroundColor: "rgba(45, 211, 111, 0.14)",
+            borderWidth: 3,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointBackgroundColor: palette.legend,
+            pointBorderColor: "rgba(45, 211, 111, 0.98)",
+            pointBorderWidth: 2,
+            tension: 0.32,
+            fill: true,
             order: 1,
           },
           {
-            label: "Forecast predicted_total_kg",
-            type: "bar",
+            label: "Forecast band lower",
+            data: chartPredictionLower,
+            borderColor: "rgba(45, 211, 111, 0)",
+            backgroundColor: "rgba(45, 211, 111, 0)",
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            borderWidth: 0,
+            tension: 0.32,
+            fill: false,
+            order: 2,
+          },
+          {
+            label: "Forecast band upper",
+            data: chartPredictionUpper,
+            borderColor: "rgba(45, 211, 111, 0)",
+            backgroundColor: "rgba(45, 211, 111, 0.12)",
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            borderWidth: 0,
+            tension: 0.32,
+            fill: "-1",
+            order: 2,
+          },
+          {
+            label: "Forecast total",
             data: predictionData,
-            borderColor: "#21c55d",
-            backgroundColor: "rgba(33, 197, 93, 0.32)",
-            borderWidth: 1,
-            borderSkipped: false,
-            borderRadius: 2,
-            barThickness: 8,
-            maxBarThickness: 10,
-            categoryPercentage: 0.8,
-            barPercentage: 0.9,
+            borderColor: "#86efac",
+            backgroundColor: "rgba(134, 239, 172, 0.08)",
+            borderWidth: 3,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointBackgroundColor: palette.card,
+            pointBorderColor: "#86efac",
+            pointBorderWidth: 2,
+            tension: 0.32,
+            fill: false,
             order: 3,
           },
         ],
@@ -732,7 +782,12 @@
         normalized: true,
         interaction: { mode: "nearest", intersect: false },
         plugins: {
-          legend: { labels: { color: palette.legend } },
+          legend: {
+            labels: {
+              color: palette.legend,
+              filter: (item, data) => !String(data.datasets[item.datasetIndex]?.label || "").startsWith("Forecast band"),
+            },
+          },
           annotation: {
             annotations: {
               todayLine: {
@@ -774,14 +829,15 @@
             min: forecastMeta.chart_min || forecastMeta.today,
             max: forecastMeta.chart_max || forecastMeta.today,
             offset: false,
-            time: { unit: "month" },
-            ticks: { color: palette.ticks, maxRotation: 0 },
+            time: { unit: "week", tooltipFormat: "PP" },
+            ticks: { color: palette.ticks, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
             grid: { color: palette.grid, tickLength: 4 },
           },
           y: {
             beginAtZero: true,
+            suggestedMax: Number(forecastMeta.chart_y_max || 0) || undefined,
             title: { display: true, text: "kg CO₂ / day", color: palette.title },
-            ticks: { color: palette.ticks },
+            ticks: { color: palette.ticks, callback: (value) => `${Number(value).toFixed(0)} kg` },
             grid: { color: palette.grid, tickLength: 4 },
           },
         },
@@ -791,51 +847,51 @@
 
   const categoryCanvas = document.getElementById("categoryChart");
   if (categoryCanvas) {
-    const palette = {
-      transport: "rgba(45, 211, 111, 0.82)",
-      electricity: "rgba(56, 189, 248, 0.82)",
-      food: "rgba(245, 158, 11, 0.82)",
-      other: "rgba(239, 68, 68, 0.82)",
+    const categoryTotals = ["transport", "electricity", "food", "other"].map((key) => {
+      return (categoryChartData[key] || []).reduce((sum, row) => sum + Number(row?.y || 0), 0);
+    });
+    const categoryLabels = ["Transport", "Electricity", "Food", "Other"];
+    const categoryColors = {
+      transport: "rgba(45, 211, 111, 0.88)",
+      electricity: "rgba(56, 189, 248, 0.88)",
+      food: "rgba(245, 158, 11, 0.88)",
+      other: "rgba(239, 68, 68, 0.88)",
     };
+    const categoryFill = [categoryColors.transport, categoryColors.electricity, categoryColors.food, categoryColors.other];
     new Chart(categoryCanvas.getContext("2d"), {
-      type: "bar",
+      type: "doughnut",
       data: {
-        datasets: ["transport", "electricity", "food", "other"].map((key) => ({
-          label: key.charAt(0).toUpperCase() + key.slice(1),
-          type: "bar",
-          data: (categoryChartData[key] || []),
-          borderColor: palette[key],
-          backgroundColor: palette[key].replace("0.82", "0.75"),
+        labels: categoryLabels,
+        datasets: [{
+          label: "Forecast share",
+          data: categoryTotals,
+          backgroundColor: categoryFill,
           borderWidth: 0,
-          borderSkipped: false,
-          borderRadius: 3,
-          stack: "predictions",
-          categoryPercentage: 0.78,
-          barPercentage: 0.9,
-        })),
+          hoverOffset: 10,
+        }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         normalized: true,
-        interaction: { mode: "nearest", intersect: false },
+        cutout: "62%",
         plugins: {
-          legend: { labels: { color: palette.legend } },
-        },
-        scales: {
-          x: {
-            type: "time",
-            time: { unit: "month" },
-            ticks: { color: palette.ticks, maxRotation: 0 },
-            grid: { color: palette.grid, tickLength: 4 },
-            stacked: true,
+          legend: {
+            position: "bottom",
+            labels: { color: palette.legend, usePointStyle: true, pointStyle: "circle", padding: 16 },
           },
-          y: {
-            beginAtZero: true,
-            stacked: true,
-            title: { display: true, text: "kg CO₂ / day", color: palette.title },
-            ticks: { color: palette.ticks },
-            grid: { color: palette.grid, tickLength: 4 },
+          tooltip: {
+            backgroundColor: palette.annotationBg,
+            titleColor: palette.annotationText,
+            bodyColor: palette.annotationText,
+            callbacks: {
+              label(context) {
+                const total = categoryTotals.reduce((sum, value) => sum + Number(value || 0), 0) || 1;
+                const value = Number(context.raw || 0);
+                const pct = ((value / total) * 100).toFixed(1);
+                return `${context.label}: ${value.toFixed(1)} kg (${pct}%)`;
+              },
+            },
           },
         },
       },

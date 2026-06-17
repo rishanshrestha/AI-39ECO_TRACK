@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import logging
+import math
+from calendar import month_abbr, monthrange
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -430,29 +432,132 @@ def _resolve_emissions_source(cursor, user_id: int) -> dict[str, Any] | None:
     )
 
 
+def _load_personal_footprint_actuals(
+    cursor,
+    user_id: int,
+    window_start: date,
+    window_end: date,
+) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
+    daily_totals: dict[date, dict[str, float]] = {}
+    source_counts = 0
+
+    def add_rows(table_name: str, date_candidates: tuple[str, ...], amount_expr: str, bucket: str, extra_where: str = "") -> None:
+        nonlocal source_counts
+        if not _has_table(cursor, table_name):
+            return
+        columns = _table_columns(cursor, table_name)
+        date_column = _pick_date_column(columns)
+        if not date_column:
+            return
+        if bucket == "other":
+            where_clause = f"AND LOWER(category) NOT IN ('transport', 'electricity', 'food')" if extra_where == "" else f"AND ({extra_where})"
+        else:
+            where_clause = f"AND ({extra_where})" if extra_where else ""
+        cursor.execute(
+            f"""
+            SELECT DATE(`{date_column}`) AS emission_date, COALESCE(SUM({amount_expr}), 0) AS total
+            FROM `{table_name}`
+            WHERE user_id = %s
+              AND DATE(`{date_column}`) BETWEEN %s AND %s
+              {where_clause}
+            GROUP BY DATE(`{date_column}`)
+            ORDER BY DATE(`{date_column}`)
+            """,
+            (user_id, window_start, window_end),
+        )
+        rows = cursor.fetchall() or []
+        if not rows:
+            return
+        source_counts += len(rows)
+        for row in rows:
+            row_date = _as_date(row.get("emission_date"))
+            if not row_date:
+                continue
+            if row_date not in daily_totals:
+                daily_totals[row_date] = {key: 0.0 for key in ("transport", "electricity", "food", "other")}
+            daily_totals[row_date][bucket] += _round_float(row.get("total"))
+
+    add_rows("transport_logs", ("trip_date", "date", "logged_at", "created_at"), "co2_kg", "transport")
+    add_rows("electricity_logs", ("logged_at", "created_at"), "co2_kg", "electricity")
+    add_rows("meal_logs", ("log_date", "created_at"), "total_co2", "food")
+    add_rows(
+        "user_activity",
+        ("activity_date", "created_at"),
+        "co2_kg",
+        "other",
+        "LOWER(category) NOT IN ('transport', 'electricity', 'food')",
+    )
+
+    if not daily_totals:
+        return None
+
+    normalized: list[dict[str, Any]] = []
+    for day in sorted(daily_totals):
+        totals = daily_totals[day]
+        total_kg = round(
+            _round_float(totals.get("transport"))
+            + _round_float(totals.get("electricity"))
+            + _round_float(totals.get("food"))
+            + _round_float(totals.get("other")),
+            4,
+        )
+        normalized.append(
+            {
+                "date": day.isoformat(),
+                "transport_kg": _round_float(totals.get("transport")),
+                "electricity_kg": _round_float(totals.get("electricity")),
+                "food_kg": _round_float(totals.get("food")),
+                "other_kg": _round_float(totals.get("other")),
+                "total_kg": total_kg,
+            }
+        )
+
+    today = date.today()
+    return normalized, {
+        "today": today.isoformat(),
+        "source_table": "personal_footprint_tables",
+        "source_date_column": "mixed",
+        "source_row_count": source_counts,
+        "source_min_date": normalized[0]["date"] if normalized else None,
+        "source_max_date": normalized[-1]["date"] if normalized else None,
+        "query_anchor_date": normalized[-1]["date"] if normalized else today.isoformat(),
+        "query_window_start": window_start.isoformat(),
+        "query_window_end": window_end.isoformat(),
+        "anchor_reason": "personal_footprint",
+    }
+
+
 def _load_actual_forecast_payload(user_id: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     conn = None
     cursor = None
     try:
         conn = _connect()
         cursor = conn.cursor(dictionary=True)
+        today = date.today()
+        window_start = today - timedelta(days=FORECAST_DAYS - 1)
+
+        personal = _load_personal_footprint_actuals(cursor, user_id, window_start, today)
+        if personal:
+            normalized, meta = personal
+            LOGGER.info("Loaded forecast actuals for user %s from personal footprint tables (%s rows)", user_id, len(normalized))
+            return normalized, meta
+
         source = _resolve_emissions_source(cursor, user_id)
         if not source:
             LOGGER.info("No forecast source rows found for user %s", user_id)
             return [], {
-                "today": date.today().isoformat(),
+                "today": today.isoformat(),
                 "source_table": None,
                 "source_date_column": None,
                 "source_row_count": 0,
                 "source_min_date": None,
                 "source_max_date": None,
-                "query_anchor_date": date.today().isoformat(),
-                "query_window_start": (date.today() - timedelta(days=FORECAST_DAYS)).isoformat(),
-                "query_window_end": date.today().isoformat(),
+                "query_anchor_date": today.isoformat(),
+                "query_window_start": window_start.isoformat(),
+                "query_window_end": today.isoformat(),
                 "anchor_reason": "none",
             }
 
-        today = date.today()
         source_latest = source["max_date"] or today
         if source_latest and (today - source_latest) <= timedelta(days=30):
             query_anchor_date = today
@@ -675,6 +780,245 @@ def build_forecast_page_context(user_id: int) -> dict[str, Any]:
         "no_data": not bool(actuals or predictions),
         **summary,
     }
+
+
+def _month_start(value: date) -> date:
+    return value.replace(day=1)
+
+
+def _add_months(value: date, months: int) -> date:
+    month_index = value.year * 12 + (value.month - 1) + months
+    year = month_index // 12
+    month = month_index % 12 + 1
+    return date(year, month, 1)
+
+
+def _month_sequence(start_month: date, count: int) -> list[date]:
+    return [_add_months(start_month, offset) for offset in range(count)]
+
+
+def _detect_monthly_source(cursor, user_id: int, start_month: date, end_month: date) -> dict[str, Any] | None:
+    source_specs = (
+        (
+            "daily_emissions",
+            """
+            SELECT
+                YEAR(`date`) AS year,
+                MONTH(`date`) AS month,
+                COALESCE(SUM(
+                    COALESCE(transport_kg, 0)
+                    + COALESCE(electricity_kg, 0)
+                    + COALESCE(food_kg, 0)
+                    + COALESCE(other_kg, 0)
+                ), 0) AS total_kg
+            FROM daily_emissions
+            WHERE user_id = %s
+              AND `date` BETWEEN %s AND %s
+            GROUP BY YEAR(`date`), MONTH(`date`)
+            ORDER BY year, month
+            """,
+            (user_id, start_month, end_month),
+            "date",
+        ),
+        (
+            "emission_logs",
+            """
+            SELECT YEAR(log_date) AS year, MONTH(log_date) AS month, COALESCE(SUM(total_kg), 0) AS total_kg
+            FROM emission_logs
+            WHERE user_id = %s
+              AND log_date >= %s
+              AND log_date <= %s
+            GROUP BY YEAR(log_date), MONTH(log_date)
+            ORDER BY year, month
+            """,
+            (user_id, start_month, end_month),
+            "log_date",
+        ),
+        (
+            "monthly_summaries",
+            """
+            SELECT year, month, COALESCE(total_kg, transport_kg + food_kg + electricity_kg) AS total_kg
+            FROM monthly_summaries
+            WHERE user_id = %s
+              AND ((year > %s) OR (year = %s AND month >= %s))
+              AND ((year < %s) OR (year = %s AND month <= %s))
+            ORDER BY year, month
+            """,
+            (user_id, start_month.year, start_month.year, start_month.month, end_month.year, end_month.year, end_month.month),
+            "month",
+        ),
+    )
+
+    for table_name, query, params, date_field in source_specs:
+        if not _has_table(cursor, table_name):
+            continue
+        try:
+            cursor.execute(query, params)
+            rows = cursor.fetchall() or []
+        except Exception:
+            LOGGER.exception("Monthly forecast source query failed for table %s", table_name)
+            continue
+        if rows:
+            return {
+                "table_name": table_name,
+                "date_field": date_field,
+                "rows": rows,
+            }
+    return None
+
+
+def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
+    conn = None
+    cursor = None
+    try:
+        conn = _connect()
+        cursor = conn.cursor(dictionary=True)
+
+        today = date.today()
+        current_month = _month_start(today)
+        history_start = _add_months(current_month, -5)
+        forecast_end = _add_months(current_month, 6)
+        timeline = _month_sequence(history_start, 12)
+
+        source = _detect_monthly_source(cursor, int(user_id), history_start, current_month)
+        monthly_totals: dict[tuple[int, int], float] = {}
+        if source:
+            for row in source["rows"]:
+                year = int(row.get("year") or 0)
+                month = int(row.get("month") or 0)
+                total_kg = _round_float(row.get("total_kg"))
+                monthly_totals[(year, month)] = total_kg
+
+        history_raw: list[float | None] = []
+        for month_value in timeline[:6]:
+            key = (month_value.year, month_value.month)
+            total_kg = monthly_totals.get(key)
+            if total_kg is None:
+                history_raw.append(None)
+                continue
+
+            if month_value.year == today.year and month_value.month == today.month:
+                divisor = max(1, today.day)
+            else:
+                divisor = monthrange(month_value.year, month_value.month)[1]
+            history_raw.append(round(total_kg / divisor, 4))
+
+        known_history = [value for value in history_raw if value is not None]
+        if not known_history:
+            global_pct = round(abs((-GLOBAL_AVG_KG / GLOBAL_AVG_KG) * 100), 1) if GLOBAL_AVG_KG else 0.0
+            return {
+                "months": [month_abbr[month_value.month] for month_value in timeline],
+                "history": [None] * 12,
+                "forecast": [None] * 12,
+                "upper_bound": [None] * 12,
+                "lower_bound": [None] * 12,
+                "global_avg": round(GLOBAL_AVG_KG, 1),
+                "predicted_avg": 0.0,
+                "trend_pct": 0.0,
+                "trend_direction": "down",
+                "annual_projection": 0.0,
+                "vs_global_avg": round(-GLOBAL_AVG_KG, 1),
+                "vs_global_avg_pct": global_pct,
+                "updated_at": today.isoformat(),
+                "no_data": True,
+            }
+
+        history_series = pd.Series([float(value) if value is not None else np.nan for value in history_raw], dtype="float64")
+        history_series = history_series.ffill().bfill()
+        smoothed_history = history_series.rolling(window=3, min_periods=1).mean().clip(lower=0).round(3).tolist()
+
+        valid_points = [(idx, value) for idx, value in enumerate(smoothed_history) if value is not None and not pd.isna(value)]
+        anchor_idx = len(timeline) - 7
+        anchor_value = float(smoothed_history[-1] or known_history[-1])
+        recent_values = [float(value) for value in smoothed_history[-3:] if value is not None and not pd.isna(value)]
+        recent_mean = float(np.mean(recent_values)) if recent_values else anchor_value
+
+        if len(valid_points) >= 2:
+            xs = np.array([idx for idx, _ in valid_points], dtype=float)
+            ys = np.array([float(value) for _, value in valid_points], dtype=float)
+            x_mean = float(xs.mean())
+            y_mean = float(ys.mean())
+            denom = float(np.sum((xs - x_mean) ** 2))
+            slope = float(np.sum((xs - x_mean) * (ys - y_mean)) / denom) if denom else 0.0
+            residuals = ys - (slope * (xs - x_mean) + y_mean)
+            residual_std = float(np.std(residuals, ddof=0))
+        else:
+            slope = 0.0
+            residual_std = 0.0
+
+        base_denominator = max(abs(anchor_value), recent_mean, 0.1)
+        monthly_rate = max(-0.3, min(0.3, slope / base_denominator))
+        floor_value = max(0.1, recent_mean * 0.35)
+        spread_seed = max(residual_std * 1.96, recent_mean * 0.12, 0.2)
+
+        forecast_values: list[float | None] = [None] * 12
+        upper_bounds: list[float | None] = [None] * 12
+        lower_bounds: list[float | None] = [None] * 12
+        forecast_values[anchor_idx] = round(anchor_value, 1)
+
+        previous_value = anchor_value
+        for step in range(1, 7):
+            damp = 0.9 ** (step - 1)
+            projected = previous_value * (1 + monthly_rate * damp)
+            projected = max(projected, floor_value)
+            projected = round(projected, 3)
+            target_index = anchor_idx + step
+            if target_index < len(forecast_values):
+                forecast_values[target_index] = projected
+                spread = spread_seed * math.sqrt(step)
+                if step > 0:
+                    upper_bounds[target_index] = round(projected + spread, 3)
+                    lower_bounds[target_index] = round(max(0.0, projected - spread), 3)
+            previous_value = projected
+
+        predicted_values = [value for value in forecast_values[anchor_idx:] if value is not None]
+        predicted_avg = round(float(np.mean(predicted_values)) if predicted_values else anchor_value, 1)
+        trend_delta = round(predicted_avg - anchor_value, 1)
+        trend_pct = round((trend_delta / anchor_value) * 100, 1) if anchor_value else 0.0
+        trend_direction = "down" if trend_delta <= 0 else "up"
+        annual_projection = round(predicted_avg * 365, 1)
+        vs_global_avg = round(predicted_avg - GLOBAL_AVG_KG, 1)
+        vs_global_avg_pct = round(abs((vs_global_avg / GLOBAL_AVG_KG) * 100), 1) if GLOBAL_AVG_KG else 0.0
+
+        return {
+            "months": [month_abbr[month_value.month] for month_value in timeline],
+            "history": [round(value, 3) if value is not None else None for value in smoothed_history],
+            "forecast": [round(value, 3) if value is not None else None for value in forecast_values],
+            "upper_bound": upper_bounds,
+            "lower_bound": lower_bounds,
+            "global_avg": round(GLOBAL_AVG_KG, 1),
+            "predicted_avg": round(predicted_avg, 3),
+            "trend_pct": abs(trend_pct),
+            "trend_direction": trend_direction,
+            "annual_projection": round(annual_projection, 3),
+            "vs_global_avg": round(vs_global_avg, 3),
+            "vs_global_avg_pct": vs_global_avg_pct,
+            "updated_at": today.isoformat(),
+            "no_data": False,
+        }
+    except Exception:
+        LOGGER.exception("Monthly forecast payload build failed for user %s", user_id)
+        return {
+            "months": [month_abbr[month_value.month] for month_value in _month_sequence(_month_start(date.today()), 12)],
+            "history": [None] * 12,
+            "forecast": [None] * 12,
+            "upper_bound": [None] * 12,
+            "lower_bound": [None] * 12,
+            "global_avg": round(GLOBAL_AVG_KG, 1),
+            "predicted_avg": 0.0,
+            "trend_pct": 0.0,
+            "trend_direction": "down",
+            "annual_projection": 0.0,
+            "vs_global_avg": round(-GLOBAL_AVG_KG, 1),
+            "vs_global_avg_pct": 100.0,
+            "updated_at": date.today().isoformat(),
+            "no_data": True,
+        }
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
 
 def _load_prediction_actual_rows(user_id: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1001,7 +1345,7 @@ def _build_prediction_main_fallback_svg(actuals: list[dict[str, Any]], predictio
     plot_width = width - left - right
     plot_height = height - top - bottom
 
-    combined = []
+    combined: list[tuple[date, float, str]] = []
     for row in actuals or []:
         row_date = _as_date(row.get("date"))
         if row_date:
@@ -1016,9 +1360,9 @@ def _build_prediction_main_fallback_svg(actuals: list[dict[str, Any]], predictio
         today = date.today()
         combined = [(today, 0.0, "actual")]
 
-    max_value = max([value for _, value, _ in combined] or [1.0])
-    max_value = max(max_value, 1.0)
-    scale = plot_height / (max_value * 1.2)
+    max_value = max([value for _, value, _ in combined] or [1.0] + [GLOBAL_AVG_KG])
+    max_value = max(max_value, GLOBAL_AVG_KG, 1.0)
+    scale = plot_height / (max_value * 1.18)
 
     def y(value: float) -> float:
         return top + plot_height - (float(value) * scale)
@@ -1028,18 +1372,31 @@ def _build_prediction_main_fallback_svg(actuals: list[dict[str, Any]], predictio
             return left + plot_width / 2
         return left + (plot_width * index / (len(combined) - 1))
 
+    def build_path(kind: str) -> str:
+        points = [
+            f"{x(idx):.1f},{y(value):.1f}"
+            for idx, (day, value, point_kind) in enumerate(combined)
+            if point_kind == kind
+        ]
+        return "M " + " L ".join(points) if points else ""
+
     labels = []
-    bars = []
-    bar_width = 18 if len(combined) > 20 else 24
-    for idx, (day, value, kind) in enumerate(combined):
-        px = x(idx)
-        labels.append(f'<text x="{px:.1f}" y="{height - 14}" text-anchor="middle">{_svg_text(day.strftime("%b"))}</text>')
-        bar_height = max(2.5, float(value) * scale)
-        bar_y = top + plot_height - bar_height
-        fill = "#2dd36f" if kind == "actual" else "#21c55d"
-        bars.append(
-            f'<rect x="{(px - bar_width / 2):.1f}" y="{bar_y:.1f}" width="{bar_width}" height="{bar_height:.1f}" rx="4" ry="4" fill="{fill}" opacity="0.9" />'
-        )
+    seen_months: set[tuple[int, int]] = set()
+    for idx, (day, _, _) in enumerate(combined):
+        marker = (day.year, day.month)
+        if idx == 0 or marker not in seen_months or idx == len(combined) - 1:
+            labels.append(f'<text x="{x(idx):.1f}" y="{height - 14}" text-anchor="middle">{_svg_text(day.strftime("%b"))}</text>')
+            seen_months.add(marker)
+
+    actual_path = build_path("actual")
+    forecast_path = build_path("pred")
+    actual_indexes = [idx for idx, (_, _, point_kind) in enumerate(combined) if point_kind == "actual"]
+    area_path = ""
+    if actual_path and actual_indexes:
+        first_actual_x = x(actual_indexes[0])
+        last_actual_x = x(actual_indexes[-1])
+        area_path = f"{actual_path} L {last_actual_x:.1f},{height - bottom} L {first_actual_x:.1f},{height - bottom} Z"
+    goal_y = y(GLOBAL_AVG_KG)
 
     return f"""
     <svg class="prediction-fallback-svg" viewBox="0 0 {width} {height}" role="img" aria-label="Prediction chart fallback" preserveAspectRatio="none">
@@ -1047,8 +1404,14 @@ def _build_prediction_main_fallback_svg(actuals: list[dict[str, Any]], predictio
       <g class="chart-grid">
         <line x1="{left}" y1="{top + plot_height:.1f}" x2="{width - right}" y2="{top + plot_height:.1f}" />
         <line x1="{left}" y1="{top + plot_height / 2:.1f}" x2="{width - right}" y2="{top + plot_height / 2:.1f}" />
+        <line x1="{left}" y1="{goal_y:.1f}" x2="{width - right}" y2="{goal_y:.1f}" stroke-dasharray="8 6" />
       </g>
-      {''.join(bars)}
+      <path class="chart-band" d="{area_path} L {x(0):.1f},{height - bottom} Z" />
+      <path class="chart-line-actual" d="{actual_path}" />
+      <path class="chart-line-forecast" d="{forecast_path}" />
+      <g class="chart-center">
+        <text x="{width - 150}" y="{goal_y - 6}" text-anchor="end">Global avg {GLOBAL_AVG_KG:.1f} kg</text>
+      </g>
       <g class="chart-labels">{''.join(labels)}</g>
     </svg>
     """
@@ -1057,12 +1420,6 @@ def _build_prediction_main_fallback_svg(actuals: list[dict[str, Any]], predictio
 def _build_prediction_category_fallback_svg(category_series: dict[str, list[dict[str, Any]]]) -> str:
     width = 1100
     height = 300
-    left = 56
-    right = 24
-    top = 24
-    bottom = 46
-    plot_width = width - left - right
-    plot_height = height - top - bottom
     colors = {
         "transport": "#2dd36f",
         "electricity": "#38bdf8",
@@ -1071,53 +1428,66 @@ def _build_prediction_category_fallback_svg(category_series: dict[str, list[dict
     }
 
     keys = ["transport", "electricity", "food", "other"]
-    series = [category_series.get(key, []) for key in keys]
-    length = max((len(items) for items in series), default=0)
-    if length <= 0:
-        length = 1
+    totals = {
+        key: sum(_clamp_non_negative(item.get("y")) for item in category_series.get(key, []))
+        for key in keys
+    }
+    total_sum = sum(totals.values())
+    cx = width / 2 - 20
+    cy = height / 2 - 8
+    outer_r = 86
+    inner_r = 54
 
-    def x(index: int) -> float:
-        if length <= 1:
-            return left + plot_width / 2
-        return left + (plot_width * index / (length - 1))
+    def polar(radius: float, angle_deg: float) -> tuple[float, float]:
+        angle = math.radians(angle_deg - 90)
+        return cx + radius * math.cos(angle), cy + radius * math.sin(angle)
 
-    labels = []
-    bars = []
-    max_total = 0.0
-    for index in range(length):
-        total = 0.0
-        for key in keys:
-            if index < len(category_series.get(key, [])):
-                total += _clamp_non_negative(category_series[key][index].get("y"))
-        max_total = max(max_total, total)
-    max_total = max(max_total, 1.0)
+    def slice_path(start_angle: float, end_angle: float) -> str:
+        start_outer = polar(outer_r, start_angle)
+        end_outer = polar(outer_r, end_angle)
+        start_inner = polar(inner_r, start_angle)
+        end_inner = polar(inner_r, end_angle)
+        large_arc = 1 if (end_angle - start_angle) > 180 else 0
+        return (
+            f"M {start_outer[0]:.1f},{start_outer[1]:.1f} "
+            f"A {outer_r},{outer_r} 0 {large_arc} 1 {end_outer[0]:.1f},{end_outer[1]:.1f} "
+            f"L {end_inner[0]:.1f},{end_inner[1]:.1f} "
+            f"A {inner_r},{inner_r} 0 {large_arc} 0 {start_inner[0]:.1f},{start_inner[1]:.1f} Z"
+        )
 
-    bar_width = 22 if length > 1 else 34
-    for index in range(length):
-        px = x(index) - bar_width / 2
-        current_top = top + plot_height
-        segment_svg = []
-        for key in keys:
-            if index >= len(category_series.get(key, [])):
-                continue
-            value = _clamp_non_negative(category_series[key][index].get("y"))
-            segment_height = max(1.5, (value / max_total) * plot_height)
-            current_top -= segment_height
-            segment_svg.append(
-                f'<rect x="{px:.1f}" y="{current_top:.1f}" width="{bar_width}" height="{segment_height:.1f}" rx="5" ry="5" fill="{colors[key]}" />'
-            )
-        bars.append(f'<g>{"".join(segment_svg)}</g>')
-        if index < len(category_series.get("transport", [])):
-            labels.append(f'<text x="{x(index):.1f}" y="{height - 12}" text-anchor="middle">{_svg_text(category_series["transport"][index].get("x", ""))}</text>')
+    slices = []
+    angle = 0.0
+    for key in keys:
+        value = totals[key]
+        portion = (value / total_sum * 360.0) if total_sum > 0 else 0.0
+        if portion <= 0:
+            continue
+        slices.append(f'<path d="{slice_path(angle, angle + portion)}" fill="{colors[key]}" />')
+        angle += portion
+
+    legend_x = width / 2 + 120
+    legend_y = 78
+    legend_items = []
+    for index, key in enumerate(keys):
+        value = totals[key]
+        pct = (value / total_sum * 100.0) if total_sum > 0 else 0.0
+        item_y = legend_y + index * 36
+        legend_items.append(
+            f'<rect x="{legend_x:.1f}" y="{item_y - 10:.1f}" width="12" height="12" rx="4" fill="{colors[key]}" />'
+            f'<text x="{legend_x + 20:.1f}" y="{item_y:.1f}" text-anchor="start">{_svg_text(key.title())}: {value:.1f} kg ({pct:.1f}%)</text>'
+        )
 
     return f"""
     <svg class="prediction-fallback-svg" viewBox="0 0 {width} {height}" role="img" aria-label="Category chart fallback" preserveAspectRatio="none">
       <rect x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
-      <g class="chart-grid">
-        <line x1="{left}" y1="{top + plot_height:.1f}" x2="{width - right}" y2="{top + plot_height:.1f}" />
+      <g class="chart-center">
+        <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{outer_r}" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="1.5" />
+        {''.join(slices)}
+        <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{inner_r}" fill="rgba(18, 20, 42, 0.96)" />
+        <text x="{cx:.1f}" y="{cy - 4:.1f}" text-anchor="middle">Category</text>
+        <text x="{cx:.1f}" y="{cy + 16:.1f}" text-anchor="middle">share</text>
       </g>
-      {''.join(bars)}
-      <g class="chart-labels">{''.join(labels)}</g>
+      <g class="chart-legend">{''.join(legend_items)}</g>
     </svg>
     """
 

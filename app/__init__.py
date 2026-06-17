@@ -696,6 +696,7 @@ def create_app():
             "static_version": app.config.get("STATIC_VERSION", "dev"),
             "current_user": current_user,
             "unread_count": unread_count,
+            "active_alerts": unread_count,
         }
 
     @app.after_request
