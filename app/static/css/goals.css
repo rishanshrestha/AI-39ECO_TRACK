@@ -49,6 +49,7 @@
   border: 1px solid rgba(34, 197, 94, 0.14);
 }
 
+
 .summary-label,
 .stat-label {
   display: block;
@@ -86,10 +87,12 @@
   gap: 16px;
 }
 
+
 .daily-goal-card__header,
 .goal-section-head {
   display: flex;
   align-items: flex-start;
+  
   justify-content: space-between;
   gap: 14px;
 }
