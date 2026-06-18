@@ -316,3 +316,4 @@ def award_badge(user_id: int | str, badge_code: str) -> bool:
         raise
     finally:
         cursor.close()
+
