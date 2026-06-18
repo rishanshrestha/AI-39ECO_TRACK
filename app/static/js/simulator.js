@@ -26,7 +26,6 @@
 
   const els = {
     car: document.getElementById("car_pct"),
-    diet: document.getElementById("diet_type"),
     electricity: document.getElementById("electricity_pct"),
     transit: document.getElementById("transit_days"),
     carLabel: document.getElementById("car_pct_label"),
@@ -45,9 +44,10 @@
     scoreDelta: document.getElementById("score_delta_display"),
     heroProjected: document.querySelector(".simulator-hero-project"),
     chart: document.getElementById("simulator-chart"),
+    dietButtons: Array.from(document.querySelectorAll("[data-diet-option]")),
   };
 
-  if (!els.car || !els.diet || !els.electricity || !els.transit || !els.chart) {
+  if (!els.car || !els.electricity || !els.transit || !els.chart || !els.dietButtons.length) {
     return;
   }
 
@@ -212,14 +212,19 @@
 
   const syncLabels = () => {
     if (els.carLabel) els.carLabel.textContent = `${Number(els.car.value || 0)}%`;
-    if (els.dietLabel) els.dietLabel.textContent = dietLabel(els.diet.value);
+    if (els.dietLabel) els.dietLabel.textContent = dietLabel(state.inputs.diet_type || "omnivore");
     if (els.electricityLabel) els.electricityLabel.textContent = `${Number(els.electricity.value || 0)}%`;
     if (els.transitLabel) els.transitLabel.textContent = `${Number(els.transit.value || 0)} days`;
+    els.dietButtons.forEach((button) => {
+      const isActive = button.dataset.dietOption === (state.inputs.diet_type || "omnivore");
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
   };
 
   const readInputs = () => ({
     car_pct: Number(els.car.value || 0),
-    diet_type: els.diet.value,
+    diet_type: state.inputs.diet_type || "omnivore",
     electricity_pct: Number(els.electricity.value || 0),
     transit_days: Number(els.transit.value || 0),
   });
@@ -265,9 +270,16 @@
   };
 
   bind(els.car);
-  bind(els.diet);
   bind(els.electricity);
   bind(els.transit);
+
+  els.dietButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      state.inputs.diet_type = button.dataset.dietOption || "omnivore";
+      syncLabels();
+      scheduleSimulate();
+    });
+  });
 
   syncLabels();
   renderPayload(bootstrap);

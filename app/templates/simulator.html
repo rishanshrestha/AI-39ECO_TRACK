@@ -33,11 +33,11 @@
             <span>Diet Type</span>
             <strong id="diet_type_label">Omnivore</strong>
           </div>
-          <select id="diet_type" class="simulator-select" aria-label="Diet type">
-            <option value="omnivore" selected>Omnivore</option>
-            <option value="vegetarian">Vegetarian</option>
-            <option value="vegan">Vegan</option>
-          </select>
+          <div class="simulator-segmented" role="group" aria-label="Diet type">
+            <button type="button" class="simulator-segment is-active" data-diet-option="omnivore">Omnivore</button>
+            <button type="button" class="simulator-segment" data-diet-option="vegetarian">Vegetarian</button>
+            <button type="button" class="simulator-segment" data-diet-option="vegan">Vegan</button>
+          </div>
         </label>
 
         <label class="simulator-control">
