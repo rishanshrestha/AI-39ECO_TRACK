@@ -15,11 +15,22 @@ def goals_page():
     return goal_controller.render_goals_page()
 
 
+
+
+
+
+
+
 @goals_bp.get("/progress")
 @login_required
 def progress():
     payload = goal_controller.build_progress_payload(award_badges=True)
     return jsonify(payload)
+
+
+
+
+
 
 
 @goals_bp.post("/target")
@@ -32,3 +43,6 @@ def set_target():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify(payload)
+
+
+
