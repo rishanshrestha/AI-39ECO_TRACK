@@ -1,0 +1,264 @@
+.goals-page {
+    padding: 30px;
+    color: var(--text);
+    background: transparent;
+}
+
+/* HEADER */
+.goals-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.goals-header h2 {
+    color: var(--text);
+}
+
+/* BUTTON */
+.create-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* GRID */
+.goals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+/* CARD */
+.goal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    transition: all 0.2s ease;
+}
+
+.goal-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+}
+
+/* TEXT */
+.goal-card h3 {
+    color: var(--text);
+    margin-bottom: 10px;
+}
+
+.meta {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 4px 0;
+}
+
+/* PROGRESS BAR */
+.progress-bar {
+    width: 100%;
+    height: 10px;
+    background: var(--surface-elev);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 10px;
+    transition: width 0.4s ease;
+}
+
+
+.progress-fill.alert-exceeded {
+    background: linear-gradient(135deg, #f43f5e, #ef4444) !important;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+}
+
+/* Subtle pulse animation for the text warning if you want it to pop */
+.status.limit-crossed {
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+
+/* FOOTER */
+.goal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text);
+    margin-top: 10px;
+}
+
+/* STATUS */
+.status {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--primary);
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+.modal-box {
+    background: var(--surface);
+    width: 400px;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text);
+}
+
+.close-btn {
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.goal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.goal-form input {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+}
+
+.submit-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.form-container {
+    max-width: 520px;
+    margin: 40px auto;
+    padding: 25px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+
+.goal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.goal-form input,
+.goal-form select {
+    padding: 10px 12px;
+
+    border-radius: 10px;
+    border: 1px solid var(--border);
+
+    background: var(--bg);
+    color: var(--text);
+
+    outline: none;
+    transition: 0.2s ease;
+}
+
+/* Focus effect for both dark and light mode */
+.goal-form input:focus,
+.goal-form select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+
+.submit-btn {
+    margin-top: 10px;
+    padding: 11px;
+
+    background: var(--primary);
+    color: #fff;
+
+    border: none;
+    border-radius: 10px;
+
+    cursor: pointer;
+    font-weight: 600;
+
+    transition: 0.2s ease;
+}
+
+.submit-btn:hover {
+    opacity: 0.9;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 15px;
+
+    color: var(--muted);
+    text-decoration: none;
+
+    transition: 0.2s ease;
+}
+
+.back-link:hover {
+    color: var(--text);
+}
+
+
+.goals-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    width: 100%;
+}
+
+/* Fix your individual card class here */
+.emission-goal-card {
+    /* Prevents the card from stretching infinitely across the screen */
+    flex: 1 1 280px; 
+    max-width: 340px; /* Adjust this value to match your desired design layout */
+    
+    /* Your existing card styles below... */
+    background: #111827;
+    border-radius: 12px;
+}
