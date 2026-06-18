@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from flask import Blueprint, current_app, jsonify, render_template
+from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.utils.forecast import build_forecast_page_context, build_monthly_forecast_api_payload
@@ -50,7 +50,7 @@ def forecast_page():
 @login_required
 def forecast_summary():
     try:
-        payload = build_monthly_forecast_api_payload(int(current_user.id))
+        payload = build_monthly_forecast_api_payload(int(current_user.id), request.args.get("period"))
         global_avg = float(payload.get("global_avg", 13.7) or 13.7)
         vs_global_delta = float(payload.get("vs_global_avg", 0.0) or 0.0)
         return jsonify(
@@ -87,7 +87,7 @@ def forecast_summary():
 @login_required
 def forecast_api():
     try:
-        return jsonify(build_monthly_forecast_api_payload(int(current_user.id)))
+        return jsonify(build_monthly_forecast_api_payload(int(current_user.id), request.args.get("period")))
     except Exception:
         current_app.logger.exception("Forecast API route failed; returning fallback payload")
         return jsonify(

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Goals{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/simulation.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="goals-page">
+
+    <div class="goals-header">
+        <h2>🎯 Emission Goals</h2>
+
+        <a href="{{ url_for('simulation.create_goal') }}" class="create-btn">
+            + Create Goal
+        </a>
+    </div>
+
+    <div class="goals-grid">
+
+        {% for goal in goals %}
+            {% set current = goal.current_value | float %}
+            {% set target = goal.target_value | float %}
+            
+            {% if target > 0 %}
+                {% set percentage = ((current / target) * 100) | round | int %}
+            {% else %}
+                {% set percentage = 0 %}
+            {% endif %}
+
+            <div class="goal-card">
+                <h3>{{ goal.title }}</h3>
+
+                <p class="meta">
+                    Target: {{ goal.target_value }} 
+                    {% if goal.category == 'co2' %}kg CO₂/month
+                    {% elif goal.category == 'electricity' %}kWh/month
+                    {% elif goal.category == 'waste' %}kg/month
+                    {% elif goal.category == 'water' %}L/month{% endif %}
+                </p>
+                <p class="meta">
+                    Current: {{ goal.current_value }}
+                    {% if goal.category == 'co2' %}kg CO₂/month
+                    {% elif goal.category == 'electricity' %}kWh/month
+                    {% elif goal.category == 'waste' %}kg/month
+                    {% elif goal.category == 'water' %}L/month{% endif %}
+                </p>
+
+                <div class="progress-bar">
+                    {% if percentage | int > 100 %}
+                        <div class="progress-fill alert-exceeded" style="width: 100%; background: #ef4444;"></div>
+                     {% else %}
+                        <div class="progress-fill" style="width: {{ percentage }}%;"></div>
+                    {% endif %}
+                </div>
+
+<div class="goal-footer">
+    {% if percentage > 100 %}
+        {% if goal.category in ['co2', 'electricity', 'waste', 'water'] %}
+            <span class="status limit-crossed" style="color: #f87171;">⚠️ Over Target</span>
+        {% else %}
+            <span class="status goal-achieved" style="color: #34d399;">🎉 Goal Exceeded!</span>
+        {% endif %}
+    {% else %}
+        <span class="status on-track" style="text-transform: capitalize;">{{ goal.priority }} Priority</span>
+    {% endif %}
+    <span>{{ percentage }}%</span>
+</div>
+            </div>
+        {% else %}
+            <div class="no-goals-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">
+                <p style="font-size: 16px;">No sustainability targets set yet.</p>
+                <p style="font-size: 14px; margin-top: 4px;">Click "+ Create Goal" above to monitor your first trackable footprint metrics.</p>
+            </div>
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

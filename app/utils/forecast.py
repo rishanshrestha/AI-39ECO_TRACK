@@ -797,6 +797,15 @@ def _month_sequence(start_month: date, count: int) -> list[date]:
     return [_add_months(start_month, offset) for offset in range(count)]
 
 
+def _forecast_period_months(period: str | None) -> int:
+    normalized = (period or "6m").strip().lower()
+    if normalized in {"3m", "3", "quarter", "q"}:
+        return 3
+    if normalized in {"1y", "12m", "year", "annual"}:
+        return 12
+    return 6
+
+
 def _detect_monthly_source(cursor, user_id: int, start_month: date, end_month: date) -> dict[str, Any] | None:
     source_specs = (
         (
@@ -867,7 +876,7 @@ def _detect_monthly_source(cursor, user_id: int, start_month: date, end_month: d
     return None
 
 
-def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
+def build_monthly_forecast_api_payload(user_id: int, period: str | None = None) -> dict[str, Any]:
     conn = None
     cursor = None
     try:
@@ -876,9 +885,10 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
 
         today = date.today()
         current_month = _month_start(today)
-        history_start = _add_months(current_month, -5)
+        history_months = _forecast_period_months(period)
+        history_start = _add_months(current_month, -(history_months - 1))
         forecast_end = _add_months(current_month, 6)
-        timeline = _month_sequence(history_start, 12)
+        timeline = _month_sequence(history_start, history_months + 6)
 
         source = _detect_monthly_source(cursor, int(user_id), history_start, current_month)
         monthly_totals: dict[tuple[int, int], float] = {}
@@ -890,7 +900,7 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
                 monthly_totals[(year, month)] = total_kg
 
         history_raw: list[float | None] = []
-        for month_value in timeline[:6]:
+        for month_value in timeline[:history_months]:
             key = (month_value.year, month_value.month)
             total_kg = monthly_totals.get(key)
             if total_kg is None:
@@ -906,12 +916,13 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
         known_history = [value for value in history_raw if value is not None]
         if not known_history:
             global_pct = round(abs((-GLOBAL_AVG_KG / GLOBAL_AVG_KG) * 100), 1) if GLOBAL_AVG_KG else 0.0
+            empty_length = len(timeline)
             return {
                 "months": [month_abbr[month_value.month] for month_value in timeline],
-                "history": [None] * 12,
-                "forecast": [None] * 12,
-                "upper_bound": [None] * 12,
-                "lower_bound": [None] * 12,
+                "history": [None] * empty_length,
+                "forecast": [None] * empty_length,
+                "upper_bound": [None] * empty_length,
+                "lower_bound": [None] * empty_length,
                 "global_avg": round(GLOBAL_AVG_KG, 1),
                 "predicted_avg": 0.0,
                 "trend_pct": 0.0,
@@ -928,7 +939,7 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
         smoothed_history = history_series.rolling(window=3, min_periods=1).mean().clip(lower=0).round(3).tolist()
 
         valid_points = [(idx, value) for idx, value in enumerate(smoothed_history) if value is not None and not pd.isna(value)]
-        anchor_idx = len(timeline) - 7
+        anchor_idx = history_months - 1
         anchor_value = float(smoothed_history[-1] or known_history[-1])
         recent_values = [float(value) for value in smoothed_history[-3:] if value is not None and not pd.isna(value)]
         recent_mean = float(np.mean(recent_values)) if recent_values else anchor_value
@@ -951,10 +962,13 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
         floor_value = max(0.1, recent_mean * 0.35)
         spread_seed = max(residual_std * 1.96, recent_mean * 0.12, 0.2)
 
-        forecast_values: list[float | None] = [None] * 12
-        upper_bounds: list[float | None] = [None] * 12
-        lower_bounds: list[float | None] = [None] * 12
-        forecast_values[anchor_idx] = round(anchor_value, 1)
+        forecast_length = len(timeline)
+        forecast_values: list[float | None] = [None] * forecast_length
+        upper_bounds: list[float | None] = [None] * forecast_length
+        lower_bounds: list[float | None] = [None] * forecast_length
+        history_values = [round(float(value), 3) if value is not None and not pd.isna(value) else None for value in smoothed_history]
+        history_values.extend([None] * 6)
+        forecast_values[anchor_idx] = round(anchor_value, 3)
 
         previous_value = anchor_value
         for step in range(1, 7):
@@ -982,7 +996,7 @@ def build_monthly_forecast_api_payload(user_id: int) -> dict[str, Any]:
 
         return {
             "months": [month_abbr[month_value.month] for month_value in timeline],
-            "history": [round(value, 3) if value is not None else None for value in smoothed_history],
+            "history": history_values,
             "forecast": [round(value, 3) if value is not None else None for value in forecast_values],
             "upper_bound": upper_bounds,
             "lower_bound": lower_bounds,
