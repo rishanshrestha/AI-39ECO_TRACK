@@ -4,8 +4,9 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+# Import PyMySQL cursors to properly handle dictionary-based fetches without ORMs
+import pymysql.cursors
 from app.extensions import mysql
-
 
 DEFAULT_DAILY_TARGET_KG = Decimal("10.0")
 COUNT_EMPTY_DAYS_AS_WINS = False
@@ -18,7 +19,12 @@ def _table_exists(cursor, table_name: str) -> bool:
 
 def _table_columns(cursor, table_name: str) -> set[str]:
     cursor.execute(f"SHOW COLUMNS FROM `{table_name}`")
-    return {str(row["Field"]).lower() for row in (cursor.fetchall() or [])}
+    rows = cursor.fetchall() or []
+    # If using DictCursor, row is a dict. If standard cursor, row is a tuple.
+    # This safely handles both cases seamlessly.
+    if rows and isinstance(rows[0], dict):
+        return {str(row["Field"]).lower() for row in rows}
+    return {str(row[0]).lower() for row in rows}
 
 
 def _goal_column(cursor) -> str | None:
@@ -104,7 +110,8 @@ def _activity_map_from_table(
 
 
 def get_daily_activity_map(user_id: int | str) -> dict[date, dict[str, float]]:
-    cursor = mysql.connection.cursor(dictionary=True)
+    # FIXED: Passed DictCursor class as a positional argument
+    cursor = mysql.connection.cursor(pymysql.cursors.DictCursor)
     try:
         activity_map: dict[date, dict[str, float]] = {}
 
@@ -205,7 +212,8 @@ def _calculate_streak_from_map(activity_map: dict[date, dict[str, float]], targe
 
 
 def get_target(user_id: int | str) -> float:
-    cursor = mysql.connection.cursor(dictionary=True)
+    # FIXED: Passed DictCursor class as a positional argument
+    cursor = mysql.connection.cursor(pymysql.cursors.DictCursor)
     try:
         goal_col = _goal_column(cursor)
         if not goal_col:
@@ -228,7 +236,8 @@ def get_target(user_id: int | str) -> float:
 
 def set_target(user_id: int | str, target_kg: Any) -> float:
     normalized = _ensure_decimal_target(target_kg)
-    cursor = mysql.connection.cursor()
+    # Passed DictCursor here too so metadata functions like _table_columns parse dictionaries smoothly
+    cursor = mysql.connection.cursor(pymysql.cursors.DictCursor)
     try:
         goal_col = _goal_column(cursor) or "target_kg"
         columns = _table_columns(cursor, "daily_goals") if _table_exists(cursor, "daily_goals") else set()
@@ -271,7 +280,8 @@ def has_any_logs(user_id: int | str) -> bool:
 
 
 def get_badges(user_id: int | str) -> list[dict[str, Any]]:
-    cursor = mysql.connection.cursor(dictionary=True)
+    # FIXED: Passed DictCursor class as a positional argument
+    cursor = mysql.connection.cursor(pymysql.cursors.DictCursor)
     try:
         if not _table_exists(cursor, "user_badges"):
             return []
