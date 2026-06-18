@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from flask import redirect, render_template, session, url_for
 from flask_login import current_user
 
+from app.controllers import goal_controller
 from app.models import account_model
 from app.models.reports_model import get_ai_insights
 
@@ -15,6 +16,27 @@ def landing():
 
 def dashboard():
     uid = session.get("user_id") or current_user.id
+    try:
+        goal_snapshot = goal_controller.build_progress_payload(uid, award_badges=False)
+    except Exception:
+        goal_snapshot = {
+            "target_kg": 10.0,
+            "target_value": 10,
+            "today_kg": 0.0,
+            "today_logs": 0,
+            "progress_pct": 0.0,
+            "progress_width": 0.0,
+            "is_over_target": False,
+            "status_label": "No logs yet",
+            "status_tone": "neutral",
+            "streak": 0,
+            "streak_label": "No active streak",
+            "has_logs": False,
+            "zero_log_note": "Zero-log days do not count toward streaks.",
+            "badges": [],
+            "earned_badge_count": 0,
+            "all_badges_earned": False,
+        }
 
     def table_exists(cursor, table_name: str) -> bool:
         cursor.execute("SHOW TABLES LIKE %s", (table_name,))
@@ -246,7 +268,7 @@ def dashboard():
     else:
         pct_change_label = "No change vs last month"
 
-    daily_goal = 10.0
+    daily_goal = round(float(goal_snapshot.get("target_kg") or 10.0), 1)
     trend_dates = [today - timedelta(days=offset) for offset in range(29, -1, -1)]
     daily_emissions = [round(daily_totals.get(day_key, 0.0), 1) for day_key in trend_dates]
     days_on_target = sum(1 for value in daily_emissions if value <= daily_goal)
@@ -410,8 +432,9 @@ def dashboard():
         best_day_value=round(float(best_day_value), 1),
         best_day_label=best_day_label,
         days_on_target=days_on_target,
-        daily_goal=10,
+        daily_goal=daily_goal,
         daily_emissions=daily_emissions,
+        goal=goal_snapshot,
         transport_kg=transport_kg,
         electricity_kg=electricity_kg,
         food_kg=food_kg,
