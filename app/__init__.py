@@ -665,6 +665,7 @@ def create_app():
     from app.routes.anomaly import anomaly_bp
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
+    from app.routes.simulator import simulator_bp
     from app.routes.forecast import forecast_bp
     from app.routes.prediction import prediction_bp
     from app.routes.auth import auth_bp
@@ -687,6 +688,7 @@ def create_app():
     app.register_blueprint(environment_bp)
     app.register_blueprint(food_bp)
     app.register_blueprint(simulation_bp)
+    app.register_blueprint(simulator_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)

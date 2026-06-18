@@ -47,7 +47,7 @@ class SimulatorModel(BaseModel):
                 "log_date",
                 "total_co2",
                 user_id,
-            )git commit -m "feat:integrating route and database in simulator:"
+            )
             electricity_total = self._sum_last_7_days(
                 cursor,
                 "electricity_logs",
