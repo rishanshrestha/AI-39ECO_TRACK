@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/simulator.css', v=static_version) }}">
 {% endblock %}
 {% block content %}
-<section class="simulator-page" data-simulator-root data-current-score="{{ current_score|default(0) }}">
+<section class="simulator-page" data-simulator-root data-current-score="{{ current_score|default(0, true) }}">
   <div class="simulator-hero">
     <div class="sim-hero-copy">
       <div class="sim-kicker">Simulation & Goals</div>
@@ -15,9 +15,9 @@
       </p>
     </div>
     <div class="sim-pill-row">
-      <span class="sim-pill">Current score: <strong>{{ current_score|default(0) }}</strong></span>
-      <span class="sim-pill">Baseline: <strong>{{ baseline.log_date }}</strong></span>
-      <span class="sim-pill">Source: <strong>{{ baseline.source_table or 'none' }}</strong></span>
+      <span class="sim-pill">Current score: <strong>{{ current_score|default(0, true) }}</strong></span>
+      <span class="sim-pill">Baseline: <strong>{{ baseline|default({}).get('log_date', 'unknown') }}</strong></span>
+      <span class="sim-pill">Source: <strong>{{ baseline|default({}).get('source_table', 'none') }}</strong></span>
     </div>
   </div>
 
@@ -66,11 +66,11 @@
           <div class="sim-comparison">
             <div class="sim-stat-card">
               <p class="sim-stat-label">Current</p>
-              <p class="sim-stat-value" id="currentCo2">{{ "%.1f"|format(baseline.total_kg|default(0)) }} kg CO2/day</p>
+              <p class="sim-stat-value" id="currentCo2">{{ "%.1f"|format(baseline|default({}).get('total_kg', 0)) }} kg CO2/day</p>
             </div>
             <div class="sim-stat-card">
               <p class="sim-stat-label">Projected</p>
-              <p class="sim-stat-value" id="projectedCo2">{{ "%.1f"|format(baseline.total_kg|default(0)) }} kg CO2/day</p>
+              <p class="sim-stat-value" id="projectedCo2">{{ "%.1f"|format(baseline|default({}).get('total_kg', 0)) }} kg CO2/day</p>
               <div class="sim-delta" id="projectedDelta">0.0%</div>
             </div>
           </div>
@@ -121,19 +121,19 @@
         <div class="sim-card-body">
           <div class="sim-score-panel">
             <div class="sim-score-ring" data-score-ring style="--score-pct: {{ current_score|default(0) }};">
-              <div class="sim-score-ring-inner" data-score-ring-inner>{{ current_score|default(0)|round(0) }}</div>
+              <div class="sim-score-ring-inner" data-score-ring-inner>{{ current_score|default(0, true)|round(0) }}</div>
             </div>
             <div class="sim-score-copy">
               <div class="headline">
-                <span id="currentScoreValue">{{ "%.1f"|format(current_score|default(0)) }}</span>
+                <span id="currentScoreValue">{{ "%.1f"|format(current_score|default(0, true)) }}</span>
                 ->
-                <span id="projectedScoreValue">{{ "%.1f"|format(current_score|default(0)) }}</span>
+                <span id="projectedScoreValue">{{ "%.1f"|format(current_score|default(0, true)) }}</span>
                 <span class="sim-delta is-positive" id="scoreDeltaBadge">+0 pts</span>
               </div>
-              <div class="subline" data-score-ring-label>{{ "%.0f"|format(current_score|default(0)) }} -> {{ "%.0f"|format(current_score|default(0)) }}</div>
+              <div class="subline" data-score-ring-label>{{ "%.0f"|format(current_score|default(0, true)) }} -> {{ "%.0f"|format(current_score|default(0, true)) }}</div>
               <div class="sim-state-row">
-                <span class="sim-state-chip">Baseline goal: {{ current_score_info.daily_goal_kg|default(10) }} kg/day</span>
-                <span class="sim-state-chip">Current source: {{ baseline.source_table or 'unknown' }}</span>
+                <span class="sim-state-chip">Baseline goal: {{ current_score_info|default({}).get('daily_goal_kg', 10) }} kg/day</span>
+                <span class="sim-state-chip">Current source: {{ baseline|default({}).get('source_table', 'unknown') }}</span>
               </div>
             </div>
           </div>
@@ -147,6 +147,7 @@
 {{ {
   "baseline": baseline,
   "factors": factors,
+  "baseline_breakdown": baseline_breakdown,
   "current_score": current_score,
   "current_score_info": current_score_info
 } | tojson }}
