@@ -247,6 +247,86 @@
     border-radius: 20px;
   }
 
+  .sim-aqi-card {
+    border-left: 3px solid #4ade80;
+  }
+
+  .sim-aqi-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .sim-aqi-label {
+    font-size: 11px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .sim-aqi-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .sim-aqi-value {
+    font-size: 36px;
+    font-weight: 700;
+    color: #4ade80;
+    line-height: 1;
+  }
+
+  .sim-aqi-chip {
+    font-size: 11px;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.2);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  .sim-aqi-subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 8px;
+  }
+
+  .sim-aqi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .sim-aqi-stat {
+    background: #1a1f2a;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .sim-aqi-stat-label {
+    font-size: 10px;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+
+  .sim-aqi-stat-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .sim-aqi-note {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 12px;
+  }
+
   html[data-theme="light"] .sim-page,
   body[data-theme="light"] .sim-page {
     color: #1f2937;
@@ -351,11 +431,38 @@
     color: #15803d;
   }
 
+  html[data-theme="light"] .sim-aqi-value,
+  body[data-theme="light"] .sim-aqi-value {
+    color: #16a34a;
+  }
+
+  html[data-theme="light"] .sim-aqi-chip,
+  body[data-theme="light"] .sim-aqi-chip {
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.16);
+    color: #166534;
+  }
+
+  html[data-theme="light"] .sim-aqi-stat,
+  body[data-theme="light"] .sim-aqi-stat {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  html[data-theme="light"] .sim-aqi-stat-value,
+  body[data-theme="light"] .sim-aqi-stat-value {
+    color: #0f172a;
+  }
+
   @media (max-width: 900px) {
     .sim-grid {
       grid-template-columns: 1fr;
     }
     .sim-savings {
+      grid-template-columns: 1fr;
+    }
+    .sim-aqi-grid {
       grid-template-columns: 1fr;
     }
   }
@@ -366,6 +473,8 @@
 {% set baseline_data = baseline|default({}) %}
 {% set breakdown_data = baseline_breakdown|default({}) %}
 {% set score_info = current_score_info|default({}) %}
+{% set aqi_data = aqi|default({}) %}
+{% set aqi_view_data = aqi_view|default({}) %}
 <div class="sim-page">
   <div class="sim-header">
     <span class="sim-badge">SIMULATION</span>
@@ -465,6 +574,40 @@
             <span class="sim-score-caption">Goal</span>
           </div>
           <div class="sim-score-delta" id="sc-delta">+0 pts</div>
+        </div>
+      </div>
+
+      <div class="sim-card sim-aqi-card" data-severity="{{ aqi_view_data.aqi.severity_key if aqi_view_data.get('aqi') else 'good' }}">
+        <div class="sim-aqi-label">Air Quality Index</div>
+        <div class="sim-aqi-head">
+          <div>
+            <div class="sim-aqi-title">
+              <span class="sim-aqi-value">{{ aqi_view_data.aqi.value if aqi_view_data.get('aqi') else 0 }}</span>
+              <span class="sim-aqi-chip">{{ aqi_view_data.aqi.severity_chip if aqi_view_data.get('aqi') else 'Good' }}</span>
+            </div>
+            <div class="sim-aqi-subtitle">
+              {{ aqi_view_data.location if aqi_view_data.get('location') else 'Kathmandu, Nepal' }}
+            </div>
+          </div>
+          <div class="sim-score-delta" style="white-space:nowrap;">{{ aqi_view_data.live_badge if aqi_view_data.get('live_badge') else 'AQI live' }}</div>
+        </div>
+        <div class="sim-aqi-grid">
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">PM2.5</div>
+            <div class="sim-aqi-stat-value">{{ aqi_data.pm25 if aqi_data.get('pm25') is not none else 'N/A' }}</div>
+          </div>
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">PM10</div>
+            <div class="sim-aqi-stat-value">{{ aqi_data.pm10 if aqi_data.get('pm10') is not none else 'N/A' }}</div>
+          </div>
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">Updated</div>
+            <div class="sim-aqi-stat-value">{{ aqi_view_data.weather.updated if aqi_view_data.get('weather') else 'N/A' }}</div>
+          </div>
+        </div>
+        <div class="sim-aqi-note">
+          {{ aqi_view_data.weather.note if aqi_view_data.get('weather') else 'AQI snapshot not available right now.' }}
+          · {{ aqi_view_data.weather.source if aqi_view_data.get('weather') else 'AQI' }}
         </div>
       </div>
     </div>
