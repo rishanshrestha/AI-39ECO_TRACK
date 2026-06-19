@@ -139,10 +139,6 @@ def goals():
     return render_template("simulation/goals.html", goals=goals_payload)
 
 
-def create_goal():
-    return render_template("simulation/create_goal.html")
-
-
 def simulate_habit_changes():
     """Render the simulator page used by the sidebar Simulate entry."""
     user_id = int(current_user.id)

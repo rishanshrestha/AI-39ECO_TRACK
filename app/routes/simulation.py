@@ -31,12 +31,6 @@ def goals():
     return simulation_controller.goals()
 
 
-@simulation_bp.route("/goals/create", methods=["GET", "POST"])
-@login_required
-def create_goal():
-    return simulation_controller.create_goal()
-
-
 @simulation_bp.post("/api/simulate")
 @csrf.exempt
 @login_required

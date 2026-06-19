@@ -12,10 +12,6 @@
 
     <div class="goals-header">
         <h2>🎯 Emission Goals</h2>
-
-        <a href="{{ url_for('simulation.create_goal') }}" class="create-btn">
-            + Create Goal
-        </a>
     </div>
 
     <div class="goals-grid">
@@ -72,7 +68,7 @@
         {% else %}
             <div class="no-goals-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">
                 <p style="font-size: 16px;">No sustainability targets set yet.</p>
-                <p style="font-size: 14px; margin-top: 4px;">Click "+ Create Goal" above to monitor your first trackable footprint metrics.</p>
+                <p style="font-size: 14px; margin-top: 4px;">Add tracking data from the simulator and dashboard to begin monitoring your footprint metrics.</p>
             </div>
         {% endfor %}
 
