@@ -6,7 +6,7 @@ import hashlib
 import re
 from typing import Any
 
-import google.generativeai as genai
+from google import genai
 from flask import current_app
 
 from app.extensions import mysql
@@ -396,8 +396,7 @@ def generate_tips_from_ai(source: str, kg: float, *, user_id: int | None = None)
         return FALLBACK_TIPS
 
     try:
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel(model_name)
+        client = genai.Client(api_key=gemini_key)
         system_prompt = (
             "You are an expert sustainability coach for EcoTrack AI. "
             "Return only valid JSON, no markdown, no bullet points, no extra explanation. "
@@ -420,13 +419,14 @@ def generate_tips_from_ai(source: str, kg: float, *, user_id: int | None = None)
                 "If AQI alerts exist, suggest outdoor exposure reduction or indoor air quality steps.",
             ],
         }
-        response = model.generate_content(
-            [system_prompt, json.dumps(user_prompt, ensure_ascii=False)],
-            generation_config={
-                "temperature": 0.7,
-                "top_p": 0.9,
-                "max_output_tokens": 600,
-            },
+        response = client.models.generate_content(
+            model=model_name,
+            contents=[system_prompt, json.dumps(user_prompt, ensure_ascii=False)],
+            config=genai.types.GenerateContentConfig(
+                temperature=0.7,
+                top_p=0.9,
+                max_output_tokens=600,
+            ),
         )
         content = (getattr(response, "text", None) or "").strip()
         tips = _extract_json_array(content)

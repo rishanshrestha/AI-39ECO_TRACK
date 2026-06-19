@@ -34,8 +34,9 @@
         ("AQI (Live)","/environment/aqi","air"),
         ("Alerts","/environment/alerts","notifications"),
       ]),
-      ("Goals", [
+      ("Simulation & Goals", [
         ("Daily Goal","/goals","flag"),
+        ("Simulate",url_for('simulation.simulate_habit_changes'),"tune"),
       ]),
       ("Engagement", [
         ("Leaderboard","/engagement/leaderboard","emoji_events"),
@@ -50,11 +51,11 @@
     <div class="sidebar-nav">
       <nav class="nav-list">
         {% for group, items in nav %}
-          <section class="nav-group">
+          <section class="nav-group {% if group == 'Simulation & Goals' %}nav-group--plain{% endif %}">
             <h2 class="nav-group-title">{{ group }}</h2>
             {% for label, url, icon in items %}
               <a
-                class="nav-item {% if request.path == url %}active{% endif %}"
+                class="nav-item {% if group == 'Simulation & Goals' %}nav-item--plain{% endif %}{% if request.path == url %} active{% endif %}"
                 href="{{ url }}"
                 title="{{ label }}"
                 aria-label="{{ label }}"

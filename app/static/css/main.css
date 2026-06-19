@@ -115,6 +115,20 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   background:linear-gradient(90deg, rgba(97,117,151,.33), rgba(97,117,151,.15));
   box-shadow:inset 2px 0 0 var(--primary), 0 0 0 1px rgba(34,197,94,.2);
 }
+.nav-group--plain .nav-item{
+  background:transparent;
+  border:1px solid transparent;
+  box-shadow:none;
+}
+.nav-group--plain .nav-item:hover{
+  background:rgba(255,255,255,.04);
+  box-shadow:none;
+}
+.nav-group--plain .nav-item.active{
+  background:rgba(97,117,151,.18);
+  box-shadow:inset 2px 0 0 var(--primary);
+  border-color:rgba(34,197,94,.12);
+}
 .nav-icon{width:20px;text-align:center;font-size:18px;flex:0 0 20px;color:#c0cfdf}
 .nav-label{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav-tooltip{
