@@ -22,10 +22,10 @@ function resolveTopbarSearchTarget(rawQuery) {
     { terms: ["forecast", "6 month", "six month"], url: "/ai/forecast" },
     { terms: ["anomaly", "anomalies", "spike"], url: "/anomaly" },
     { terms: ["recommendation", "tips"], url: "/ai/recommendations" },
+    { terms: ["daily goal", "goal", "co2 goal", "reduction goal"], url: "/goals" },
     { terms: ["aqi", "air quality", "environment"], url: "/environment/aqi" },
     { terms: ["alerts", "notification", "warnings"], url: "/environment/alerts" },
     { terms: ["industry", "fuel", "emission intensity", "risk", "compliance"], url: "/industry/" },
-    { terms: ["scenario", "goals"], url: "/simulation/" },
     { terms: ["reports", "pdf"], url: "/reports" },
     { terms: ["chatbot", "chat", "ai chat"], url: "/chatbot/" },
   ];

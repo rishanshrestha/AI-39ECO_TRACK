@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Daily Goals{% endblock %}
+{% block content %}
+<section class="goals-page" data-goal-root="full">
+  <header class="goals-hero card">
+    <div>
+      <span class="hero-badge">Daily CO2 Goal</span>
+      <h1 class="goals-title">Set your target and watch today’s footprint.</h1>
+      <p class="goals-subtitle">
+        Pick a daily target between 1 and 20 kg CO2. Your progress updates live, streaks only count on
+        days with logs, and badges unlock automatically as you build momentum.
+      </p>
+    </div>
+    <div class="goals-hero-aside">
+      <div class="hero-summary">
+        <span class="summary-label">Today</span>
+        <strong data-goal-actual-display>{{ goal.today_kg|default(0)|round(1) }} kg</strong>
+      </div>
+      <div class="hero-summary">
+        <span class="summary-label">Target</span>
+        <strong data-goal-target-display>{{ goal.target_kg|default(10)|round(1) }} kg</strong>
+      </div>
+      <div class="hero-summary">
+        <span class="summary-label">Streak</span>
+        <strong data-goal-streak-display>{{ goal.streak|default(0) }}</strong>
+      </div>
+    </div>
+  </header>
+
+  <section class="goals-grid">
+    <div class="goals-main">
+      {% include "partials/_daily_goal_card.html" %}
+
+      <article class="card goals-slider-card">
+        <div class="goal-section-head">
+          <div>
+            <p class="goal-kicker">Adjust target</p>
+            <h2 class="goal-section-title">Daily CO2 target</h2>
+          </div>
+          <div class="goal-target-pill">
+            <span>Selected</span>
+            <strong data-goal-slider-value>{{ goal.target_value|default(10) }} kg</strong>
+          </div>
+        </div>
+
+        <div class="goal-slider-wrap">
+          <input
+            type="range"
+            min="1"
+            max="20"
+            step="1"
+            value="{{ goal.target_value|default(10) }}"
+            class="goal-slider"
+            data-goal-slider
+            aria-label="Daily CO2 target in kilograms"
+          >
+          <div class="goal-slider-scale" aria-hidden="true">
+            <span>1 kg</span>
+            <span>10 kg</span>
+            <span>20 kg</span>
+          </div>
+        </div>
+
+        <div class="goal-save-row">
+          <p class="goal-note">
+            Move the slider and release to save. Zero-log days do not count toward streaks, making the streak rule easy to adjust later.
+          </p>
+        </div>
+        <p class="goal-feedback" data-goal-feedback hidden></p>
+      </article>
+    </div>
+
+    <aside class="goals-side">
+      <article class="card goals-summary-card">
+        <div class="goal-section-head">
+          <div>
+            <p class="goal-kicker">Badge status</p>
+            <h2 class="goal-section-title">What you can unlock</h2>
+          </div>
+          <span class="goal-badge-count"><strong data-goal-earned-count>{{ goal.earned_badge_count|default(0) }}</strong>/3</span>
+        </div>
+
+        <div class="goal-badge-grid" data-goal-badge-grid>
+          {% for badge in goal.badges %}
+          <article
+            class="goal-badge-tile {% if badge.earned %}is-earned{% else %}is-locked{% endif %}"
+            data-badge-code="{{ badge.code }}"
+          >
+            <div class="goal-badge-icon">
+              <span class="msr" data-badge-icon>{% if badge.earned %}{{ badge.icon }}{% else %}lock{% endif %}</span>
+            </div>
+            <div class="goal-badge-copy">
+              <strong data-badge-label>{{ badge.label }}</strong>
+              <p data-badge-description>{{ badge.description }}</p>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </article>
+    </aside>
+  </section>
+</section>
+{% endblock %}

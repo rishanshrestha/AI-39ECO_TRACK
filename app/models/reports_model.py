@@ -386,14 +386,18 @@ def get_daily_goal(user_id: int) -> float:
         cursor = conn.cursor(dictionary=True)
         if not _table_exists(cursor, "daily_goals"):
             return 10.0
+        columns = _table_columns(cursor, "daily_goals")
+        goal_col = _pick_existing(columns, ["target_kg", "daily_limit_kg", "daily_goal_kg"])
+        if not goal_col:
+            return 10.0
         cursor.execute(
-            "SELECT daily_limit_kg FROM daily_goals WHERE user_id=%s",
+            f"SELECT {goal_col} FROM daily_goals WHERE user_id=%s",
             (user_id,),
         )
         row = cursor.fetchone()
-        if not row or row.get("daily_limit_kg") is None:
+        if not row or row.get(goal_col) is None:
             return 10.0
-        return float(row.get("daily_limit_kg") or 10.0)
+        return float(row.get(goal_col) or 10.0)
     except MySQLError:
         return 10.0
     finally:
