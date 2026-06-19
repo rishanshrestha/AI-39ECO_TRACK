@@ -1,0 +1,352 @@
+:root {
+  --sim-panel: rgba(15, 22, 31, 0.92);
+  --sim-border: rgba(120, 146, 168, 0.18);
+  --sim-text: #e7eef5;
+  --sim-muted: #8ca0b3;
+  --sim-green: #00d97e;
+  --sim-red: #e24b4a;
+  --sim-blue: #378add;
+  --sim-orange: #ef9f27;
+  --sim-radius: 22px;
+}
+
+.simulator-page {
+  display: grid;
+  gap: 20px;
+}
+
+.simulator-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--sim-border);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at top left, rgba(0, 217, 126, 0.18), transparent 28%),
+    linear-gradient(180deg, rgba(16, 26, 38, 0.95), rgba(8, 14, 20, 0.96));
+}
+
+.sim-hero-copy h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.9rem, 3vw, 3rem);
+  color: var(--sim-text);
+}
+
+.sim-hero-copy p {
+  margin: 0;
+  color: var(--sim-muted);
+  max-width: 68ch;
+  line-height: 1.6;
+}
+
+.sim-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sim-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--sim-text);
+  font-size: 0.86rem;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.42fr) minmax(0, 0.58fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sim-card {
+  border: 1px solid var(--sim-border);
+  border-radius: var(--sim-radius);
+  background: linear-gradient(180deg, var(--sim-panel), rgba(10, 16, 23, 0.95));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+.sim-card-header {
+  padding: 18px 20px 0;
+}
+
+.sim-card-header h2,
+.sim-card-header h3 {
+  margin: 0;
+  color: var(--sim-text);
+}
+
+.sim-card-header p {
+  margin: 8px 0 0;
+  color: var(--sim-muted);
+  line-height: 1.5;
+}
+
+.sim-card-body {
+  padding: 20px;
+}
+
+.sim-slider-group {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.sim-slider-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--sim-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.sim-slider-value {
+  color: var(--sim-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-slider {
+  width: 100%;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0, 217, 126, 0.85), rgba(55, 138, 221, 0.85));
+  outline: none;
+}
+
+.sim-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: #08121a;
+  box-shadow: 0 0 0 5px rgba(0, 217, 126, 0.16);
+  cursor: pointer;
+}
+
+.sim-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: #08121a;
+  box-shadow: 0 0 0 5px rgba(0, 217, 126, 0.16);
+  cursor: pointer;
+}
+
+.sim-range-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--sim-muted);
+  font-size: 0.8rem;
+}
+
+.sim-results {
+  display: grid;
+  gap: 20px;
+}
+
+.sim-comparison {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sim-stat-card {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015));
+}
+
+.sim-stat-label {
+  margin: 0 0 10px;
+  color: var(--sim-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+}
+
+.sim-stat-value {
+  margin: 0;
+  color: var(--sim-text);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  margin-top: 12px;
+  color: var(--sim-red);
+  background: rgba(226, 75, 74, 0.12);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.sim-delta.is-positive {
+  color: var(--sim-green);
+  background: rgba(0, 217, 126, 0.12);
+}
+
+.sim-savings-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sim-summary-card {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.sim-summary-card .label {
+  color: var(--sim-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.sim-summary-card .value {
+  margin-top: 10px;
+  color: var(--sim-text);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.sim-summary-card .hint {
+  margin-top: 6px;
+  color: var(--sim-muted);
+  font-size: 0.85rem;
+}
+
+.sim-chart-card {
+  padding-bottom: 10px;
+}
+
+.sim-chart-wrap {
+  height: 300px;
+  padding: 20px;
+}
+
+.sim-score-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.sim-score-ring {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background:
+    radial-gradient(circle at center, rgba(12, 21, 30, 0.98) 60%, transparent 61%),
+    conic-gradient(var(--sim-green) calc(var(--score-pct, 0) * 1%), rgba(255, 255, 255, 0.08) 0);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sim-score-ring::after {
+  content: "";
+  width: 106px;
+  height: 106px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(16, 24, 32, 0.98), rgba(9, 14, 19, 0.98));
+  position: absolute;
+  inset: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sim-score-ring-inner {
+  position: relative;
+  z-index: 1;
+  color: var(--sim-text);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.sim-score-copy {
+  display: grid;
+  gap: 8px;
+}
+
+.sim-score-copy .headline {
+  color: var(--sim-text);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.sim-score-copy .subline {
+  color: var(--sim-muted);
+  line-height: 1.5;
+}
+
+.sim-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--sim-green);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+}
+
+.sim-state-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sim-state-chip {
+  padding: 0.42rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--sim-text);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sim-status {
+  color: var(--sim-muted);
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+
+@media (max-width: 1100px) {
+  .sim-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .sim-comparison,
+  .sim-savings-grid,
+  .sim-score-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .sim-chart-wrap {
+    height: 260px;
+  }
+}
