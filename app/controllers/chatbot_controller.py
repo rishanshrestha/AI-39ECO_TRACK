@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import google.generativeai as genai
+from google import genai
 from flask import current_app, session
 from flask_login import current_user
 
@@ -136,18 +136,18 @@ def get_ai_response(user_message: str, user_id: int) -> tuple[str, list[str]]:
         user_name = _user_first_name()
         system_prompt = _build_system_prompt(stats, user_name)
 
-        genai.configure(api_key=current_app.config["GEMINI_API_KEY"])
-        model = genai.GenerativeModel(
-            model_name="gemini-2.5-flash",
-            system_instruction=system_prompt,
-        )
+        client = genai.Client(api_key=current_app.config["GEMINI_API_KEY"])
 
         history = _normalize_session_history(session.get("chat_history", []))
-        chat = model.start_chat(history=history)
+        chat = client.chats.create(
+            model="gemini-2.5-flash",
+            config=genai.types.GenerateContentConfig(system_instruction=system_prompt),
+            history=history,
+        )
 
         response = chat.send_message(
             user_message,
-            generation_config=genai.types.GenerationConfig(
+            config=genai.types.GenerateContentConfig(
                 max_output_tokens=1024,
                 temperature=0.7,
             ),

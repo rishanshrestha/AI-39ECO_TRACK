@@ -6,7 +6,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any
 
-import google.generativeai as genai
+from google import genai
 from flask import Blueprint, current_app, jsonify, render_template, request, session
 from flask_login import current_user, login_required
 
@@ -661,12 +661,7 @@ def build_system_prompt(stats: dict[str, Any]) -> str:
 
 def _call_openai(message, history, stats):
     try:
-        genai.configure(api_key=current_app.config['GEMINI_API_KEY'])
-
-        model = genai.GenerativeModel(
-            model_name="gemini-2.5-flash",
-            system_instruction=build_system_prompt(stats)
-        )
+        client = genai.Client(api_key=current_app.config["GEMINI_API_KEY"])
 
         gemini_history = []
         for msg in history[-10:]:
@@ -683,11 +678,17 @@ def _call_openai(message, history, stats):
                     "parts": [content]
                 })
 
-        chat = model.start_chat(history=gemini_history)
+        chat = client.chats.create(
+            model="gemini-2.5-flash",
+            config=genai.types.GenerateContentConfig(
+                system_instruction=build_system_prompt(stats),
+            ),
+            history=gemini_history,
+        )
 
         response = chat.send_message(
             message,
-            generation_config=genai.types.GenerationConfig(
+            config=genai.types.GenerateContentConfig(
                 max_output_tokens=400,
                 temperature=0.7,
             )
@@ -804,11 +805,7 @@ def ask_ai():
             reply, suggestions = direct_answer
             return jsonify({"reply": reply, "suggestions": suggestions}), 200
 
-        genai.configure(api_key=current_app.config["GEMINI_API_KEY"])
-        model = genai.GenerativeModel(
-            model_name="gemini-2.5-flash",
-            system_instruction=_build_ask_ai_prompt(dashboard_data),
-        )
+        client = genai.Client(api_key=current_app.config["GEMINI_API_KEY"])
         gemini_history = [
             {
                 "role": "model" if item["role"] == "assistant" else "user",
@@ -817,10 +814,16 @@ def ask_ai():
             for item in history[:-1]
             if item.get("content")
         ]
-        chat = model.start_chat(history=gemini_history)
+        chat = client.chats.create(
+            model="gemini-2.5-flash",
+            config=genai.types.GenerateContentConfig(
+                system_instruction=_build_ask_ai_prompt(dashboard_data),
+            ),
+            history=gemini_history,
+        )
         response = chat.send_message(
             message,
-            generation_config=genai.types.GenerationConfig(
+            config=genai.types.GenerateContentConfig(
                 max_output_tokens=350,
                 temperature=0.7,
             ),

@@ -4,28 +4,23 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/simulator.css', v=static_version) }}">
 {% endblock %}
 {% block content %}
+{% set baseline_data = baseline|default({}) %}
+{% set score_info = current_score_info|default({}) %}
 <section class="simulator-page" data-simulator-root data-current-score="{{ current_score|default(0, true) }}">
   <div class="simulator-hero">
     <div class="sim-hero-copy">
-      <div class="sim-kicker">Simulation & Goals</div>
-      <h1>Scenario Simulator</h1>
-      <p>
-        Adjust your habits and watch your projected carbon footprint update in real time.
-        The calculation uses raw MySQL emission factors so the formulas stay easy to tune later.
-      </p>
+      <span class="sim-kicker-pill">Simulation</span>
+      <h1>Simulate Habit Changes</h1>
     </div>
-    <div class="sim-pill-row">
-      <span class="sim-pill">Current score: <strong>{{ current_score|default(0, true) }}</strong></span>
-      <span class="sim-pill">Baseline: <strong>{{ baseline|default({}).get('log_date', 'unknown') }}</strong></span>
-      <span class="sim-pill">Source: <strong>{{ baseline|default({}).get('source_table', 'none') }}</strong></span>
+    <div class="sim-hero-meta">
+      <span class="sim-hero-note">Adjust habits and watch the projected footprint update in real time.</span>
     </div>
   </div>
 
   <div class="sim-grid">
     <section class="sim-card">
       <div class="sim-card-header">
-        <h2>Habit controls</h2>
-        <p>Use the sliders to model a lower-carbon day. Every move triggers a debounced fetch to the backend.</p>
+        <h2>Adjust Your Habits</h2>
       </div>
       <div class="sim-card-body">
         <div class="sim-slider-group">
@@ -37,7 +32,12 @@
         <div class="sim-slider-group">
           <div class="sim-slider-label"><span>Diet type</span><span class="sim-slider-value" data-value="diet">Meat-heavy</span></div>
           <input id="dietType" class="sim-slider" type="range" min="0" max="3" step="1" value="0" aria-label="Diet type">
-          <div class="sim-range-meta"><span>Meat-heavy</span><span>Vegan</span></div>
+          <div class="sim-range-meta sim-diet-scale" aria-hidden="true">
+            <span>Meat-heavy</span>
+            <span>Omnivore</span>
+            <span>Vegetarian</span>
+            <span>Vegan</span>
+          </div>
         </div>
 
         <div class="sim-slider-group">
@@ -51,26 +51,23 @@
           <input id="transitDays" class="sim-slider" type="range" min="0" max="7" step="1" value="0" aria-label="Public transit days per week">
           <div class="sim-range-meta"><span>0 days</span><span>7 days</span></div>
         </div>
-
-        <p class="sim-status" id="simulatorStatus">Move a slider to calculate the projected footprint.</p>
       </div>
     </section>
 
     <section class="sim-results">
       <article class="sim-card">
         <div class="sim-card-header">
-          <h3>Current vs Projected</h3>
-          <p>Daily CO2 footprint and change versus your current baseline.</p>
+          <h3>CO2 Per Day Comparison</h3>
         </div>
         <div class="sim-card-body">
           <div class="sim-comparison">
             <div class="sim-stat-card">
               <p class="sim-stat-label">Current</p>
-              <p class="sim-stat-value" id="currentCo2">{{ "%.1f"|format(baseline|default({}).get('total_kg', 0)) }} kg CO2/day</p>
+              <p class="sim-stat-value" id="currentCo2">{{ "%.1f"|format(baseline_data.get('total_kg', 0)) }} kg CO2/day</p>
             </div>
             <div class="sim-stat-card">
               <p class="sim-stat-label">Projected</p>
-              <p class="sim-stat-value" id="projectedCo2">{{ "%.1f"|format(baseline|default({}).get('total_kg', 0)) }} kg CO2/day</p>
+              <p class="sim-stat-value" id="projectedCo2">{{ "%.1f"|format(baseline_data.get('total_kg', 0)) }} kg CO2/day</p>
               <div class="sim-delta" id="projectedDelta">0.0%</div>
             </div>
           </div>
@@ -79,25 +76,27 @@
 
       <article class="sim-card">
         <div class="sim-card-header">
-          <h3>Savings summary</h3>
-          <p>Monthly CO2 savings and year-equivalent impact for trees absorbed.</p>
+          <h3>Savings Equivalent</h3>
         </div>
         <div class="sim-card-body">
           <div class="sim-savings-grid">
             <div class="sim-summary-card">
+              <div class="sim-summary-icon">🌱</div>
               <div class="label">CO2 saved / month</div>
               <div class="value" id="co2SavedValue">0.00 kg</div>
-              <div class="hint">Derived from the difference between current and projected totals</div>
+              <div class="hint">CO2 saved/month</div>
             </div>
             <div class="sim-summary-card">
+              <div class="sim-summary-icon">🌳</div>
               <div class="label">Trees saved equivalent</div>
               <div class="value" id="treesSavedValue">0.0 trees</div>
-              <div class="hint">Uses the configured kg CO2 per tree per year</div>
+              <div class="hint">Trees saved</div>
             </div>
             <div class="sim-summary-card">
+              <div class="sim-summary-icon">$</div>
               <div class="label">Fuel cost saved</div>
               <div class="value" id="fuelCostSavedValue">NPR 0.00</div>
-              <div class="hint">Estimated from the transport reduction</div>
+              <div class="hint">Fuel cost saved</div>
             </div>
           </div>
         </div>
@@ -105,8 +104,7 @@
 
       <article class="sim-card sim-chart-card">
         <div class="sim-card-header">
-          <h3>Emission mix</h3>
-          <p>Current vs projected by source, updated live with Chart.js.</p>
+          <h3>Before vs After - By Emission Source</h3>
         </div>
         <div class="sim-chart-wrap">
           <canvas id="simulatorBarChart"></canvas>
@@ -115,8 +113,7 @@
 
       <article class="sim-card">
         <div class="sim-card-header">
-          <h3>Sustainability score</h3>
-          <p>See how the scenario changes your daily score.</p>
+          <h3>Sustainability Score Impact</h3>
         </div>
         <div class="sim-card-body">
           <div class="sim-score-panel">
@@ -132,8 +129,8 @@
               </div>
               <div class="subline" data-score-ring-label>{{ "%.0f"|format(current_score|default(0, true)) }} -> {{ "%.0f"|format(current_score|default(0, true)) }}</div>
               <div class="sim-state-row">
-                <span class="sim-state-chip">Baseline goal: {{ current_score_info|default({}).get('daily_goal_kg', 10) }} kg/day</span>
-                <span class="sim-state-chip">Current source: {{ baseline|default({}).get('source_table', 'unknown') }}</span>
+                <span class="sim-state-chip">Baseline goal: {{ score_info.get('daily_goal_kg', 10) }} kg/day</span>
+                <span class="sim-state-chip">Current source: {{ baseline_data.get('source_table', 'unknown') }}</span>
               </div>
             </div>
           </div>

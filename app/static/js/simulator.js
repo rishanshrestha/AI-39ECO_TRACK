@@ -140,17 +140,17 @@
         labels,
         datasets: [
           {
-            label: "Current",
+            label: "Before",
             data: currentValues,
-            backgroundColor: "rgba(34, 197, 94, 0.55)",
-            borderColor: "#22c55e",
+            backgroundColor: "rgba(255, 107, 125, 0.88)",
+            borderColor: "#ff6b7d",
             borderWidth: 1,
           },
           {
-            label: "Projected",
+            label: "After",
             data: projectedValues,
-            backgroundColor: "rgba(45, 212, 191, 0.48)",
-            borderColor: "#2dd4bf",
+            backgroundColor: "rgba(78, 229, 143, 0.88)",
+            borderColor: "#4ee58f",
             borderWidth: 1,
           },
         ],
@@ -162,6 +162,7 @@
           legend: {
             labels: {
               color: "#d8e3ea",
+              usePointStyle: true,
             },
           },
           tooltip: {
