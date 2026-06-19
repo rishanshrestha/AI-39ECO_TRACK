@@ -5,6 +5,7 @@ from flask_login import current_user
 
 from app.controllers import goal_controller
 from app.models import account_model
+from app.models.carbon_footprint import get_monthly_footprint_summary
 from app.models.reports_model import get_ai_insights
 
 
@@ -37,6 +38,11 @@ def dashboard():
             "earned_badge_count": 0,
             "all_badges_earned": False,
         }
+    try:
+        footprint_summary = get_monthly_footprint_summary(uid)
+        ai_score = int(footprint_summary.get("sustainability_score") or 0)
+    except Exception:
+        ai_score = 0
 
     def table_exists(cursor, table_name: str) -> bool:
         cursor.execute("SHOW TABLES LIKE %s", (table_name,))
@@ -306,8 +312,9 @@ def dashboard():
         goal_status = "On target"
         goal_status_color = "#8ab89a"
 
-    global_avg = 13.7
-    global_delta_pct = round(((total_kg - global_avg) / global_avg) * 100, 1) if global_avg > 0 else 0.0
+    global_avg_kg = 13.7
+    global_delta_kg = round(total_kg - global_avg_kg, 1)
+    global_delta_pct = round(((total_kg - global_avg_kg) / global_avg_kg) * 100, 1) if global_avg_kg > 0 else 0.0
     if global_delta_pct > 0:
         global_status = f"{abs(global_delta_pct):.1f}% above"
         global_status_color = "#e24b4a"
@@ -422,7 +429,7 @@ def dashboard():
     return render_template(
         "dashboard/command_center.html",
         guest_mode=False,
-        ai_score=78,
+        ai_score=ai_score,
         today_total_kg=total_kg,
         monthly_total_display=month_total,
         pct_change_vs_last_month=pct_change_vs_last_month,
@@ -448,6 +455,8 @@ def dashboard():
         biggest_source_color=biggest_source_color,
         goal_status=goal_status,
         goal_status_color=goal_status_color,
+        global_avg_kg=global_avg_kg,
+        global_delta_kg=global_delta_kg,
         global_status=global_status,
         global_status_color=global_status_color,
         ai_insights=ai_insights,
