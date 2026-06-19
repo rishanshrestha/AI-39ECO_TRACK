@@ -1,6 +1,7 @@
 """Raw MySQL query helpers for the simulator feature."""
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Any
 
@@ -8,6 +9,8 @@ import pymysql
 from pymysql.cursors import DictCursor
 
 from app.config import Config
+
+logger = logging.getLogger(__name__)
 
 
 DIET_OPTIONS = [
@@ -77,6 +80,119 @@ def _fetch_single_row(cursor, query: str, params: tuple[Any, ...]) -> dict[str, 
     return row if isinstance(row, dict) else None
 
 
+def _month_start(year: int, month: int) -> date:
+    return date(year, month, 1)
+
+
+def _next_month_start(year: int, month: int) -> date:
+    if month == 12:
+        return date(year + 1, 1, 1)
+    return date(year, month + 1, 1)
+
+
+def _pick(columns: set[str], options: list[str]) -> str | None:
+    for option in options:
+        if option.lower() in columns:
+            return option
+    return None
+
+
+def _scalar(cursor, query: str, params: tuple[Any, ...]) -> float:
+    cursor.execute(query, params)
+    row = cursor.fetchone()
+    if isinstance(row, dict):
+        value = next(iter(row.values()), 0)
+    elif row:
+        value = row[0]
+    else:
+        value = 0
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _sum_range(
+    cursor,
+    table: str,
+    amount_col: str,
+    date_col: str,
+    user_id: int,
+    start: date,
+    end: date,
+    extra_where: str = "",
+) -> float:
+    if not table or not amount_col or not date_col:
+        return 0.0
+    sql = (
+        f"SELECT COALESCE(SUM(`{amount_col}`), 0) AS total "
+        f"FROM `{table}` "
+        f"WHERE user_id = %s AND DATE(`{date_col}`) >= %s AND DATE(`{date_col}`) < %s"
+    )
+    if extra_where:
+        sql += f" AND {extra_where}"
+    return _scalar(cursor, sql, (user_id, start, end))
+
+
+def _current_source_breakdown(cursor, user_id: int) -> dict[str, float]:
+    today = date.today()
+    start = _month_start(today.year, today.month)
+    end = _next_month_start(today.year, today.month)
+
+    transport_kg = 0.0
+    if _table_exists(cursor, "transport_logs"):
+        cols = _table_columns(cursor, "transport_logs")
+        date_col = _pick(cols, ["date", "created_at"])
+        transport_kg = _sum_range(cursor, "transport_logs", "co2_kg", date_col or "", user_id, start, end)
+
+    electricity_kg = 0.0
+    if _table_exists(cursor, "electricity_logs"):
+        cols = _table_columns(cursor, "electricity_logs")
+        date_col = _pick(cols, ["logged_at", "created_at"])
+        electricity_kg = _sum_range(cursor, "electricity_logs", "co2_kg", date_col or "", user_id, start, end)
+
+    food_kg = 0.0
+    if _table_exists(cursor, "meal_logs"):
+        cols = _table_columns(cursor, "meal_logs")
+        date_col = _pick(cols, ["log_date", "created_at"])
+        food_kg = _sum_range(cursor, "meal_logs", "total_co2", date_col or "", user_id, start, end)
+
+    other_kg = 0.0
+    if _table_exists(cursor, "emission_logs"):
+        cols = _table_columns(cursor, "emission_logs")
+        date_col = _pick(cols, ["log_date", "date", "created_at"])
+        amount_col = _pick(cols, ["other_kg", "other_co2", "other", "co2_kg"])
+        if date_col and amount_col:
+            other_kg = _sum_range(cursor, "emission_logs", amount_col, date_col, user_id, start, end)
+
+    if other_kg == 0.0 and _table_exists(cursor, "user_activity"):
+        cols = _table_columns(cursor, "user_activity")
+        date_col = _pick(cols, ["activity_date", "created_at"])
+        if date_col:
+            other_kg = _sum_range(
+                cursor,
+                "user_activity",
+                "co2_kg",
+                date_col,
+                user_id,
+                start,
+                end,
+                "LOWER(category) NOT IN ('transport', 'electricity', 'food')",
+            )
+
+    total_kg = transport_kg + electricity_kg + food_kg + other_kg
+    return {
+        "log_date": today.isoformat(),
+        "transport_kg": transport_kg,
+        "electricity_kg": electricity_kg,
+        "food_kg": food_kg,
+        "other_kg": other_kg,
+        "total_kg": total_kg,
+        "goal_kg": 270.0 / 30.0,
+        "source_table": "dashboard_aggregates",
+    }
+
+
 def get_emission_factors() -> dict[str, Any]:
     """Load simulator constants from MySQL and return a plain dict."""
     conn = _connect()
@@ -141,96 +257,21 @@ def get_emission_factors() -> dict[str, Any]:
 
 
 def get_baseline_emissions(user_id: int) -> dict[str, Any]:
-    """Return the latest daily emissions snapshot for the simulator page."""
+    """Return the dashboard-aligned source breakdown for the simulator page."""
     conn = _connect()
     cursor = conn.cursor()
     try:
-        baseline: dict[str, Any] | None = None
-
-        if _table_exists(cursor, "daily_emissions"):
-            baseline = _fetch_single_row(
-                cursor,
-                """
-                SELECT
-                    log_date,
-                    COALESCE(transport_kg, 0) AS transport_kg,
-                    COALESCE(electricity_kg, 0) AS electricity_kg,
-                    COALESCE(food_kg, 0) AS food_kg,
-                    GREATEST(
-                        COALESCE(total_kg, 0)
-                        - COALESCE(transport_kg, 0)
-                        - COALESCE(electricity_kg, 0)
-                        - COALESCE(food_kg, 0),
-                        0
-                    ) AS other_kg,
-                    COALESCE(total_kg, 0) AS total_kg,
-                    COALESCE(goal_kg, 270) / 30 AS goal_kg,
-                    'daily_emissions' AS source_table
-                FROM daily_emissions
-                WHERE user_id = %s
-                ORDER BY log_date DESC, id DESC
-                LIMIT 1
-                """,
-                (user_id,),
-            )
-
-        if baseline is None and _table_exists(cursor, "emission_logs"):
-            baseline = _fetch_single_row(
-                cursor,
-                """
-                SELECT
-                    log_date,
-                    COALESCE(transport_kg, 0) AS transport_kg,
-                    COALESCE(electricity_kg, 0) AS electricity_kg,
-                    COALESCE(food_kg, 0) AS food_kg,
-                    GREATEST(
-                        COALESCE(total_kg, 0)
-                        - COALESCE(transport_kg, 0)
-                        - COALESCE(electricity_kg, 0)
-                        - COALESCE(food_kg, 0),
-                        0
-                    ) AS other_kg,
-                    COALESCE(total_kg, 0) AS total_kg,
-                    270 / 30 AS goal_kg,
-                    'emission_logs' AS source_table
-                FROM emission_logs
-                WHERE user_id = %s
-                ORDER BY log_date DESC, id DESC
-                LIMIT 1
-                """,
-                (user_id,),
-            )
-
-        if baseline is None:
-            return {
-                "log_date": date.today().isoformat(),
-                "transport_kg": 0.0,
-                "electricity_kg": 0.0,
-                "food_kg": 0.0,
-                "other_kg": 0.0,
-                "total_kg": 0.0,
-                "goal_kg": 9.0,
-                "source_table": None,
-            }
-
-        transport = _normalize_float(baseline.get("transport_kg"))
-        electricity = _normalize_float(baseline.get("electricity_kg"))
-        food = _normalize_float(baseline.get("food_kg"))
-        other = baseline.get("other_kg")
-        total = _normalize_float(
-            baseline.get("total_kg"),
-            transport + electricity + food + _normalize_float(other),
-        )
-        if other in (None, ""):
-            other = max(0.0, total - transport - electricity - food)
-
+        baseline = _current_source_breakdown(cursor, user_id)
+        missing = [key for key in ("transport_kg", "electricity_kg", "food_kg", "other_kg") if key not in baseline]
+        if missing:
+            logger.warning("Simulator baseline missing categories for user_id=%s: %s", user_id, ", ".join(missing))
         return {
             "log_date": _normalize_date(baseline.get("log_date")),
-            "transport_kg": round(transport, 4),
-            "electricity_kg": round(electricity, 4),
-            "food_kg": round(food, 4),
-            "other_kg": round(_normalize_float(other), 4),
-            "total_kg": round(total, 4),
+            "transport_kg": round(_normalize_float(baseline.get("transport_kg")), 4),
+            "electricity_kg": round(_normalize_float(baseline.get("electricity_kg")), 4),
+            "food_kg": round(_normalize_float(baseline.get("food_kg")), 4),
+            "other_kg": round(_normalize_float(baseline.get("other_kg")), 4),
+            "total_kg": round(_normalize_float(baseline.get("total_kg")), 4),
             "goal_kg": round(_normalize_float(baseline.get("goal_kg"), 9.0), 4),
             "source_table": baseline.get("source_table"),
         }

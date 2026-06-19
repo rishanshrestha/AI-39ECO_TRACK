@@ -1,10 +1,12 @@
 """Pure simulation logic for the Scenario Simulator."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 
 DIET_KEYS = ("meat_heavy", "omnivore", "vegetarian", "vegan")
+logger = logging.getLogger(__name__)
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:
@@ -16,11 +18,26 @@ def _round(value: float, places: int = 2) -> float:
 
 
 def _normalize_baseline(baseline: dict[str, Any]) -> dict[str, float]:
-    transport = float(baseline.get("transport_kg") or 0)
-    electricity = float(baseline.get("electricity_kg") or 0)
-    food = float(baseline.get("food_kg") or 0)
-    other = float(baseline.get("other_kg") or 0)
-    total = float(baseline.get("total_kg") or (transport + electricity + food + other))
+    def _required_float(key: str) -> float:
+        if key not in baseline:
+            logger.warning("Simulator baseline missing category key: %s", key)
+            return 0.0
+        value = baseline.get(key)
+        try:
+            return float(value or 0)
+        except (TypeError, ValueError):
+            logger.warning("Simulator baseline category %s is not numeric: %r", key, value)
+            return 0.0
+
+    transport = _required_float("transport_kg")
+    electricity = _required_float("electricity_kg")
+    food = _required_float("food_kg")
+    other = _required_float("other_kg")
+    try:
+        total = float(baseline.get("total_kg") or (transport + electricity + food + other))
+    except (TypeError, ValueError):
+        logger.warning("Simulator baseline total_kg is not numeric: %r", baseline.get("total_kg"))
+        total = transport + electricity + food + other
     if total <= 0:
         total = transport + electricity + food + other
     if other <= 0 and total > 0:
