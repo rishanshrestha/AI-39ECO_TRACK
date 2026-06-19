@@ -41,6 +41,8 @@
     position: sticky;
     top: 1rem;
     max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 
   .chatbot-brand {
@@ -89,6 +91,13 @@
     gap: 0.75rem;
   }
 
+  .chatbot-sidebar .chatbot-section:last-of-type {
+    position: sticky;
+    bottom: 0;
+    padding-top: 0.5rem;
+    background: linear-gradient(180deg, rgba(13, 17, 24, 0), rgba(13, 17, 24, 0.96) 20%);
+  }
+
   .chatbot-stat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -134,6 +143,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
+    justify-content: flex-end;
   }
 
   .chatbot-chip,
@@ -379,6 +389,11 @@
     box-shadow: 0 18px 44px rgba(15, 23, 32, 0.08);
   }
 
+  [data-theme="light"] .chatbot-sidebar .chatbot-section:last-of-type,
+  body.light-mode .chatbot-sidebar .chatbot-section:last-of-type {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(248, 250, 252, 0.98) 20%);
+  }
+
   @media (max-width: 1100px) {
     .chatbot-layout {
       grid-template-columns: 1fr;
@@ -409,6 +424,11 @@
     .chatbot-header,
     .chatbot-composer {
       padding-inline: 0.9rem;
+    }
+
+    .chatbot-actions {
+      width: 100%;
+      justify-content: flex-start;
     }
 
     .chatbot-message-list {
@@ -501,7 +521,7 @@
       </div>
 
       <div class="chatbot-section">
-        <button type="button" class="chatbot-clear" id="chatbotClear">Clear chat</button>
+        <button type="button" class="chatbot-clear" id="chatbotClear" data-clear-chat>Clear chat</button>
       </div>
     </aside>
 
@@ -547,7 +567,7 @@
   const layout = document.getElementById("chatbotLayout");
   const sidebar = document.getElementById("chatbotSidebar");
   const toggle = document.getElementById("chatbotToggle");
-  const clearButton = document.getElementById("chatbotClear");
+  const clearButtons = Array.from(document.querySelectorAll("[data-clear-chat]"));
   const form = document.getElementById("chatbotForm");
   const input = document.getElementById("chatbotInput");
   const sendButton = document.getElementById("chatbotSend");
@@ -799,7 +819,9 @@
   renderStoredHistory();
 
   toggle?.addEventListener("click", toggleSidebar);
-  clearButton?.addEventListener("click", clearChat);
+  clearButtons.forEach((button) => {
+    button.addEventListener("click", clearChat);
+  });
 
   document.querySelectorAll("[data-prompt]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -824,7 +846,9 @@
   });
 
   resizeInput();
-  window.addEventListener("load", focusComposer, { once: true });
+  if (window.location.hash === "#message-section") {
+    window.addEventListener("load", focusComposer, { once: true });
+  }
 })();
 </script>
 {% endblock %}

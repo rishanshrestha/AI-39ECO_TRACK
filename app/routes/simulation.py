@@ -1,8 +1,8 @@
 from flask import Blueprint, redirect, url_for
 from flask_login import login_required
 
-from app.extensions import csrf
 from app.controllers import simulation_controller
+from app.extensions import csrf
 
 simulation_bp = Blueprint("simulation", __name__)
 

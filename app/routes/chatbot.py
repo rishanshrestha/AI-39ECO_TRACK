@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -476,6 +477,63 @@ def _build_ask_ai_prompt(data: dict[str, Any]) -> str:
     )
 
 
+def _answer_common_ask_ai_questions(message: str, data: dict[str, Any]) -> tuple[str, list[str]] | None:
+    text = message.lower().strip()
+    if not text:
+        return None
+
+    biggest_source = str(data.get("biggest_source_name") or "Transport")
+    biggest_source_kg = _coerce_float(data.get("biggest_source_kg"), 0.0)
+    total_kg = _coerce_float(data.get("total_kg"), 0.0)
+    daily_average = _coerce_float(data.get("daily_average"), 0.0)
+    daily_goal = _coerce_float(data.get("daily_goal"), 10.0)
+    transport_kg = _coerce_float(data.get("transport_kg"), 0.0)
+    electricity_kg = _coerce_float(data.get("electricity_kg"), 0.0)
+    food_kg = _coerce_float(data.get("food_kg"), 0.0)
+    month_progress_pct = _coerce_float(data.get("month_progress_pct"), 0.0)
+    pct_below = _coerce_float(data.get("pct_below"), 0.0)
+
+    if "biggest" in text and "source" in text:
+        reply = (
+            f"Your biggest emission source is {biggest_source} at {biggest_source_kg:.2f} kg CO2 this month. "
+            f"That is the best place to focus first because it is contributing the most to your current footprint."
+        )
+        return reply, _fallback_suggestions(data)
+
+    if "transport" in text and ("reduce" in text or "lower" in text or "cut" in text):
+        reply = (
+            f"Transport is currently at {transport_kg:.2f} kg CO2, so that is a strong place to act. "
+            "Try combining errands into one trip, swapping one short ride for walking or public transport, "
+            "and keeping your vehicle use for the longest trips only."
+        )
+        return reply, [
+            "Combine errands into one trip this week.",
+            "Try one walk or bus trip for a short commute.",
+            "Compare taxi and bus options for the same route.",
+        ]
+
+    if "global average" in text or "above" in text or "compare" in text:
+        comparison = "below" if pct_below > 0 else "at or above"
+        reply = (
+            f"Your footprint is currently {pct_below:.1f}% {comparison} the global average, with {daily_average:.2f} kg CO2/day against a {daily_goal:.2f} kg/day goal. "
+            f"Your monthly footprint is {total_kg:.2f} kg CO2 and your month progress is {month_progress_pct:.1f}%."
+        )
+        return reply, [
+            "Show me the biggest easy win for this month.",
+            "Give me three local actions I can start today.",
+            "Help me lower my daily average by 20%.",
+        ]
+
+    if "summary" in text or "how am i doing" in text or "footprint" in text:
+        reply = (
+            f"Your current monthly footprint is {total_kg:.2f} kg CO2 and your daily average is {daily_average:.2f} kg CO2/day. "
+            f"{biggest_source} is still the largest contributor, so small changes there will have the biggest impact."
+        )
+        return reply, _fallback_suggestions(data)
+
+    return None
+
+
 def _normalize_ask_ai_history(raw_history: Any) -> list[dict[str, list[str]]]:
     if not isinstance(raw_history, list):
         return []
@@ -740,6 +798,11 @@ def ask_ai():
         provided_dashboard = payload.get("dashboard_data")
         dashboard_data = _dashboard_context(user_id, provided_dashboard if isinstance(provided_dashboard, dict) else None)
         history = _normalize_ask_ai_history(payload.get("history"))
+
+        direct_answer = _answer_common_ask_ai_questions(message, dashboard_data)
+        if direct_answer is not None:
+            reply, suggestions = direct_answer
+            return jsonify({"reply": reply, "suggestions": suggestions}), 200
 
         genai.configure(api_key=current_app.config["GEMINI_API_KEY"])
         model = genai.GenerativeModel(

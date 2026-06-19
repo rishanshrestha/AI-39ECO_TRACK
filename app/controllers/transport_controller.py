@@ -9,6 +9,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.controllers import alerts_controller
+from app.controllers import goal_controller
 from app.models.transport_model import (
     get_co2_saved,
     insert_transport_log,
@@ -328,6 +329,11 @@ def log_transport():
         refresh_monthly_summary(current_user.id, today.year, today.month)
     except Exception:
         current_app.logger.exception("Failed to refresh monthly summary after transport log")
+
+    try:
+        goal_controller.build_progress_payload(current_user.id, award_badges=True)
+    except Exception:
+        current_app.logger.exception("Failed to refresh goal badges after transport log")
 
     return jsonify(
         {

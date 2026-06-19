@@ -13,33 +13,227 @@ from app.controllers import alerts_controller
 from app.extensions import mysql
 
 
+SEVERITY_PALETTE = {
+    "good": "#4FA98C",
+    "moderate": "#D4A33C",
+    "sensitive": "#C97A3D",
+    "unhealthy": "#B5483F",
+    "hazardous": "#7A3550",
+}
+
+AQI_SEVERITY_RULES = [
+    {"upper": 50, "key": "good", "label": "Good", "chip_label": "Good", "pct_range": (0, 18)},
+    {"upper": 100, "key": "moderate", "label": "Moderate", "chip_label": "Moderate", "pct_range": (18, 36)},
+    {"upper": 150, "key": "sensitive", "label": "Unhealthy for sensitive groups", "chip_label": "Sensitive groups", "pct_range": (36, 58)},
+    {"upper": 200, "key": "unhealthy", "label": "Unhealthy", "chip_label": "Unhealthy", "pct_range": (58, 82)},
+    {"upper": 300, "key": "hazardous", "label": "Hazardous", "chip_label": "Hazardous", "pct_range": (82, 100)},
+]
+
+POLLUTANT_SEVERITY_RULES = {
+    "pm25": [
+        {"upper": 12, "key": "good", "label": "Good", "chip_label": "Good", "pct_range": (8, 18)},
+        {"upper": 35.4, "key": "moderate", "label": "Moderate", "chip_label": "Moderate", "pct_range": (18, 34)},
+        {"upper": 55.4, "key": "sensitive", "label": "Unhealthy for sensitive groups", "chip_label": "Sensitive groups", "pct_range": (34, 56)},
+        {"upper": 150.4, "key": "unhealthy", "label": "Unhealthy", "chip_label": "Unhealthy", "pct_range": (56, 82)},
+        {"upper": 9999, "key": "hazardous", "label": "Hazardous", "chip_label": "Hazardous", "pct_range": (82, 98)},
+    ],
+    "pm10": [
+        {"upper": 54, "key": "good", "label": "Good", "chip_label": "Good", "pct_range": (8, 18)},
+        {"upper": 154, "key": "moderate", "label": "Moderate", "chip_label": "Moderate", "pct_range": (18, 34)},
+        {"upper": 254, "key": "sensitive", "label": "Unhealthy for sensitive groups", "chip_label": "Sensitive groups", "pct_range": (34, 56)},
+        {"upper": 354, "key": "unhealthy", "label": "Unhealthy", "chip_label": "Unhealthy", "pct_range": (56, 82)},
+        {"upper": 9999, "key": "hazardous", "label": "Hazardous", "chip_label": "Hazardous", "pct_range": (82, 98)},
+    ],
+    "o3": [
+        {"upper": 54, "key": "good", "label": "Good", "chip_label": "Good", "pct_range": (8, 18)},
+        {"upper": 70, "key": "moderate", "label": "Moderate", "chip_label": "Moderate", "pct_range": (18, 34)},
+        {"upper": 85, "key": "sensitive", "label": "Unhealthy for sensitive groups", "chip_label": "Sensitive groups", "pct_range": (34, 56)},
+        {"upper": 105, "key": "unhealthy", "label": "Unhealthy", "chip_label": "Unhealthy", "pct_range": (56, 82)},
+        {"upper": 9999, "key": "hazardous", "label": "Hazardous", "chip_label": "Hazardous", "pct_range": (82, 98)},
+    ],
+    "no2": [
+        {"upper": 53, "key": "good", "label": "Good", "chip_label": "Good", "pct_range": (8, 18)},
+        {"upper": 100, "key": "moderate", "label": "Moderate", "chip_label": "Moderate", "pct_range": (18, 34)},
+        {"upper": 360, "key": "sensitive", "label": "Unhealthy for sensitive groups", "chip_label": "Sensitive groups", "pct_range": (34, 56)},
+        {"upper": 649, "key": "unhealthy", "label": "Unhealthy", "chip_label": "Unhealthy", "pct_range": (56, 82)},
+        {"upper": 9999, "key": "hazardous", "label": "Hazardous", "chip_label": "Hazardous", "pct_range": (82, 98)},
+    ],
+}
+
+
 # ─── AQI level helpers ───────────────────────────────────────────────────────
 
+def _severity_from_rules(value: Any, rules: list[dict[str, Any]], scale_max: float | None = None) -> dict[str, Any]:
+    numeric = _coerce_float(value, 0.0)
+    previous_upper = 0.0
+
+    for rule in rules:
+        if numeric <= float(rule["upper"]):
+            low_pct, high_pct = rule["pct_range"]
+            span = max(float(rule["upper"]) - previous_upper, 0.0001)
+            ratio = min(1.0, max(0.0, (numeric - previous_upper) / span))
+            pct = round(low_pct + (high_pct - low_pct) * ratio, 1)
+            return {
+                "key": rule["key"],
+                "label": rule["label"],
+                "chip_label": rule["chip_label"],
+                "color": SEVERITY_PALETTE[rule["key"]],
+                "pct": pct,
+                "value": round(numeric, 1),
+            }
+        previous_upper = float(rule["upper"])
+
+    last = rules[-1]
+    return {
+        "key": last["key"],
+        "label": last["label"],
+        "chip_label": last["chip_label"],
+        "color": SEVERITY_PALETTE[last["key"]],
+        "pct": 100.0 if scale_max is None else round(min(100.0, max(0.0, (numeric / scale_max) * 100.0)), 1),
+        "value": round(numeric, 1),
+    }
+
+
+def get_severity(value: Any, kind: str) -> dict[str, Any]:
+    if kind == "aqi":
+        return _severity_from_rules(value, AQI_SEVERITY_RULES, scale_max=300.0)
+    rules = POLLUTANT_SEVERITY_RULES.get(kind)
+    if not rules:
+        return {
+            "key": "good",
+            "label": "Good",
+            "chip_label": "Good",
+            "color": SEVERITY_PALETTE["good"],
+            "pct": 10.0,
+            "value": round(_coerce_float(value, 0.0), 1),
+        }
+    scale_max = float(rules[-2]["upper"]) if len(rules) > 1 else float(rules[-1]["upper"])
+    return _severity_from_rules(value, rules, scale_max=scale_max)
+
+
 def get_aqi_level(aqi: int) -> dict:
-    if aqi <= 50:
-        return {"label": "Good",                    "color": "#00c853", "glow": "#00c85322", "pct": 10}
-    if aqi <= 100:
-        return {"label": "Moderate",                "color": "#ffd600", "glow": "#ffd60022", "pct": 30}
-    if aqi <= 150:
-        return {"label": "Unhealthy for Sensitive", "color": "#ff9800", "glow": "#ff980022", "pct": 43}
-    if aqi <= 200:
-        return {"label": "Unhealthy",               "color": "#f44336", "glow": "#f4433622", "pct": 65}
-    if aqi <= 300:
-        return {"label": "Very Unhealthy",          "color": "#9c27b0", "glow": "#9c27b022", "pct": 82}
-    return     {"label": "Hazardous",               "color": "#7b1fa2", "glow": "#7b1fa222", "pct": 95}
+    severity = get_severity(aqi, "aqi")
+    return {
+        "label": severity["label"],
+        "color": severity["color"],
+        "glow": severity["color"],
+        "pct": severity["pct"],
+        "chip_label": severity["chip_label"],
+    }
 
 
 def get_pollutant_level(pollutant: str, value: float) -> tuple[str, int]:
-    thresholds: dict[str, list[tuple]] = {
-        "pm25": [(12, "#00c853", 15), (35, "#ffd600", 35), (55, "#ff9800", 55), (150, "#f44336", 75), (999, "#9c27b0", 95)],
-        "pm10": [(54, "#00c853", 15), (154, "#ffd600", 40), (254, "#ff9800", 60), (354, "#f44336", 80), (999, "#9c27b0", 95)],
-        "o3":   [(54, "#00c853", 20), (70,  "#ffd600", 40), (85,  "#ff9800", 55), (105, "#f44336", 75), (999, "#9c27b0", 95)],
-        "no2":  [(53, "#00c853", 15), (100, "#ffd600", 35), (360, "#ff9800", 60), (649, "#f44336", 80), (999, "#9c27b0", 95)],
+    severity = get_severity(value, pollutant)
+    return severity["color"], int(round(severity["pct"]))
+
+
+def _build_pollutant_valley(aqi_data: dict[str, Any]) -> dict[str, Any]:
+    metric_specs = [
+        ("pm25", "PM2.5", "μg/m³"),
+        ("pm10", "PM10", "μg/m³"),
+        ("o3", "O3", "ppb"),
+        ("no2", "NO2", "ppb"),
+    ]
+    width = 720
+    height = 220
+    baseline = 160
+    amplitude = 108
+    start_x = 90
+    step = 180
+    points: list[dict[str, Any]] = []
+
+    for index, (key, name, unit) in enumerate(metric_specs):
+        severity = get_severity(aqi_data.get(key, 0), key)
+        x = start_x + (index * step)
+        y = round(baseline - ((severity["pct"] / 100.0) * amplitude), 1)
+        points.append(
+            {
+                "key": key,
+                "name": name,
+                "unit": unit,
+                "value": severity["value"],
+                "display_value": f"{severity['value']:.1f}".rstrip("0").rstrip("."),
+                "color": severity["color"],
+                "label": severity["label"],
+                "chip_label": severity["chip_label"],
+                "x": x,
+                "y": y,
+                "value_x": x,
+                "value_y": max(28, y - 16),
+                "label_x": x,
+                "label_y": baseline + 26,
+                "severity_pct": severity["pct"],
+            }
+        )
+
+    return {
+        "width": width,
+        "height": height,
+        "baseline": baseline,
+        "polyline_points": " ".join(f"{point['x']},{point['y']}" for point in points),
+        "points": points,
     }
-    for thresh, color, pct in thresholds.get(pollutant, []):
-        if value <= thresh:
-            return color, pct
-    return "#9c27b0", 95
+
+
+def _build_aqi_dashboard_view(aqi_data: dict[str, Any]) -> dict[str, Any]:
+    aqi_severity = get_severity(aqi_data.get("aqi", 0), "aqi")
+    aqi_value = _coerce_float(aqi_data.get("aqi", 0), 0.0)
+    aqi_meter_pct = round(min(100.0, max(0.0, (aqi_value / 300.0) * 100.0)), 1)
+    meter_width = 1000
+    meter_left = 60
+    meter_right = 940
+    meter_x = round(meter_left + ((aqi_meter_pct / 100.0) * (meter_right - meter_left)), 1)
+    pollutant_valley = _build_pollutant_valley(aqi_data)
+
+    return {
+        "location": "Kathmandu, Nepal",
+        "live_badge": "Live - updates every min",
+        "aqi": {
+            "value": int(round(aqi_value)),
+            "severity_key": aqi_severity["key"],
+            "severity_label": aqi_severity["label"],
+            "severity_chip": aqi_severity["chip_label"],
+            "severity_color": aqi_severity["color"],
+            "marker_pct": aqi_meter_pct,
+            "marker_x": meter_x,
+        },
+        "weather": {
+            "temperature": round(_coerce_float(aqi_data.get("temp"), 0.0)),
+            "temperature_display": f"{round(_coerce_float(aqi_data.get('temp'), 0.0))}",
+            "temperature_raw": _coerce_float(aqi_data.get("temp"), 0.0),
+            "note": str(aqi_data.get("weather_note") or "Local station estimate"),
+            "city": str(aqi_data.get("weather_city") or aqi_data.get("city") or "Kathmandu, Nepal"),
+            "humidity": _coerce_float(aqi_data.get("humidity"), 0.0),
+            "wind": _coerce_float(aqi_data.get("wind"), 0.0),
+            "rain": _coerce_float(aqi_data.get("rain"), 0.0),
+            "updated": str(aqi_data.get("weather_updated") or aqi_data.get("updated") or "N/A"),
+            "source": str(aqi_data.get("weather_source") or "AQI station data"),
+        },
+        "pollutants": pollutant_valley["points"],
+        "valley": pollutant_valley,
+        "advisory": [
+            {
+                "icon": "mask",
+                "title": "Wear a mask",
+                "subtitle": "Use an FFP2 or surgical mask outdoors.",
+            },
+            {
+                "icon": "walk",
+                "title": "Limit exposure",
+                "subtitle": "Keep outdoor time short during peak hours.",
+            },
+            {
+                "icon": "home",
+                "title": "Seal indoor air",
+                "subtitle": "Keep windows closed when traffic peaks.",
+            },
+            {
+                "icon": "wind",
+                "title": "Use air filtration",
+                "subtitle": "Run a HEPA purifier if one is available.",
+            },
+        ],
+    }
 
 
 # ─── MySQL aqi_cache helpers ─────────────────────────────────────────────────
@@ -78,7 +272,7 @@ def _read_cache(city: str) -> dict | None:
         cur.close()
     if not row:
         return None
-    if datetime.utcnow() - row["fetched_at"] >= timedelta(hours=1):
+    if datetime.utcnow() - row["fetched_at"] >= timedelta(minutes=10):
         return None
     data_val = row["data"]
     return data_val if isinstance(data_val, dict) else json.loads(data_val)
@@ -122,7 +316,12 @@ def _weather_query_city(raw_city: str) -> str:
 
 
 def _refresh_weather_snapshot(aqi_data: dict) -> dict:
-    api_key = current_app.config.get("WEATHER_API_KEY", "")
+    api_key = (
+        current_app.config.get("WEATHER_API_KEY")
+        or current_app.config.get("OWM_API_KEY")
+        or current_app.config.get("OPENWEATHER_API_KEY")
+        or ""
+    )
     city_query = _weather_query_city(str(aqi_data.get("city", "kathmandu")))
 
     # Default metadata shown when weather API is unavailable.
@@ -171,6 +370,7 @@ def _refresh_weather_snapshot(aqi_data: dict) -> dict:
         aqi_data["weather_city"] = f"{city_name}, {country}" if country else city_name
         aqi_data["weather_source"] = "OpenWeather"
         aqi_data["weather_note"] = weather_desc.title()
+        aqi_data["weather_live"] = True
     except Exception as exc:
         print(f"[AQI] weather refresh failed: {exc}")
 
@@ -190,46 +390,44 @@ def aqi_live() -> str:
 
     _ensure_cache_table()
 
-    # 1. Try 1-hour MySQL cache
-    aqi_data: dict | None = _read_cache(city)
-    if aqi_data and aqi_data.get("source") == "live":
-        # Keep chart dates fresh even when serving from cache.
-        aqi_data["history"] = _build_live_history(int(aqi_data.get("aqi", 0)))
+    aqi_data: dict | None = None
 
-    # 2. Live WAQI fetch
+    # 1. Live WAQI fetch first
+    try:
+        resp = requests.get(
+            f"https://api.waqi.info/feed/{city}/?token={token}",
+            timeout=8,
+        )
+        raw = resp.json()
+        if raw.get("status") != "ok":
+            raise ValueError(f"WAQI status: {raw.get('status')}")
+        d = raw["data"]
+        base_aqi = int(d["aqi"])
+        history = _build_live_history(base_aqi)
+        aqi_data = {
+            "aqi":      base_aqi,
+            "pm25":     d["iaqi"].get("pm25", {}).get("v", "N/A"),
+            "pm10":     d["iaqi"].get("pm10", {}).get("v", "N/A"),
+            "o3":       d["iaqi"].get("o3",   {}).get("v", "N/A"),
+            "no2":      d["iaqi"].get("no2",  {}).get("v", "N/A"),
+            "temp":     d["iaqi"].get("t",    {}).get("v", "N/A"),
+            "humidity": d["iaqi"].get("h",    {}).get("v", "N/A"),
+            "wind":     d["iaqi"].get("w",    {}).get("v", "N/A"),
+            "rain":     d["iaqi"].get("r",    {}).get("v", 0),
+            "city":     d["city"]["name"],
+            "updated":  d["time"]["s"],
+            "source":   "live",
+            "history":  history,
+        }
+        _write_cache(city, aqi_data)
+    except Exception as exc:
+        print(f"[AQI] fetch failed: {exc}")
+
+    # 2. Fall back to recent cache only if live fetch fails.
     if not aqi_data:
-        try:
-            resp = requests.get(
-                f"https://api.waqi.info/feed/{city}/?token={token}",
-                timeout=6,
-            )
-            print("WAQI status:", resp.status_code)
-            print("WAQI response:", resp.text[:300])
-            raw = resp.json()
-            if raw.get("status") != "ok":
-                raise ValueError(f"WAQI status: {raw.get('status')}")
-            d = raw["data"]
-            base_aqi = int(d["aqi"])
-            history = _build_live_history(base_aqi)
-            aqi_data = {
-                "aqi":      base_aqi,
-                "pm25":     d["iaqi"].get("pm25", {}).get("v", "N/A"),
-                "pm10":     d["iaqi"].get("pm10", {}).get("v", "N/A"),
-                "o3":       d["iaqi"].get("o3",   {}).get("v", "N/A"),
-                "no2":      d["iaqi"].get("no2",  {}).get("v", "N/A"),
-                "temp":     d["iaqi"].get("t",    {}).get("v", "N/A"),
-                "humidity": d["iaqi"].get("h",    {}).get("v", "N/A"),
-                "wind":     d["iaqi"].get("w",    {}).get("v", "N/A"),
-                "rain":     d["iaqi"].get("r",    {}).get("v", 0),
-                "city":     d["city"]["name"],
-                "updated":  d["time"]["s"],
-                "source":   "live",
-                "history":  history,
-            }
-            _write_cache(city, aqi_data)
-        except Exception as exc:
-            print(f"[AQI] fetch failed: {exc}")
-            aqi_data = None
+        aqi_data = _read_cache(city)
+        if aqi_data and aqi_data.get("source") == "live":
+            aqi_data["history"] = _build_live_history(int(aqi_data.get("aqi", 0)))
 
     # 3. Fallback mock
     if not aqi_data:
@@ -256,6 +454,7 @@ def aqi_live() -> str:
             "updated":  date.today().strftime("%b %d, %Y"),
             "source":   "fallback",
             "history":  fallback_history,
+            "weather_live": False,
         }
 
     # 4. Enrich with level + per-pollutant colours
@@ -277,4 +476,4 @@ def aqi_live() -> str:
         except Exception:
             pass
 
-    return render_template("environment/aqi.html", aqi=aqi_data)
+    return render_template("environment/aqi.html", aqi=aqi_data, aqi_view=_build_aqi_dashboard_view(aqi_data))
