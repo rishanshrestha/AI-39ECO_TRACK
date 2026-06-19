@@ -666,7 +666,6 @@ def create_app():
     from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
     from app.routes.forecast import forecast_bp
-    from app.routes.prediction import prediction_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
     from app.routes.goals import goals_bp
@@ -691,7 +690,6 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(forecast_bp)
-    app.register_blueprint(prediction_bp)
     app.register_blueprint(weather_bp)
     app.register_blueprint(goals_bp)
     app.register_blueprint(electricity_bp)
@@ -731,6 +729,7 @@ def create_app():
             "static_version": app.config.get("STATIC_VERSION", "dev"),
             "current_user": current_user,
             "unread_count": unread_count,
+            "active_alerts": unread_count,
         }
 
     @app.after_request

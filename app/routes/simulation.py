@@ -32,6 +32,12 @@ def goals():
     return render_template("simulation/goals.html", goals=MOCK_GOALS)
 
 
+@simulation_bp.route("/simulator")
+def simulator():
+    # Keep the legacy sidebar endpoint working by serving the same goals view.
+    return render_template("simulation/goals.html", goals=MOCK_GOALS)
+
+
 @simulation_bp.route("/goals/create", methods=["GET", "POST"])
 def create_goal():
 

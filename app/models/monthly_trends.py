@@ -346,10 +346,7 @@ def _raw_month_totals(cursor, user_id: int, month_value: date) -> dict[str, floa
         columns = _table_columns(cursor, "transport_logs")
         date_expr = _date_expr(columns, ("trip_date", "date", "logged_at", "created_at"))
         if date_expr:
-            if _has_rows_in_range(cursor, "transport_logs", date_expr, user_id, start, end):
-                totals["transport"] = _sum_in_range(cursor, "transport_logs", date_expr, user_id, start, end)
-            elif _table_exists(cursor, "emission_logs"):
-                totals["transport"] = 0.0
+            totals["transport"] = _sum_in_range(cursor, "transport_logs", date_expr, user_id, start, end)
     if totals["transport"] <= 0 and _table_exists(cursor, "emission_logs"):
         columns = _table_columns(cursor, "emission_logs")
         if "transport_kg" in columns:
@@ -368,10 +365,7 @@ def _raw_month_totals(cursor, user_id: int, month_value: date) -> dict[str, floa
         columns = _table_columns(cursor, "electricity_logs")
         date_expr = _date_expr(columns, ("logged_at", "created_at"))
         if date_expr:
-            if _has_rows_in_range(cursor, "electricity_logs", date_expr, user_id, start, end):
-                totals["electricity"] = _sum_in_range(cursor, "electricity_logs", date_expr, user_id, start, end)
-            elif _table_exists(cursor, "emission_logs"):
-                totals["electricity"] = 0.0
+            totals["electricity"] = _sum_in_range(cursor, "electricity_logs", date_expr, user_id, start, end)
     if totals["electricity"] <= 0 and _table_exists(cursor, "emission_logs"):
         columns = _table_columns(cursor, "emission_logs")
         if "electricity_kg" in columns:
@@ -386,11 +380,53 @@ def _raw_month_totals(cursor, user_id: int, month_value: date) -> dict[str, floa
             row = cursor.fetchone() or {}
             totals["electricity"] = _to_float(row.get("total"))
 
+    if _table_exists(cursor, "meal_logs"):
+        columns = _table_columns(cursor, "meal_logs")
+        date_expr = _date_expr(columns, ("log_date", "created_at"))
+        if date_expr and "total_co2" in columns:
+            cursor.execute(
+                f"""
+                SELECT COALESCE(SUM(total_co2), 0) AS total
+                FROM meal_logs
+                WHERE user_id = %s
+                  AND {date_expr} >= %s
+                  AND {date_expr} < %s
+                """,
+                (user_id, start, end),
+            )
+            row = cursor.fetchone() or {}
+            totals["food"] = _to_float(row.get("total"))
+    if totals["food"] <= 0 and _table_exists(cursor, "user_activity"):
+        columns = _table_columns(cursor, "user_activity")
+        date_expr = _date_expr(columns, ("activity_date", "created_at"))
+        if date_expr and "category" in columns:
+            if _has_rows_in_range(cursor, "user_activity", date_expr, user_id, start, end, "LOWER(category) = 'food'"):
+                cursor.execute(
+                    f"""
+                    SELECT COALESCE(SUM(co2_kg), 0) AS total
+                    FROM user_activity
+                    WHERE user_id = %s
+                      AND {date_expr} >= %s
+                      AND {date_expr} < %s
+                      AND LOWER(category) = 'food'
+                    """,
+                    (user_id, start, end),
+                )
+                row = cursor.fetchone() or {}
+                totals["food"] = _to_float(row.get("total"))
     if _table_exists(cursor, "user_activity"):
         columns = _table_columns(cursor, "user_activity")
         date_expr = _date_expr(columns, ("activity_date", "created_at"))
         if date_expr and "category" in columns:
-            if _has_rows_in_range(cursor, "user_activity", date_expr, user_id, start, end, "LOWER(category) IN ('food', 'other')"):
+            if _has_rows_in_range(
+                cursor,
+                "user_activity",
+                date_expr,
+                user_id,
+                start,
+                end,
+                "LOWER(category) NOT IN ('transport', 'electricity', 'food')",
+            ):
                 cursor.execute(
                     f"""
                     SELECT LOWER(category) AS category, COALESCE(SUM(co2_kg), 0) AS total
@@ -398,7 +434,7 @@ def _raw_month_totals(cursor, user_id: int, month_value: date) -> dict[str, floa
                     WHERE user_id = %s
                       AND {date_expr} >= %s
                       AND {date_expr} < %s
-                      AND LOWER(category) IN ('food', 'other')
+                      AND LOWER(category) NOT IN ('transport', 'electricity', 'food')
                     GROUP BY LOWER(category)
                     """,
                     (user_id, start, end),
@@ -406,23 +442,44 @@ def _raw_month_totals(cursor, user_id: int, month_value: date) -> dict[str, floa
                 for row in cursor.fetchall() or []:
                     category = str(row.get("category") or "").lower()
                     if category in totals:
-                        totals[category] += _to_float(row.get("total"))
+                        totals[category] = max(totals[category], _to_float(row.get("total")))
 
-    if _table_exists(cursor, "emission_logs"):
+    if totals["other"] <= 0 and _table_exists(cursor, "emission_logs"):
         columns = _table_columns(cursor, "emission_logs")
-        if "food_kg" in columns:
+        other_amount = _first_available(columns, ("other_kg", "other_co2", "other", "co2_kg"))
+        date_expr = _date_expr(columns, ("log_date", "date", "created_at"))
+        if date_expr and other_amount:
             cursor.execute(
-                """
-                SELECT COALESCE(SUM(food_kg), 0) AS total
+                f"""
+                SELECT COALESCE(SUM(`{other_amount}`), 0) AS total
                 FROM emission_logs
-                WHERE user_id = %s AND log_date >= %s AND log_date < %s
+                WHERE user_id = %s
+                  AND {date_expr} >= %s
+                  AND {date_expr} < %s
                 """,
                 (user_id, start, end),
             )
             row = cursor.fetchone() or {}
-            if totals["food"] <= 0:
-                totals["food"] = _to_float(row.get("total"))
+            totals["other"] = _to_float(row.get("total"))
+    if totals["other"] <= 0 and _table_exists(cursor, "user_activity"):
+        columns = _table_columns(cursor, "user_activity")
+        date_expr = _date_expr(columns, ("activity_date", "created_at"))
+        if date_expr and "category" in columns:
+            cursor.execute(
+                f"""
+                SELECT COALESCE(SUM(co2_kg), 0) AS total
+                FROM user_activity
+                WHERE user_id = %s
+                  AND {date_expr} >= %s
+                  AND {date_expr} < %s
+                  AND LOWER(category) NOT IN ('transport', 'electricity', 'food')
+                """,
+                (user_id, start, end),
+            )
+            row = cursor.fetchone() or {}
+            totals["other"] = _to_float(row.get("total"))
 
+    totals["food"] = max(0.0, totals["food"])
     totals["other"] = max(0.0, totals["other"])
     return totals
 
@@ -591,6 +648,45 @@ def _fetch_summary_month_rows(cursor, user_id: int, start_month: date, end_month
     return dict(month_rows)
 
 
+def _fetch_daily_month_rows(cursor, user_id: int, start_month: date, end_month: date) -> dict[tuple[int, int], dict[str, float]]:
+    if not _table_exists(cursor, "daily_emissions"):
+        return {}
+
+    cursor.execute(
+        """
+        SELECT
+            YEAR(`date`) AS year,
+            MONTH(`date`) AS month,
+            COALESCE(SUM(transport_kg), 0) AS transport_kg,
+            COALESCE(SUM(electricity_kg), 0) AS electricity_kg,
+            COALESCE(SUM(food_kg), 0) AS food_kg,
+            COALESCE(SUM(other_kg), 0) AS other_kg
+        FROM daily_emissions
+        WHERE user_id = %s
+          AND `date` >= %s
+          AND `date` < DATE_ADD(%s, INTERVAL 1 MONTH)
+        GROUP BY YEAR(`date`), MONTH(`date`)
+        ORDER BY year, month
+        """,
+        (user_id, start_month, end_month),
+    )
+
+    month_rows: dict[tuple[int, int], dict[str, float]] = {}
+    for row in cursor.fetchall() or []:
+        key = (int(row.get("year") or 0), int(row.get("month") or 0))
+        transport = _to_float(row.get("transport_kg"))
+        electricity = _to_float(row.get("electricity_kg"))
+        food = _to_float(row.get("food_kg"))
+        other = _to_float(row.get("other_kg"))
+        month_rows[key] = {
+            "transport": transport,
+            "electricity": electricity,
+            "food": food,
+            "other": other,
+        }
+    return month_rows
+
+
 def _assemble_rows(
     cursor,
     user_id: int,
@@ -599,12 +695,18 @@ def _assemble_rows(
     period_key, period_months, start_month, end_month = _period_window(period)
     goal_kg = _fetch_goal_kg(cursor, user_id)
     cached_rows = _fetch_cached_month_rows(cursor, user_id, start_month, end_month)
+    daily_rows = _fetch_daily_month_rows(cursor, user_id, start_month, end_month)
 
     rows: list[dict[str, Any]] = []
     for offset in range(period_months):
         month_value = _add_months(start_month, offset)
         month_key = (month_value.year, month_value.month)
-        month_totals = cached_rows.get(month_key)
+        month_totals = daily_rows.get(month_key)
+        if month_totals is None or (
+            sum(_to_float(month_totals.get(category)) for category in CATEGORIES) <= 0
+            and cached_rows.get(month_key)
+        ):
+            month_totals = cached_rows.get(month_key)
         if month_totals is None:
             month_totals = _raw_month_totals(cursor, user_id, month_value)
 

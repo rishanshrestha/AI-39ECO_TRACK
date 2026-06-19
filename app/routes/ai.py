@@ -15,11 +15,6 @@ def insights_page():
     return ai_controller.insights()
 
 
-@ai_bp.get("/prediction")
-def prediction():
-    return ai_controller.prediction()
-
-
 @ai_bp.get("/forecast")
 def forecast():
     return ai_controller.forecast()
