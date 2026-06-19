@@ -10,7 +10,7 @@
 
   <label class="search" aria-label="Search">
     <span class="msr search-icon" aria-hidden="true">search</span>
-    <input placeholder="Search activities, insights, reports...">
+    <input id="topbar-search-input" placeholder="Search activities, insights, reports..." autocomplete="off" spellcheck="false">
   </label>
 
   <div class="topbar-actions">
@@ -29,19 +29,48 @@
       </svg>
     </button>
 
-    <button class="notif-btn" aria-label="Notifications" type="button">
+    <a class="notif-btn" href="{{ url_for('alerts.alerts') }}" aria-label="Notifications" data-alerts-link="true">
       <svg class="notif-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
       </svg>
-      {% if active_alerts|default(0) > 0 %}
-        <span class="notif-badge">{{ active_alerts }}</span>
-      {% endif %}
-    </button>
+      <span class="notif-badge" id="topbarAlertsBadge" style="{% if active_alerts|default(0) <= 0 %}display:none;{% endif %}">{{ active_alerts|default(0) }}</span>
+    </a>
 
-    <button class="ask-ai-btn" onclick="openAIChat()" type="button">
+    <button class="ask-ai-btn" onclick="window.location.href='/chatbot#message-section'; return false;" type="button">
       <span class="ai-spark" aria-hidden="true">✦</span>
       <span>Ask AI</span>
     </button>
   </div>
 </header>
+<script>
+(function () {
+  const badge = document.getElementById('topbarAlertsBadge');
+  if (!badge) return;
+
+  const applyCounts = (payload) => {
+    const unread = Number(payload?.unread || 0);
+    const high = Number(payload?.high_severity || 0);
+    badge.textContent = String(unread);
+    badge.style.display = unread > 0 ? '' : 'none';
+    badge.classList.remove('high', 'amber');
+    if (unread > 0) {
+      badge.classList.add(high > 0 ? 'high' : 'amber');
+    }
+  };
+
+  const refreshBadge = async () => {
+    try {
+      const response = await fetch('/alerts/count', { credentials: 'same-origin' });
+      if (!response.ok) return;
+      applyCounts(await response.json());
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  refreshBadge();
+  setInterval(refreshBadge, 60000);
+  window.addEventListener('alerts:changed', refreshBadge);
+})();
+</script>

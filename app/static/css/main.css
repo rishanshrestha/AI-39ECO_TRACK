@@ -115,6 +115,20 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   background:linear-gradient(90deg, rgba(97,117,151,.33), rgba(97,117,151,.15));
   box-shadow:inset 2px 0 0 var(--primary), 0 0 0 1px rgba(34,197,94,.2);
 }
+.nav-group--plain .nav-item{
+  background:transparent;
+  border:1px solid transparent;
+  box-shadow:none;
+}
+.nav-group--plain .nav-item:hover{
+  background:rgba(255,255,255,.04);
+  box-shadow:none;
+}
+.nav-group--plain .nav-item.active{
+  background:rgba(97,117,151,.18);
+  box-shadow:inset 2px 0 0 var(--primary);
+  border-color:rgba(34,197,94,.12);
+}
 .nav-icon{width:20px;text-align:center;font-size:18px;flex:0 0 20px;color:#c0cfdf}
 .nav-label{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav-tooltip{
@@ -324,7 +338,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   padding:30px;
   margin-bottom:24px;
   display:grid;
-  grid-template-columns:minmax(0,2fr) minmax(220px,1fr);
+  grid-template-columns:minmax(0,1.8fr) minmax(210px,260px);
   gap:22px;
   align-items:center;
 }
@@ -390,40 +404,55 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 }
 
 .score-widget{
+  position:relative;
   display:grid;
   justify-items:center;
-  gap:10px;
+  gap:8px;
+  min-width:210px;
+  padding:8px 0 0;
+  border-radius:0;
   background:transparent;
+  border:0;
+  box-shadow:none;
+  overflow:hidden;
+  justify-self:end;
+  align-self:center;
+}
+.score-widget::before{
+  content:none;
 }
 .score-ring-wrap{
   position:relative;
-  width:170px;
-  height:170px;
+  width:156px;
+  height:156px;
   display:grid;
   place-items:center;
 }
 .score-ring-wrap::before{
   content:"";
   position:absolute;
-  inset:-16px;
+  inset:-10px;
   border-radius:999px;
-  background:radial-gradient(circle, rgba(74,222,128,.24) 0%, rgba(74,222,128,.12) 40%, rgba(74,222,128,0) 72%);
-  filter:blur(2px);
+  background:radial-gradient(circle, rgba(74,222,128,.12) 0%, rgba(74,222,128,.05) 42%, rgba(74,222,128,0) 74%);
+  filter:blur(4px);
   pointer-events:none;
 }
+.score-ring-wrap::after{
+  content:none;
+}
 .score-ring{
-  width:170px;
-  height:170px;
+  width:156px;
+  height:156px;
   transform:rotate(-90deg);
   position:relative;
   z-index:1;
 }
 .ring-track{
-  stroke:rgba(255,255,255,.12);
+  stroke:rgba(148,163,184,.18);
   stroke-width:8;
 }
 .ring-fill{
-  stroke:#00e676;
+  stroke:#39e27f;
   stroke-width:8;
   stroke-linecap:round;
   transition:stroke-dashoffset .7s ease;
@@ -439,20 +468,26 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   z-index:2;
 }
 .ring-score{
-  font-size:46px;
+  font-size:30px;
   font-weight:800;
   letter-spacing:-.03em;
-  color:var(--text);
+  color:#f4faf6;
 }
 .ring-denom{
-  margin-top:2px;
-  font-size:14px;
-  color:var(--muted);
+  margin-top:3px;
+  font-size:11px;
+  color:#9fb0bf;
+  letter-spacing:.08em;
+  text-transform:uppercase;
 }
 .ring-caption{
-  font-size:11px;
-  letter-spacing:.18em;
-  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.22em;
+  color:#9aa9ba;
+  text-transform:uppercase;
+  text-align:center;
+  line-height:1.2;
 }
 
 .metric-grid{
@@ -467,6 +502,37 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 }
 .metric-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .mini-pill{
+
+[data-theme="light"] .score-widget,
+body.light-mode .score-widget{
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+[data-theme="light"] .score-ring-wrap::before,
+body.light-mode .score-ring-wrap::before{
+  background:radial-gradient(circle, rgba(74,222,128,.09) 0%, rgba(74,222,128,.04) 42%, rgba(74,222,128,0) 76%);
+}
+[data-theme="light"] .ring-track,
+body.light-mode .ring-track{
+  stroke:rgba(148,163,184,.18);
+}
+[data-theme="light"] .ring-fill,
+body.light-mode .ring-fill{
+  stroke:#16c964;
+}
+[data-theme="light"] .ring-score,
+body.light-mode .ring-score{
+  color:#0f172a;
+}
+[data-theme="light"] .ring-caption,
+body.light-mode .ring-caption{
+  color:#64748b;
+}
+[data-theme="light"] .ring-denom,
+body.light-mode .ring-denom{
+  color:#64748b;
+}
   display:inline-flex;
   padding:3px 8px;
   margin-left:8px;

@@ -43,6 +43,29 @@ CREATE TABLE IF NOT EXISTS emission_logs (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS electricity_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  appliance_name VARCHAR(100) NOT NULL,
+  power_watts INT NOT NULL,
+  duration_hours DECIMAL(8,2) NOT NULL,
+  num_units INT NOT NULL DEFAULT 1,
+  grid_source VARCHAR(100) NOT NULL,
+  grid_factor DECIMAL(8,4) NOT NULL,
+  energy_kwh DECIMAL(10,4) NOT NULL,
+  co2_kg DECIMAL(10,4) NOT NULL,
+  logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_electricity_logs_user_logged (user_id, logged_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS grid_sources (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  co2_factor DECIMAL(8,4) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 INSERT IGNORE INTO food_items (name, emission_factor, category, icon) VALUES
 ('Chicken breast', 0.0069, 'animal', '🍗'),
 ('Beef (minced)',  0.0274, 'animal', '🥩'),
@@ -72,3 +95,9 @@ SET @food_co2_sql = IF(
 PREPARE food_co2_stmt FROM @food_co2_sql;
 EXECUTE food_co2_stmt;
 DEALLOCATE PREPARE food_co2_stmt;
+
+INSERT IGNORE INTO grid_sources (name, co2_factor) VALUES
+('Nepal Grid', 0.0400),
+('Hydropower', 0.0100),
+('Solar', 0.0000),
+('Diesel Generator', 0.7800);

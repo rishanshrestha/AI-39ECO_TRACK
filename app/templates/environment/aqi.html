@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Air Quality (Live) — EcoTrack{% endblock %}
+
+{% block head_extra %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Expanded:wght@600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v=static_version) }}">
+{% endblock %}
+
+{% block content %}
+<section class="aqi-dashboard" data-aqi-severity="{{ aqi_view.aqi.severity_key }}" aria-label="Air quality dashboard">
+  <div class="aqi-shell">
+    <header class="aqi-header">
+      <div class="aqi-location">
+        <i class="ti ti-map-pin" aria-hidden="true"></i>
+        <div class="aqi-location-copy">
+          <div class="aqi-kicker">Environment · Air Quality</div>
+          <div class="aqi-location-name">{{ aqi_view.location }}</div>
+        </div>
+      </div>
+
+      <div class="aqi-live-pill">
+        <span class="aqi-live-dot" aria-hidden="true"></span>
+        <span>{{ aqi_view.live_badge }}</span>
+      </div>
+    </header>
+
+    <div class="aqi-grid-top">
+      <article class="aqi-card" data-severity="{{ aqi_view.aqi.severity_key }}">
+        <div class="aqi-card-eyebrow">AQI Index</div>
+        <div class="aqi-card-title">
+          <div class="aqi-index aqi-font-display" data-severity="{{ aqi_view.aqi.severity_key }}">{{ aqi_view.aqi.value }}</div>
+          <div class="aqi-chip" data-severity="{{ aqi_view.aqi.severity_key }}">{{ aqi_view.aqi.severity_chip }}</div>
+        </div>
+        <div class="aqi-card-copy">
+          Kathmandu’s air is being read through live instruments. The current band is {{ aqi_view.aqi.severity_label | lower }}, so the valley is carrying a {{ aqi_view.aqi.severity_chip | lower }} level of haze.
+        </div>
+
+        <div class="aqi-scale-wrap">
+          <svg class="aqi-scale-svg" viewBox="0 0 1000 72" role="img" aria-label="AQI severity scale">
+            <defs>
+              <linearGradient id="aqiGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--clear-teal)"></stop>
+                <stop offset="25%" stop-color="var(--gold)"></stop>
+                <stop offset="50%" stop-color="var(--haze-amber)"></stop>
+                <stop offset="75%" stop-color="var(--smog-red)"></stop>
+                <stop offset="100%" stop-color="var(--hazard-plum)"></stop>
+              </linearGradient>
+            </defs>
+            <rect x="60" y="24" width="880" height="8" rx="4" class="aqi-scale-track"></rect>
+            <line x1="{{ aqi_view.aqi.marker_x }}" y1="18" x2="{{ aqi_view.aqi.marker_x }}" y2="44" class="aqi-scale-marker"></line>
+          </svg>
+          <div class="aqi-scale-labels" aria-hidden="true">
+            <span class="aqi-scale-label">Good</span>
+            <span class="aqi-scale-label">Moderate</span>
+            <span class="aqi-scale-label">Sensitive groups</span>
+            <span class="aqi-scale-label">Unhealthy</span>
+            <span class="aqi-scale-label">Hazardous</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="aqi-card">
+        <div class="aqi-weather-title">
+          <i class="ti ti-cloud" aria-hidden="true"></i>
+          <span>Weather snapshot · {{ aqi_view.weather.source }}</span>
+        </div>
+
+        <div class="aqi-weather-temp aqi-font-display">{{ aqi_view.weather.temperature_display }}&deg;C</div>
+        <div class="aqi-weather-subtitle">{{ aqi_view.weather.note }} · {{ aqi_view.weather.city }}</div>
+
+        <div class="aqi-weather-grid">
+          <div class="aqi-stat">
+            <div class="aqi-stat-label"><i class="ti ti-droplet" aria-hidden="true"></i><span>Humidity</span></div>
+            <div class="aqi-stat-value">{{ aqi_view.weather.humidity | round(0) }}%</div>
+          </div>
+          <div class="aqi-stat">
+            <div class="aqi-stat-label"><i class="ti ti-wind" aria-hidden="true"></i><span>Wind</span></div>
+            <div class="aqi-stat-value">{{ aqi_view.weather.wind | round(1) }} km/h</div>
+          </div>
+          <div class="aqi-stat">
+            <div class="aqi-stat-label"><i class="ti ti-cloud-rain" aria-hidden="true"></i><span>Rain</span></div>
+            <div class="aqi-stat-value">{{ aqi_view.weather.rain | round(1) }} mm</div>
+          </div>
+          <div class="aqi-stat">
+            <div class="aqi-stat-label"><i class="ti ti-clock" aria-hidden="true"></i><span>Updated</span></div>
+            <div class="aqi-stat-value">{{ aqi_view.weather.updated }}</div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <article class="aqi-card aqi-valley-card">
+      <div class="aqi-valley-header">
+        <div class="aqi-valley-title">
+          <div class="aqi-section-label">Pollutants</div>
+          <h2 class="aqi-font-display">Valley ridgeline</h2>
+          <p>Each peak is scaled from the pollutant reading. Higher spikes mean more polluted air.</p>
+        </div>
+      </div>
+
+      <svg class="aqi-valley-svg" viewBox="0 0 {{ aqi_view.valley.width }} {{ aqi_view.valley.height }}" role="img" aria-label="Pollutant ridgeline chart">
+        <line x1="50" y1="{{ aqi_view.valley.baseline }}" x2="{{ aqi_view.valley.width - 50 }}" y2="{{ aqi_view.valley.baseline }}" class="aqi-valley-baseline"></line>
+        <polyline class="aqi-valley-line" points="{{ aqi_view.valley.polyline_points }}"></polyline>
+        {% for point in aqi_view.valley.points %}
+          <text class="aqi-valley-value" x="{{ point.value_x }}" y="{{ point.value_y }}" text-anchor="middle">{{ point.display_value }}</text>
+          <circle class="aqi-valley-point" cx="{{ point.x }}" cy="{{ point.y }}" r="7" fill="{{ point.color }}"></circle>
+          <text class="aqi-valley-name" x="{{ point.label_x }}" y="{{ point.label_y }}" text-anchor="middle">{{ point.name }}</text>
+        {% endfor %}
+      </svg>
+
+      <div class="aqi-valley-caption">Peaks read as ridgelines - the higher the spike, the worse the reading.</div>
+    </article>
+
+    <section class="aqi-card">
+      <div class="aqi-section-label">Today's Health Advisory</div>
+      <div class="aqi-advisory-grid">
+        {% for advisory in aqi_view.advisory %}
+          <article class="aqi-advisory-card">
+            <div class="aqi-advisory-icon" aria-hidden="true">
+              <i class="ti ti-{{ advisory.icon }}"></i>
+            </div>
+            <div class="aqi-advisory-title">{{ advisory.title }}</div>
+            <div class="aqi-advisory-subtitle">{{ advisory.subtitle }}</div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <footer class="aqi-footer">
+      <div>Last updated: {{ aqi_view.weather.updated }} · Data from WAQI &amp; OpenWeatherMap</div>
+      <a href="{{ url_for('environment.aqi_live') }}" class="aqi-refresh-link">
+        <i class="ti ti-refresh" aria-hidden="true"></i>
+        <span>Refresh</span>
+      </a>
+    </footer>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const ONE_MINUTE_MS = 60 * 1000;
+  window.setTimeout(() => {
+    window.location.reload();
+  }, ONE_MINUTE_MS);
+})();
+</script>
+{% endblock %}

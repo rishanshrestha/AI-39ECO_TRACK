@@ -1,5 +1,7 @@
 """EcoTrack AI Flask application factory."""
 import time
+from datetime import datetime
+from pathlib import Path
 
 import pymysql
 from dotenv import load_dotenv
@@ -14,16 +16,51 @@ from app.models.user import User
 pymysql.install_as_MySQLdb()
 
 
+def timeago_filter(value):
+    if value is None:
+        return "Just now"
+    if not isinstance(value, datetime):
+        return str(value)
+
+    delta = datetime.utcnow() - value
+    seconds = int(delta.total_seconds())
+    if seconds < 60:
+        return "Just now"
+    if seconds < 3600:
+        mins = seconds // 60
+        return f"{mins} min ago"
+    if seconds < 86400:
+        hours = seconds // 3600
+        return f"{hours} hrs ago"
+    if seconds < 172800:
+        return "Yesterday"
+    days = seconds // 86400
+    return f"{days} days ago"
+
+
 def create_app():
     """Create and configure the EcoTrack Flask app."""
-    load_dotenv()
+    project_root = Path(__file__).resolve().parents[1]
+    load_dotenv(project_root / ".env", override=False)
 
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object("app.config.Config")
+    if not (app.config.get("ORS_API_KEY") or "").strip():
+        print("WARNING: ORS_API_KEY missing from .env")
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.jinja_env.auto_reload = True
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["STATIC_VERSION"] = str(int(time.time()))
+    app.jinja_env.filters["timeago"] = timeago_filter
+
+    gemini_key = str(app.config.get("GEMINI_API_KEY") or "")
+    if gemini_key:
+        masked_key = f"{gemini_key[:4]}...{gemini_key[-4:]}" if len(gemini_key) > 8 else "***"
+        app.logger.info("GEMINI_API_KEY loaded: %s (len=%d)", masked_key, len(gemini_key))
+        print(f"GEMINI_API_KEY loaded: {masked_key} (len={len(gemini_key)})")
+    else:
+        app.logger.warning("GEMINI_API_KEY is missing or empty")
+        print("GEMINI_API_KEY is missing or empty")
 
     mysql.init_app(app)
     csrf.init_app(app)
@@ -40,6 +77,81 @@ def create_app():
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please log in to access the dashboard."
     login_manager.login_message_category = "warning"
+
+    def warn_if_critical_tables_missing() -> None:
+        """Tell new developers to run the schema setup before they hit runtime errors."""
+        critical_tables = [
+            "users",
+            "daily_emissions",
+            "emission_logs",
+            "transport_logs",
+            "transport_modes",
+            "transport_trips",
+            "electricity_logs",
+            "industry_fuel_consumption",
+            "industry_emissions_intensity",
+            "industry_risk",
+            "food_items",
+            "meal_logs",
+            "meal_log_items",
+            "monthly_summaries",
+            "monthly_emissions",
+            "user_goals",
+            "daily_goals",
+            "user_badges",
+            "aqi_cache",
+            "aqi_history",
+            "chat_history",
+            "commute_presets",
+            "eco_tips_cache",
+            "grid_sources",
+            "forecast_cache",
+            "prediction_cache",
+            "anomaly_logs",
+            "user_activity",
+            "user_notifications",
+            "user_preferences",
+            "support_tickets",
+            "password_reset_tokens",
+        ]
+
+        cursor = mysql.connection.cursor()
+        try:
+            def _count_from_row(row) -> int:
+                if not row:
+                    return 0
+                if isinstance(row, dict):
+                    for key in ("COUNT(*)", "count(*)", "count", "table_count"):
+                        if key in row and row[key] is not None:
+                            return int(row[key])
+                    return int(next(iter(row.values())) or 0)
+                if isinstance(row, (tuple, list)):
+                    return int(row[0] or 0)
+                try:
+                    return int(row)
+                except (TypeError, ValueError):
+                    return 0
+
+            missing = []
+            for table_name in critical_tables:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM information_schema.tables
+                    WHERE table_schema = %s AND table_name = %s
+                    """,
+                    (app.config.get("MYSQL_DB", "ecotrack_ai"), table_name),
+                )
+                row = cursor.fetchone()
+                table_count = _count_from_row(row)
+                if not table_count:
+                    missing.append(table_name)
+
+            if missing:
+                print("[EcoTrack] WARNING: Missing tables detected. Please run: python scripts/setup.py")
+                app.logger.warning("Missing critical tables: %s", ", ".join(missing))
+        finally:
+            cursor.close()
 
     def ensure_user_profile_columns() -> None:
         """Add optional user profile columns if they don't exist yet."""
@@ -366,19 +478,181 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_eco_tips_cache_table() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS eco_tips_cache (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    top_source VARCHAR(50) NOT NULL,
+                    context_signature VARCHAR(64) NULL,
+                    tips_json TEXT NOT NULL,
+                    generated_at DATETIME NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute("SHOW COLUMNS FROM eco_tips_cache")
+            columns = {str(row["Field"]).lower() for row in (cursor.fetchall() or [])}
+            if "context_signature" not in columns:
+                cursor.execute("ALTER TABLE eco_tips_cache ADD COLUMN context_signature VARCHAR(64) NULL AFTER top_source")
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
+    def ensure_prediction_cache_table() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS prediction_cache (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    target_date DATE NOT NULL,
+                    predicted_total_kg FLOAT NOT NULL,
+                    predicted_transport_kg FLOAT DEFAULT 0,
+                    predicted_electricity_kg FLOAT DEFAULT 0,
+                    predicted_food_kg FLOAT DEFAULT 0,
+                    predicted_other_kg FLOAT DEFAULT 0,
+                    generated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_prediction_user_date (user_id, target_date),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS monthly_emissions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    year SMALLINT NOT NULL,
+                    month TINYINT NOT NULL,
+                    category ENUM('transport', 'electricity', 'food', 'other') NOT NULL,
+                    co2_kg DECIMAL(10,2) NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_monthly_emissions_user_period_category (user_id, year, month, category),
+                    INDEX idx_monthly_emissions_user_period (user_id, year, month),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_goals (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    monthly_goal_kg DECIMAL(10,2) NOT NULL DEFAULT 270.00,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
+    def ensure_electricity_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS electricity_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    appliance_name VARCHAR(100) NOT NULL,
+                    power_watts INT NOT NULL,
+                    duration_hours DECIMAL(8,2) NOT NULL,
+                    num_units INT NOT NULL DEFAULT 1,
+                    grid_source VARCHAR(100) NOT NULL,
+                    grid_factor DECIMAL(8,4) NOT NULL,
+                    energy_kwh DECIMAL(10,4) NOT NULL,
+                    co2_kg DECIMAL(10,4) NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_electricity_logs_user_logged (user_id, logged_at),
+                    CONSTRAINT fk_electricity_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS grid_sources (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL UNIQUE,
+                    co2_factor DECIMAL(8,4) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            cursor.executemany(
+                "INSERT IGNORE INTO grid_sources (name, co2_factor) VALUES (%s, %s)",
+                [
+                    ("Nepal Grid", 0.04),
+                    ("Hydropower", 0.01),
+                    ("Solar", 0.0),
+                    ("Diesel Generator", 0.78),
+                ],
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
+    def ensure_goal_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS daily_goals (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    target_kg DECIMAL(4,1) NOT NULL DEFAULT 10.0,
+                    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_daily_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_badges (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    badge_code VARCHAR(50) NOT NULL,
+                    earned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_user_badge (user_id, badge_code),
+                    CONSTRAINT fk_user_badges_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
+        from app.models.transport_model import ensure_transport_schema
+        from app.models.industry_emission import ensure_industry_schema
+
+        ensure_transport_schema()
+        ensure_industry_schema()
+        warn_if_critical_tables_missing()
         ensure_user_profile_columns()
         ensure_chat_tables()
         ensure_account_tables()
         ensure_food_tables()
         ensure_monthly_trends_tables()
+        ensure_eco_tips_cache_table()
+        ensure_prediction_cache_table()
+        ensure_electricity_tables()
+        ensure_goal_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
         row = auth_model.fetch_user_by_id(user_id)
         return User.from_row(row) if row else None
 
-    from app.routes.ai import ai_bp
+    from app.routes.ai_routes import ai_bp
+    from app.routes.alerts import alerts_bp
     from app.routes.account import account_bp
     from app.routes.chatbot import chat_api_bp, chatbot_bp
     from app.routes.dashboard import dashboard_bp
@@ -388,27 +662,40 @@ def create_app():
     from app.routes.industry import industry_bp
     from app.routes.legal import legal_bp
     from app.routes.monthly_trends import monthly_trends_bp
-    from app.routes.reports import reports_bp
+    from app.routes.anomaly import anomaly_bp
+    from app.routes.reports_routes import reports_bp
     from app.routes.simulation import simulation_bp
+    from app.routes.forecast import forecast_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
+<<<<<<< HEAD
     from app.routes.engagement import engagement_bp
+=======
+    from app.routes.goals import goals_bp
+    from app.controllers.electricity_controller import electricity_bp
+    from app.controllers.carbon_overview_controller import carbon_overview_bp
+    from app.controllers.transport_controller import transport_api_bp, transport_bp
+>>>>>>> ec33d58105fcb00bbc43a988a6b2cfe9c918965d
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(footprint_bp)
     app.register_blueprint(ai_bp)
+    app.register_blueprint(alerts_bp)
     app.register_blueprint(account_bp)
     app.register_blueprint(industry_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(monthly_trends_bp)
+    app.register_blueprint(anomaly_bp)
     app.register_blueprint(environment_bp)
     app.register_blueprint(food_bp)
     app.register_blueprint(simulation_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
+    app.register_blueprint(forecast_bp)
     app.register_blueprint(weather_bp)
+<<<<<<< HEAD
     app.register_blueprint(engagement_bp,url_prefix="/engagement")
     
     
@@ -417,6 +704,16 @@ def create_app():
     csrf.init_app(app)
     
     
+=======
+    app.register_blueprint(goals_bp)
+    app.register_blueprint(electricity_bp)
+    app.register_blueprint(carbon_overview_bp)
+    app.register_blueprint(transport_bp)
+    app.register_blueprint(transport_api_bp)
+    csrf.exempt(transport_bp)
+    csrf.exempt(transport_api_bp)
+
+>>>>>>> ec33d58105fcb00bbc43a988a6b2cfe9c918965d
     @app.before_request
     def prevent_auth_pages_for_logged_in_users():
         if not current_user.is_authenticated:
@@ -435,9 +732,19 @@ def create_app():
 
     @app.context_processor
     def inject_static_version():
+        unread_count = 0
+        if current_user.is_authenticated:
+            try:
+                from app.controllers import alerts_controller
+
+                unread_count = alerts_controller.unread_alerts_count(int(current_user.id))
+            except Exception:
+                unread_count = 0
         return {
             "static_version": app.config.get("STATIC_VERSION", "dev"),
             "current_user": current_user,
+            "unread_count": unread_count,
+            "active_alerts": unread_count,
         }
 
     @app.after_request

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css', v=static_version) }}">
+{% endblock %}
+
+{% block content %}
+<section class="reports-page">
+	<header class="reports-head">
+		<h1>Carbon Footprint Report</h1>
+		<p>{{ start_date_display }} - {{ end_date_display }}</p>
+	</header>
+
+	<section class="reports-card">
+		<form class="range-form" method="get" action="{{ url_for('reports.reports_page') }}">
+			<div class="range-buttons">
+				{% for range_val in ['7', '30', '90'] %}
+					<button
+						type="submit"
+						name="range"
+						value="{{ range_val }}"
+						class="range-btn {% if selected_range == range_val %}active{% endif %}"
+					>
+						{{ range_val }} Days
+					</button>
+				{% endfor %}
+			</div>
+
+			<div class="range-custom">
+				<input type="date" name="from" value="{{ from_date }}" aria-label="From date">
+				<input type="date" name="to" value="{{ to_date }}" aria-label="To date">
+				<button type="submit">Apply</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="summary-grid">
+		<article class="summary-card">
+			<div class="summary-label">Total CO2</div>
+			<div class="summary-value">{{ '%.2f'|format(stats.total_co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Daily Average</div>
+			<div class="summary-value">{{ '%.2f'|format(stats.daily_avg) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Peak Day</div>
+			<div class="summary-value">{{ stats.peak_day.date_display }}</div>
+			<div class="summary-meta">{{ '%.2f'|format(stats.peak_day.co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Best Day</div>
+			<div class="summary-value">{{ stats.best_day.date_display }}</div>
+			<div class="summary-meta">{{ '%.2f'|format(stats.best_day.co2) }} kg</div>
+		</article>
+		<article class="summary-card">
+			<div class="summary-label">Days on Target</div>
+			<div class="summary-value">{{ stats.days_on_target }} / {{ stats.total_days }}</div>
+		</article>
+	</section>
+
+	<section class="risk-banner {{ stats.risk_color }}">
+		<div class="risk-title">
+			{% if stats.risk_color == 'green' %}
+				🟢 Low Risk
+			{% elif stats.risk_color == 'yellow' %}
+				🟡 Moderate Risk
+			{% else %}
+				🔴 High Risk
+			{% endif %}
+		</div>
+		<div>Your emissions vs your daily goal of {{ '%.2f'|format(daily_limit) }} kg</div>
+	</section>
+
+	<section class="reports-card">
+		<h3>Emissions Breakdown</h3>
+		<div class="table-wrap">
+			<table>
+				<thead>
+					<tr>
+						<th>Source</th>
+						<th>CO2 (kg)</th>
+						<th>% of Total</th>
+						<th>Status vs Goal</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for row in breakdown_rows %}
+						<tr class="row-{{ row.category }}">
+							<td>{{ row.category|capitalize }}</td>
+							<td>{{ '%.2f'|format(row.kg) }}</td>
+							<td>{{ '%.2f'|format(row.pct) }}%</td>
+							<td>{{ row.goal_status }}</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<section class="reports-card">
+		<h3>Activity Log Detail</h3>
+		{% if has_logs %}
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Date</th>
+							<th>Category</th>
+							<th>Activity</th>
+							<th>Amount</th>
+							<th>Unit</th>
+							<th>CO2 (kg)</th>
+							<th>Threshold</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for log in logs %}
+							<tr>
+								<td>{{ log.logged_at_display }}</td>
+								<td>{{ log.category|capitalize }}</td>
+								<td>{{ log.activity_name or '-' }}</td>
+								<td>{{ '%.2f'|format(log.amount|float) }}</td>
+								<td>{{ log.unit or '-' }}</td>
+								<td>{{ '%.2f'|format(log.co2_kg|float) }}</td>
+								<td>{{ '%.2f'|format(daily_limit) }}</td>
+								<td>
+									<span class="status-chip {{ log.status }}">
+										{% if log.status == 'under' %}
+											✅ {{ log.status_label }}
+										{% elif log.status == 'near' %}
+											⚠️ {{ log.status_label }}
+										{% else %}
+											❌ {{ log.status_label }}
+										{% endif %}
+									</span>
+								</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+
+			<div class="pagination">
+				{% if page > 1 %}
+					<a href="{{ url_for('reports.reports_page') }}?{{ prev_page_query }}">Prev</a>
+				{% endif %}
+				<span>Page {{ page }} / {{ total_pages }}</span>
+				{% if page < total_pages %}
+					<a href="{{ url_for('reports.reports_page') }}?{{ next_page_query }}">Next</a>
+				{% endif %}
+			</div>
+		{% else %}
+			<div class="empty-note">No activity logs found for this date range.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card">
+		<h3>Monthly Trend Summary</h3>
+		{% if monthly_trends %}
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Month</th>
+							<th>Total CO2 (kg)</th>
+							<th>Avg/Day</th>
+							<th>Days Logged</th>
+							<th>vs Goal</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for row in monthly_trends %}
+							<tr>
+								<td>{{ row.month }}</td>
+								<td>{{ '%.2f'|format(row.total_co2) }}</td>
+								<td>{{ '%.2f'|format(row.avg_day) }}</td>
+								<td>{{ row.days_logged }}</td>
+								<td>{{ row.vs_goal }}</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		{% else %}
+			<div class="empty-note">No monthly trends yet.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card">
+		<h3>AI Insights</h3>
+		{% if ai_insights %}
+			<div class="insights-list">
+				{% for item in ai_insights %}
+					<article class="insight-item">
+						<div>
+							{% if item.insight_type == 'warning' %}
+								⚠️
+							{% elif item.insight_type == 'recommendation' %}
+								💡
+							{% else %}
+								🤖
+							{% endif %}
+							{{ item.message }}
+						</div>
+						<div class="insight-meta">{{ item.insight_type|default('general')|capitalize }} · {{ item.created_at_display }}</div>
+					</article>
+				{% endfor %}
+			</div>
+		{% else %}
+			<div class="empty-note">No insights yet.</div>
+		{% endif %}
+	</section>
+
+	<section class="reports-card footer-actions">
+		<a class="btn-export" href="{{ url_for('reports.export_pdf') }}?{{ export_query }}">🖨 Export as PDF</a>
+		<a class="back-link" href="{{ url_for('dashboard.dashboard') }}">↩ Back to Dashboard</a>
+	</section>
+</section>
+{% endblock %}

@@ -2,13 +2,15 @@ from __future__ import annotations
 from flask import request, jsonify, render_template, flash
 from flask_login import current_user
 
+from app.controllers import electricity_controller
+
 
 def index():
-    return render_template("footprint/index.html")
+    return render_template("footprint/carbon_overview.html")
 
 
 def electricity():
-    return render_template("footprint/electricity.html")
+    return electricity_controller.electricity_home()
 
 
 def transport():

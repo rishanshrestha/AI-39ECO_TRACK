@@ -8,9 +8,12 @@ from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
 from pymysql.err import OperationalError, ProgrammingError
 
+from app.controllers import alerts_controller
+from app.controllers import goal_controller
 from app.extensions import csrf, mysql
 from app.models.meal import FoodItem, get_today_emission_total
 from app.models.monthly_trends import refresh_monthly_summary
+from app.utils.eco_tips_service import invalidate_tips_cache
 
 
 food_bp = Blueprint("food", __name__, url_prefix="/food")
@@ -226,6 +229,21 @@ def save_meal():
     try:
         refresh_monthly_summary(current_user.id, today.year, today.month)
     except ProgrammingError:
+        pass
+
+    try:
+        alerts_controller.check_and_generate_alerts(current_user.id)
+    except Exception:
+        pass
+
+    try:
+        invalidate_tips_cache(current_user.id)
+    except Exception:
+        pass
+
+    try:
+        goal_controller.build_progress_payload(current_user.id, award_badges=True)
+    except Exception:
         pass
 
     today_total = get_today_emission_total(current_user.id)

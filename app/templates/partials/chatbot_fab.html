@@ -1,0 +1,724 @@
+{% if not request.path.startswith('/chatbot') %}
+<style>
+  .eco-ai-launcher {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 78;
+  }
+
+  .eco-ai-launcher__button {
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(34, 197, 94, 0.28);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #27d36b, #2dd4bf);
+    color: #08140f;
+    box-shadow:
+      0 18px 34px rgba(0, 0, 0, 0.28),
+      0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  }
+
+  .eco-ai-launcher__button:hover {
+    transform: translateY(-2px) scale(1.03);
+    filter: brightness(1.02);
+    box-shadow:
+      0 22px 38px rgba(0, 0, 0, 0.32),
+      0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  }
+
+  .eco-ai-launcher__button:focus-visible,
+  .eco-ai-panel__close:focus-visible,
+  .eco-ai-panel__chip:focus-visible,
+  .eco-ai-panel__send:focus-visible,
+  .eco-ai-panel__input:focus-visible {
+    outline: 3px solid rgba(34, 197, 94, 0.38);
+    outline-offset: 2px;
+  }
+
+  .eco-ai-launcher__icon {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .eco-ai-panel {
+    position: fixed;
+    right: 24px;
+    bottom: 92px;
+    width: 380px;
+    height: 500px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    background:
+      linear-gradient(180deg, rgba(14, 24, 21, 0.94), rgba(11, 18, 24, 0.98)),
+      rgba(11, 18, 24, 0.95);
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.44),
+      0 1px 0 rgba(255, 255, 255, 0.05) inset;
+    backdrop-filter: blur(18px) saturate(1.08);
+    -webkit-backdrop-filter: blur(18px) saturate(1.08);
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+    pointer-events: none;
+    transition: opacity 260ms ease, transform 260ms ease;
+    z-index: 79;
+  }
+
+  .eco-ai-panel.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .eco-ai-panel__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 1rem 1.05rem;
+    border-bottom: 1px solid rgba(34, 197, 94, 0.12);
+    background: linear-gradient(180deg, rgba(20, 42, 34, 0.98), rgba(13, 26, 22, 0.98));
+  }
+
+  .eco-ai-panel__brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.78rem;
+    min-width: 0;
+  }
+
+  .eco-ai-panel__avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 14px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(45, 212, 191, 0.14));
+    border: 1px solid rgba(34, 197, 94, 0.22);
+    color: #dff8e8;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  }
+
+  .eco-ai-panel__avatar .msr {
+    font-size: 1.05rem;
+  }
+
+  .eco-ai-panel__title {
+    min-width: 0;
+  }
+
+  .eco-ai-panel__title strong {
+    display: block;
+    color: #f1fbf4;
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .eco-ai-panel__title span {
+    display: block;
+    margin-top: 0.18rem;
+    color: rgba(184, 208, 195, 0.82);
+    font-size: 0.77rem;
+    line-height: 1.25;
+  }
+
+  .eco-ai-panel__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    margin-top: 0.3rem;
+    color: #9be3b5;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .eco-ai-panel__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.12);
+  }
+
+  .eco-ai-panel__close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #d9efe1;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: background 160ms ease, transform 160ms ease, color 160ms ease;
+  }
+
+  .eco-ai-panel__close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    transform: scale(1.04);
+  }
+
+  .eco-ai-panel__clear {
+    width: auto;
+    min-width: 72px;
+    height: 32px;
+    padding: 0 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(229, 244, 235, 0.92);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 160ms ease, transform 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  .eco-ai-panel__clear:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    transform: translateY(-1px);
+    border-color: rgba(34, 197, 94, 0.22);
+  }
+
+  .eco-ai-panel__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.95rem;
+  }
+
+  .eco-ai-panel__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .eco-ai-panel__chips.is-hidden {
+    display: none;
+  }
+
+  .eco-ai-panel__chip {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
+    color: #effbf4;
+    border-radius: 999px;
+    padding: 0.5rem 0.82rem;
+    font-size: 0.78rem;
+    line-height: 1.28;
+    cursor: pointer;
+    transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .eco-ai-panel__chip:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(34, 197, 94, 0.28);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.14);
+  }
+
+  .eco-ai-panel__messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 197, 94, 0.36) rgba(255, 255, 255, 0.04);
+  }
+
+  .eco-ai-panel__messages::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .eco-ai-panel__messages::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+  }
+
+  .eco-ai-panel__messages::-webkit-scrollbar-thumb {
+    background: rgba(34, 197, 94, 0.32);
+    border-radius: 999px;
+    border: 2px solid rgba(11, 18, 24, 0.86);
+  }
+
+  .eco-ai-panel__message {
+    max-width: 92%;
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    line-height: 1.55;
+    font-size: 0.93rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    animation: ecoAiPop 220ms ease both;
+  }
+
+  .eco-ai-panel__message.user {
+    margin-left: auto;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.92), rgba(45, 212, 191, 0.82));
+    color: #06120d;
+    border-bottom-right-radius: 6px;
+    box-shadow: 0 12px 24px rgba(34, 197, 94, 0.16);
+  }
+
+  .eco-ai-panel__message.assistant {
+    background: rgba(255, 255, 255, 0.06);
+    color: #effbf4;
+    border: 1px solid rgba(34, 197, 94, 0.14);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.14);
+  }
+
+  .eco-ai-panel__typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    min-width: 42px;
+  }
+
+  .eco-ai-panel__typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #22c55e;
+    animation: ecoAiBounce 1.05s infinite ease-in-out;
+  }
+
+  .eco-ai-panel__typing span:nth-child(2) { animation-delay: 0.12s; }
+  .eco-ai-panel__typing span:nth-child(3) { animation-delay: 0.24s; }
+
+  .eco-ai-panel__composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding-top: 0.15rem;
+  }
+
+  .eco-ai-panel__input {
+    flex: 1;
+    min-height: 52px;
+    max-height: 132px;
+    resize: none;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #effbf4;
+    padding: 0.95rem 1rem;
+    line-height: 1.45;
+    outline: none;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
+  }
+
+  .eco-ai-panel__input::-webkit-scrollbar {
+    display: none;
+  }
+
+  .eco-ai-panel__input::placeholder {
+    color: rgba(190, 208, 197, 0.58);
+  }
+
+  .eco-ai-panel__input:focus {
+    border-color: rgba(34, 197, 94, 0.38);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .eco-ai-panel__send {
+    min-width: 96px;
+    height: 52px;
+    border: none;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0.8rem 1rem;
+    box-shadow: 0 14px 24px rgba(34, 197, 94, 0.18);
+    transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease, opacity 180ms ease;
+  }
+
+  .eco-ai-panel__send:hover:not(:disabled) {
+    transform: scale(1.03);
+    filter: brightness(1.03);
+    box-shadow: 0 16px 28px rgba(34, 197, 94, 0.24);
+  }
+
+  .eco-ai-panel__send:disabled,
+  .eco-ai-panel__input:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .eco-ai-panel.is-loading .eco-ai-panel__send {
+    position: relative;
+    color: rgba(255, 255, 255, 0.94);
+  }
+
+  .eco-ai-panel.is-loading .eco-ai-panel__send::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    margin-left: 0.5rem;
+    display: inline-block;
+    vertical-align: middle;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-top-color: transparent;
+    animation: ecoAiSpin 0.8s linear infinite;
+  }
+
+  @keyframes ecoAiPop {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes ecoAiBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.55; }
+    40% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  @keyframes ecoAiSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .eco-ai-launcher {
+      right: 16px;
+      bottom: 16px;
+    }
+
+    .eco-ai-panel {
+      right: 16px;
+      left: 16px;
+      width: auto;
+      bottom: 84px;
+      height: min(68vh, 480px);
+    }
+
+    .eco-ai-panel__composer {
+      gap: 0.55rem;
+    }
+
+    .eco-ai-panel__send {
+      min-width: 84px;
+      height: 50px;
+    }
+  }
+</style>
+
+<div class="eco-ai-launcher" data-eco-ai-launcher>
+  <div class="eco-ai-panel" id="ecoAiPanel" aria-hidden="true" role="dialog" aria-label="EcoBot chat widget">
+    <div class="eco-ai-panel__header">
+      <div class="eco-ai-panel__brand">
+        <div class="eco-ai-panel__avatar" aria-hidden="true">
+          <span class="msr">eco</span>
+        </div>
+        <div class="eco-ai-panel__title">
+          <strong>EcoBot</strong>
+          <span>Sustainability assistant</span>
+          <div class="eco-ai-panel__status">
+            <span class="eco-ai-panel__dot" aria-hidden="true"></span>
+            <span>Online</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.45rem;flex:0 0 auto;">
+        <button type="button" class="eco-ai-panel__clear" id="ecoAiClear" data-clear-chat>Clear chat</button>
+        <button type="button" class="eco-ai-panel__close" id="ecoAiClose" aria-label="Close chatbot">×</button>
+      </div>
+    </div>
+
+    <div class="eco-ai-panel__body">
+      <div class="eco-ai-panel__chips" aria-label="Suggested prompts">
+        <button type="button" class="eco-ai-panel__chip" data-prompt="What's my biggest emission source?">What's my biggest emission source?</button>
+        <button type="button" class="eco-ai-panel__chip" data-prompt="How do I reduce my transport CO2?">How do I reduce my transport CO2?</button>
+        <button type="button" class="eco-ai-panel__chip" data-prompt="Am I above the global average?">Am I above the global average?</button>
+      </div>
+
+      <div class="eco-ai-panel__messages" id="ecoAiMessages" aria-live="polite"></div>
+
+      <form class="eco-ai-panel__composer" id="ecoAiForm" autocomplete="off">
+        <textarea
+          id="ecoAiInput"
+          class="eco-ai-panel__input"
+          rows="1"
+          placeholder="Ask EcoBot..."
+          aria-label="Type your question"
+        ></textarea>
+        <button type="submit" class="eco-ai-panel__send" id="ecoAiSend">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="eco-ai-launcher__button"
+    id="ecoAiLauncher"
+    aria-label="Open EcoTrack chatbot"
+    aria-expanded="false"
+    aria-controls="ecoAiPanel"
+  >
+    <span class="msr eco-ai-launcher__icon" aria-hidden="true">chat_bubble</span>
+  </button>
+</div>
+
+<script>
+(() => {
+  const launcher = document.getElementById("ecoAiLauncher");
+  const panel = document.getElementById("ecoAiPanel");
+  const closeBtn = document.getElementById("ecoAiClose");
+  const clearBtn = document.getElementById("ecoAiClear");
+  const form = document.getElementById("ecoAiForm");
+  const input = document.getElementById("ecoAiInput");
+  const sendBtn = document.getElementById("ecoAiSend");
+  const messages = document.getElementById("ecoAiMessages");
+  if (!launcher || !panel || !closeBtn || !clearBtn || !form || !input || !sendBtn || !messages) return;
+
+  const dashboardData = window.DASHBOARD_DATA || window.ECOTRACK_DASHBOARD_DATA || {};
+  const storageKey = "ecotrack-ecoai-launcher-history";
+  const state = {
+    open: false,
+    busy: false,
+    history: [],
+  };
+
+  const loadHistory = () => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  };
+
+  const saveHistory = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state.history.slice(-20)));
+    } catch (error) {}
+  };
+
+  const updatePromptVisibility = () => {
+    const chips = panel.querySelector(".eco-ai-panel__chips");
+    if (!chips) return;
+    chips.classList.toggle("is-hidden", state.history.some((item) => item?.role === "user"));
+  };
+
+  const scrollBottom = () => {
+    requestAnimationFrame(() => {
+      messages.scrollTop = messages.scrollHeight;
+    });
+  };
+
+  const setBusy = (busy) => {
+    state.busy = busy;
+    panel.classList.toggle("is-loading", busy);
+    input.disabled = busy;
+    sendBtn.disabled = busy || !input.value.trim();
+  };
+
+  const setOpen = (open) => {
+    state.open = open;
+    panel.classList.toggle("is-open", open);
+    panel.setAttribute("aria-hidden", String(!open));
+    launcher.setAttribute("aria-expanded", String(open));
+    if (open) {
+      setTimeout(() => input.focus(), 50);
+    }
+  };
+
+  const formatAssistantText = (text) => String(text || "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const renderWelcome = () => {
+    messages.innerHTML = "";
+    const el = document.createElement("div");
+    el.className = "eco-ai-panel__message assistant";
+    el.textContent = "Hello Kabiraj 👋\n\nI'm your EcoTrack AI assistant. I can help you understand your carbon footprint, identify trends, and suggest actions.";
+    messages.appendChild(el);
+    scrollBottom();
+  };
+
+  const addMessage = (role, text) => {
+    const el = document.createElement("div");
+    el.className = `eco-ai-panel__message ${role}`;
+    el.textContent = text;
+    messages.appendChild(el);
+    scrollBottom();
+    return el;
+  };
+
+  const typingNode = () => {
+    const el = document.createElement("div");
+    el.className = "eco-ai-panel__message assistant";
+    el.innerHTML = '<span class="eco-ai-panel__typing" aria-label="EcoTrack AI is thinking"><span></span><span></span><span></span></span>';
+    messages.appendChild(el);
+    scrollBottom();
+    return el;
+  };
+
+  const resizeInput = () => {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(Math.max(input.scrollHeight, 48), 120)}px`;
+    sendBtn.disabled = state.busy || !input.value.trim();
+  };
+
+  const sendMessage = async (text) => {
+    const message = String(text || input.value || "").trim();
+    if (!message || state.busy) return;
+
+    if (input.value) {
+      input.value = "";
+      resizeInput();
+    }
+
+    state.history.push({ role: "user", content: message });
+    updatePromptVisibility();
+    addMessage("user", message);
+    saveHistory();
+
+    const loader = typingNode();
+    setBusy(true);
+
+    try {
+      const response = await fetch("/api/ask-ai", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+          history: state.history.slice(-10),
+          dashboard_data: dashboardData,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      loader.remove();
+      const reply = formatAssistantText(payload.reply || "Something went wrong, try again.");
+      state.history.push({ role: "assistant", content: reply });
+      addMessage("assistant", reply);
+      saveHistory();
+    } catch (error) {
+      loader.remove();
+      const reply = "Something went wrong, try again.";
+      state.history.push({ role: "assistant", content: reply });
+      addMessage("assistant", reply);
+      saveHistory();
+    } finally {
+      setBusy(false);
+      input.focus();
+    }
+  };
+
+  const renderHistory = () => {
+    messages.innerHTML = "";
+    if (!state.history.length) {
+      renderWelcome();
+      return;
+    }
+    state.history.slice(-20).forEach((item) => {
+      addMessage(item.role === "assistant" ? "assistant" : "user", item.content);
+    });
+  };
+
+  const clearChat = () => {
+    state.history = [];
+    try {
+      localStorage.removeItem(storageKey);
+    } catch (error) {}
+    messages.innerHTML = "";
+    renderWelcome();
+    updatePromptVisibility();
+    resizeInput();
+    input.focus();
+  };
+
+  launcher.addEventListener("click", () => {
+    if (!state.history.length) {
+      state.history = loadHistory();
+    }
+    if (!state.open) {
+      renderHistory();
+    }
+    updatePromptVisibility();
+    setOpen(!state.open);
+  });
+
+  closeBtn.addEventListener("click", () => setOpen(false));
+  clearBtn.addEventListener("click", clearChat);
+
+  document.addEventListener("click", (event) => {
+    if (!state.open) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (!panel.contains(target) && !launcher.contains(target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.open) {
+      setOpen(false);
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await sendMessage();
+  });
+
+  input.addEventListener("input", resizeInput);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const prompt = button.getAttribute("data-prompt") || "";
+      input.value = prompt;
+      resizeInput();
+      input.focus();
+    });
+  });
+
+  state.history = loadHistory();
+  renderHistory();
+  updatePromptVisibility();
+  resizeInput();
+})();
+</script>
+{% endif %}

@@ -1,0 +1,337 @@
+:root {
+    --eco-bg: #0d1117;
+    --eco-surface: #161b22;
+    --eco-border: #30363d;
+    --eco-border-active: #00c896;
+    --eco-green: #00c896;
+    --eco-green-dim: rgba(0, 200, 150, 0.08);
+    --eco-green-glow: rgba(0, 200, 150, 0.2);
+    --eco-text: #e6edf3;
+    --eco-muted: #8b949e;
+    --eco-amber: #f0883e;
+    --eco-red: #f85149;
+}
+
+.transport-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.transport-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 24px;
+}
+
+.calc-card,
+.result-card,
+.history-card {
+    background: var(--eco-surface);
+    border: 1px solid var(--eco-border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.calc-card h2,
+.history-card h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+    color: var(--eco-text);
+}
+
+.section-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--eco-green);
+    margin-bottom: 10px;
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.mode-tile {
+    background: var(--eco-surface);
+    border: 1px solid var(--eco-border);
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.mode-tile:hover {
+    transform: translateY(-2px);
+    border-color: rgba(0, 200, 150, 0.4);
+}
+
+.mode-tile.active {
+    border-color: var(--eco-border-active);
+    background: var(--eco-green-dim);
+    box-shadow: 0 0 0 1px var(--eco-border-active);
+}
+
+.mode-icon {
+    font-size: 28px;
+    line-height: 1;
+}
+
+.mode-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--eco-text);
+}
+
+.mode-factor {
+    font-size: 11px;
+    color: var(--eco-muted);
+}
+
+.mode-factor.zero {
+    color: var(--eco-green);
+    font-weight: 500;
+}
+
+.distance-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--eco-surface);
+    border: 1px solid var(--eco-border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.distance-wrapper:focus-within {
+    border-color: var(--eco-border-active);
+    box-shadow: 0 0 0 3px var(--eco-green-glow);
+}
+
+#distance-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--eco-text);
+    font-size: 18px;
+    padding: 14px 16px;
+}
+
+.unit-badge {
+    padding: 0 16px;
+    color: var(--eco-green);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-left: 1px solid var(--eco-border);
+}
+
+#calc-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--eco-green);
+    color: #0d1117;
+    font-weight: 700;
+    font-size: 15px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 16px;
+}
+
+#calc-btn:hover {
+    filter: brightness(1.1);
+    transform: scale(1.02);
+}
+
+#calc-btn:disabled {
+    background: var(--eco-border);
+    color: var(--eco-muted);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.result-card {
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.result-placeholder {
+    text-align: center;
+    color: var(--eco-muted);
+    border: 2px dashed var(--eco-border);
+    border-radius: 10px;
+    padding: 40px 20px;
+    width: 100%;
+}
+
+.result-placeholder.hidden {
+    display: none;
+}
+
+.result-content {
+    width: 100%;
+    display: none;
+}
+
+.result-content.visible {
+    display: block;
+    animation: fadeSlideIn 0.4s ease forwards;
+}
+
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.result-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#co2-display {
+    font-size: 52px;
+    font-weight: 700;
+    font-family: monospace;
+    color: var(--eco-text);
+    line-height: 1;
+}
+
+#co2-display.green {
+    color: var(--eco-green);
+}
+
+#co2-display.amber {
+    color: var(--eco-amber);
+}
+
+#co2-display.red {
+    color: var(--eco-red);
+}
+
+.result-meta {
+    font-size: 13px;
+    color: var(--eco-muted);
+    margin-top: 10px;
+}
+
+#comparison-text {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--eco-text);
+}
+
+#log-btn {
+    display: none;
+    margin-top: 20px;
+    padding: 10px 24px;
+    background: transparent;
+    border: 1px solid var(--eco-green);
+    color: var(--eco-green);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+    align-items: center;
+    gap: 6px;
+}
+
+#log-btn:hover {
+    background: var(--eco-green-dim);
+}
+
+#log-status {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--eco-green);
+}
+
+.note-input {
+    width: 100%;
+    margin-top: 16px;
+    background: var(--eco-bg);
+    border: 1px solid var(--eco-border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--eco-text);
+}
+
+.history-card {
+    padding: 20px 24px 24px;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.history-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--eco-muted);
+    border-bottom: 1px solid var(--eco-border);
+}
+
+.history-table td {
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--eco-text);
+    border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+}
+
+.history-table tr:nth-child(even) td {
+    background: rgba(22, 27, 34, 0.5);
+}
+
+.empty-row td {
+    color: var(--eco-muted);
+    text-align: center;
+}
+
+@keyframes rowFlash {
+    0% {
+        background: rgba(0, 200, 150, 0.15);
+    }
+    100% {
+        background: transparent;
+    }
+}
+
+.row-flash td {
+    animation: rowFlash 1.2s ease forwards;
+}
+
+.error-msg {
+    color: var(--eco-red);
+    font-size: 13px;
+    margin-top: 6px;
+    min-height: 18px;
+}
+
+@media (max-width: 768px) {
+    .transport-grid {
+        grid-template-columns: 1fr;
+    }
+}
