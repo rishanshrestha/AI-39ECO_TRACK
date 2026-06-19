@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify, redirect, render_template, request, sessio
 from flask_login import current_user, login_required
 
 from app.controllers import alerts_controller
+from app.controllers import goal_controller
 from app.models.monthly_trends import refresh_monthly_summary
 from app.utils.extensions import get_db_connection
 from app.utils.eco_tips_service import invalidate_tips_cache
@@ -270,6 +271,11 @@ def electricity_log():
     try:
         today = date.today()
         refresh_monthly_summary(user_id, today.year, today.month)
+    except Exception:
+        pass
+
+    try:
+        goal_controller.build_progress_payload(user_id, award_badges=True)
     except Exception:
         pass
 

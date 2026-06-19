@@ -97,6 +97,8 @@ def create_app():
             "monthly_summaries",
             "monthly_emissions",
             "user_goals",
+            "daily_goals",
+            "user_badges",
             "aqi_cache",
             "aqi_history",
             "chat_history",
@@ -597,6 +599,36 @@ def create_app():
         finally:
             cursor.close()
 
+    def ensure_goal_tables() -> None:
+        cursor = mysql.connection.cursor()
+        try:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS daily_goals (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    target_kg DECIMAL(4,1) NOT NULL DEFAULT 10.0,
+                    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_daily_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_badges (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    badge_code VARCHAR(50) NOT NULL,
+                    earned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_user_badge (user_id, badge_code),
+                    CONSTRAINT fk_user_badges_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            mysql.connection.commit()
+        finally:
+            cursor.close()
+
     with app.app_context():
         from app.models.transport_model import ensure_transport_schema
         from app.models.industry_emission import ensure_industry_schema
@@ -612,6 +644,7 @@ def create_app():
         ensure_eco_tips_cache_table()
         ensure_prediction_cache_table()
         ensure_electricity_tables()
+        ensure_goal_tables()
 
     @login_manager.user_loader
     def load_user(user_id: str):
@@ -635,6 +668,7 @@ def create_app():
     from app.routes.forecast import forecast_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
+    from app.routes.goals import goals_bp
     from app.controllers.electricity_controller import electricity_bp
     from app.controllers.carbon_overview_controller import carbon_overview_bp
     from app.controllers.transport_controller import transport_api_bp, transport_bp
@@ -657,6 +691,7 @@ def create_app():
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(forecast_bp)
     app.register_blueprint(weather_bp)
+    app.register_blueprint(goals_bp)
     app.register_blueprint(electricity_bp)
     app.register_blueprint(carbon_overview_bp)
     app.register_blueprint(transport_bp)
