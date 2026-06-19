@@ -26,7 +26,6 @@ function resolveTopbarSearchTarget(rawQuery) {
     { terms: ["aqi", "air quality", "environment"], url: "/environment/aqi" },
     { terms: ["alerts", "notification", "warnings"], url: "/environment/alerts" },
     { terms: ["industry", "fuel", "emission intensity", "risk", "compliance"], url: "/industry/" },
-    { terms: ["scenario", "goals"], url: "/simulation/" },
     { terms: ["reports", "pdf"], url: "/reports" },
     { terms: ["chatbot", "chat", "ai chat"], url: "/chatbot/" },
   ];
