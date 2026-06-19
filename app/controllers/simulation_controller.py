@@ -57,7 +57,7 @@ def _build_simulator_context(user_id: int) -> dict[str, object]:
         current_score = max(0.0, min(100.0, 100.0 - progress_pct))
 
     forecast_meta = forecast_payload.get("forecast_meta") or {}
-    baseline_total = today_total or float(forecast_payload.get("predicted_avg") or 0.0)
+    baseline_total = today_total
 
     baseline = {
         "log_date": forecast_meta.get("today") or date.today().isoformat(),

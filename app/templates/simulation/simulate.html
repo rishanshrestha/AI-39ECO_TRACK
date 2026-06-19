@@ -98,6 +98,16 @@
     gap: 10px;
   }
 
+  .sim-comparison-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 12px;
+  }
+
   .sim-tile {
     flex: 1;
     background: #1a1f2a;
@@ -110,6 +120,12 @@
     font-size: 10px;
     color: #6b7280;
     margin-bottom: 4px;
+  }
+
+  .sim-tile-meta {
+    margin-top: 4px;
+    font-size: 10px;
+    color: #94a3b8;
   }
 
   .sim-tile-current {
@@ -243,7 +259,9 @@
 {% endblock %}
 
 {% block content %}
-{% set base_data = baseline|default({}) %}
+{% set baseline_data = baseline|default({}) %}
+{% set breakdown_data = baseline_breakdown|default({}) %}
+{% set score_info = current_score_info|default({}) %}
 <div class="sim-page">
   <div class="sim-header">
     <span class="sim-badge">SIMULATION</span>
@@ -279,15 +297,21 @@
 
       <div class="sim-card">
         <div class="sim-kicker">CO2 per day comparison</div>
+        <div class="sim-comparison-meta">
+          <span>Today: {{ "%.1f"|format(score_info.get('today_kg', baseline_data.get('total_kg', 0))) }} kg/day</span>
+          <span>Daily goal: {{ "%.1f"|format(score_info.get('daily_goal_kg', score_info.get('target_kg', 10))) }} kg/day</span>
+        </div>
         <div class="sim-comparison">
           <div class="sim-tile">
-            <div class="sim-tile-label">Current</div>
-            <div class="sim-tile-current" id="c-current">{{ base_data.total }} kg</div>
+            <div class="sim-tile-label">Today</div>
+            <div class="sim-tile-current" id="c-current">{{ "%.1f"|format(score_info.get('today_kg', baseline_data.get('total_kg', 0))) }} kg</div>
+            <div class="sim-tile-meta">Current daily footprint</div>
           </div>
           <div class="sim-arrow">-></div>
           <div class="sim-tile">
             <div class="sim-tile-label">Projected</div>
-            <div class="sim-tile-projected" id="c-projected">{{ base_data.total }} kg</div>
+            <div class="sim-tile-projected" id="c-projected">{{ "%.1f"|format(baseline_data.get('total_kg', 0)) }} kg</div>
+            <div class="sim-tile-meta">After selected changes</div>
           </div>
         </div>
       </div>
@@ -307,7 +331,7 @@
           </div>
           <div class="sim-stat">
             <div class="sim-stat-icon"><i class="ti ti-currency-dollar" aria-hidden="true"></i></div>
-            <div class="sim-stat-value" id="sav-fuel">$0</div>
+            <div class="sim-stat-value" id="sav-fuel">NPR 0</div>
             <div class="sim-stat-sub">Fuel cost saved</div>
           </div>
         </div>
@@ -345,16 +369,22 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-  const BASE = {
-    transport: {{ base_data.transport }},
-    electricity: {{ base_data.electricity }},
-    food: {{ base_data.food }},
-    other: {{ base_data.other }},
-    total: {{ base_data.total }}
-  };
+  const BASE = {{ {
+    "transport": breakdown_data.get("transport", 0),
+    "electricity": breakdown_data.get("electricity", 0),
+    "food": breakdown_data.get("food", 0),
+    "other": breakdown_data.get("other", 0),
+    "total": baseline_data.get("total_kg", 0)
+  } | tojson }};
+  const SCORE_INFO = {{ score_info | tojson }};
   const CURRENT_SCORE = {{ current_score }};
   const DIET_LABELS = ['Meat-heavy', 'Omnivore', 'Vegetarian', 'Vegan'];
   const DIET_FACTORS = [1.0, 0.75, 0.45, 0.25];
+  const formatNpr = (value) => {
+    const amount = Number(value || 0);
+    const formatted = Number.isFinite(amount) ? amount.toLocaleString('en-NP', { maximumFractionDigits: 0 }) : '0';
+    return `NPR ${formatted}`;
+  };
 
   const ctx = document.getElementById('barChart').getContext('2d');
   const barChart = new Chart(ctx, {
@@ -412,6 +442,8 @@
     const dietIdx = parseInt(document.getElementById('s-diet').value, 10);
     const elecPct = parseInt(document.getElementById('s-elec').value, 10);
     const transitDays = parseInt(document.getElementById('s-transit').value, 10);
+    const todayTotal = Number(SCORE_INFO.today_kg ?? BASE.total ?? 0);
+    const dailyGoal = Number(SCORE_INFO.daily_goal_kg ?? SCORE_INFO.target_kg ?? 10);
 
     document.getElementById('v-car').textContent = carPct + '%';
     document.getElementById('v-diet').textContent = DIET_LABELS[dietIdx];
@@ -428,18 +460,18 @@
     const projOther = Number(BASE.other.toFixed(2));
     const projTotal = Number((projTransport + projElectricity + projFood + projOther).toFixed(2));
 
-    document.getElementById('c-current').textContent = BASE.total.toFixed(1) + ' kg';
+    document.getElementById('c-current').textContent = todayTotal.toFixed(1) + ' kg';
     document.getElementById('c-projected').textContent = projTotal.toFixed(1) + ' kg';
 
-    const savMonth = Math.max(0, Math.round((BASE.total - projTotal) * 30));
+    const savMonth = Math.max(0, Math.round((todayTotal - projTotal) * 30));
     document.getElementById('sav-kg').textContent = savMonth + ' kg';
     document.getElementById('sav-trees').textContent = (savMonth / 21.8).toFixed(1);
-    document.getElementById('sav-fuel').textContent = '$' + Math.round(savMonth * 0.4);
+    document.getElementById('sav-fuel').textContent = formatNpr(savMonth * 0.4 * 133);
 
     barChart.data.datasets[1].data = [projTransport, projElectricity, projFood, projOther];
     barChart.update();
 
-    const delta = Math.max(0, Math.round(((BASE.total - projTotal) / BASE.total) * 30));
+    const delta = Math.max(0, Math.round(((todayTotal - projTotal) / Math.max(todayTotal, dailyGoal || 1)) * 30));
     const projScore = Math.min(100, CURRENT_SCORE + delta);
     document.getElementById('sc-projected').textContent = projScore;
     document.getElementById('sc-delta').textContent = '+' + delta + ' pts';
