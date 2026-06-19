@@ -392,7 +392,7 @@ def create_app():
     from app.routes.simulation import simulation_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
-    
+    from app.routes.engagement import engagement_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -409,6 +409,7 @@ def create_app():
     app.register_blueprint(chatbot_bp)
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(weather_bp)
+    app.register_blueprint(engagement_bp,url_prefix="/engagement")
     
     
     mysql.init_app(app)

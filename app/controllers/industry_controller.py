@@ -13,7 +13,18 @@ from app.extensions import mysql
 
 
 def dashboard():
-    return render_template("industry/dashboard.html")
+    
+    fuel_data = get_emission_records()
+    risk = get_compliance_data()
+
+    total_fuel = sum(
+        float(row["quantity"])
+        for row in fuel_data
+    )
+    
+    return render_template("industry/dashboard.html",fuel_data=fuel_data,
+        risk=risk,
+        total_fuel=round(total_fuel, 2))
 
 
 
