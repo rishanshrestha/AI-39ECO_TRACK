@@ -141,7 +141,7 @@ def _build_main_chart_svg(rows: list[dict[str, Any]], goal_kg: float) -> str:
           <stop offset="100%" stop-color="#2dd36f" stop-opacity="0.04" />
         </linearGradient>
       </defs>
-      <rect x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
+      <rect class="chart-bg" x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
       <g class="chart-grid">{''.join(grid_lines)}</g>
       <path class="chart-area" d="{total_path} L {width - right},{height - bottom} L {left},{height - bottom} Z" />
       <path class="chart-goal" d="{goal_path}" />
@@ -195,7 +195,7 @@ def _build_source_chart_svg(rows: list[dict[str, Any]]) -> str:
 
     return f"""
     <svg class="chart-fallback-svg" viewBox="0 0 {width} {height}" role="img" aria-label="Source breakdown fallback chart" preserveAspectRatio="none">
-      <rect x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
+      <rect class="chart-bg" x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
       <g class="chart-grid">
         <line x1="{left}" y1="{top + plot_height:.1f}" x2="{width - right}" y2="{top + plot_height:.1f}" />
       </g>
@@ -243,7 +243,7 @@ def _build_change_chart_svg(rows: list[dict[str, Any]]) -> str:
 
     return f"""
     <svg class="chart-fallback-svg" viewBox="0 0 {width} {height}" role="img" aria-label="Month over month fallback chart" preserveAspectRatio="none">
-      <rect x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
+      <rect class="chart-bg" x="0" y="0" width="{width}" height="{height}" rx="18" ry="18" />
       <g class="chart-grid">
         <line x1="{left}" y1="{zero_y:.1f}" x2="{width - right}" y2="{zero_y:.1f}" />
       </g>
