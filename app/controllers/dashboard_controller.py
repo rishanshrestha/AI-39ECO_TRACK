@@ -5,6 +5,7 @@ from flask_login import current_user
 
 from app.controllers import goal_controller
 from app.models import account_model
+from app.models.carbon_footprint import get_monthly_footprint_summary
 from app.models.reports_model import get_ai_insights
 
 
@@ -37,6 +38,11 @@ def dashboard():
             "earned_badge_count": 0,
             "all_badges_earned": False,
         }
+    try:
+        footprint_summary = get_monthly_footprint_summary(uid)
+        ai_score = int(footprint_summary.get("sustainability_score") or 0)
+    except Exception:
+        ai_score = 0
 
     def table_exists(cursor, table_name: str) -> bool:
         cursor.execute("SHOW TABLES LIKE %s", (table_name,))
@@ -422,7 +428,7 @@ def dashboard():
     return render_template(
         "dashboard/command_center.html",
         guest_mode=False,
-        ai_score=78,
+        ai_score=ai_score,
         today_total_kg=total_kg,
         monthly_total_display=month_total,
         pct_change_vs_last_month=pct_change_vs_last_month,
