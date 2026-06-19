@@ -5,6 +5,7 @@ from datetime import date
 from flask import render_template
 from flask_login import current_user
 
+from app.controllers.environment_controller import build_aqi_page_context
 from app.controllers.goal_controller import build_progress_payload
 from app.utils.forecast import build_forecast_page_context
 
@@ -46,6 +47,44 @@ def _build_simulator_context(user_id: int) -> dict[str, object]:
         forecast_payload = build_forecast_page_context(user_id)
     except Exception:
         forecast_payload = {}
+    try:
+        aqi_payload = build_aqi_page_context()
+    except Exception:
+        aqi_payload = {
+            "aqi": {
+                "value": 0,
+                "severity_key": "good",
+                "severity_label": "Good",
+                "severity_chip": "Good",
+                "severity_color": "#4FA98C",
+                "marker_pct": 0,
+                "marker_x": 60,
+            },
+            "aqi_view": {
+                "location": "Kathmandu, Nepal",
+                "live_badge": "AQI unavailable",
+                "aqi": {
+                    "value": 0,
+                    "severity_key": "good",
+                    "severity_label": "Good",
+                    "severity_chip": "Good",
+                    "severity_color": "#4FA98C",
+                    "marker_pct": 0,
+                    "marker_x": 60,
+                },
+                "weather": {
+                    "temperature_display": "0",
+                    "note": "AQI data unavailable",
+                    "city": "Kathmandu, Nepal",
+                    "humidity": 0,
+                    "wind": 0,
+                    "rain": 0,
+                    "updated": "N/A",
+                    "source": "AQI",
+                },
+                "advisory": [],
+            },
+        }
 
     today_total = float(goal_payload.get("today_kg") or 0.0)
     target_kg = float(goal_payload.get("target_kg") or 10.0)
@@ -87,6 +126,7 @@ def _build_simulator_context(user_id: int) -> dict[str, object]:
         "goal": goal_payload,
         "forecast": forecast_payload,
         "baseline_breakdown": breakdown,
+        **aqi_payload,
     }
 
 

@@ -4,6 +4,7 @@ import json
 import random
 from datetime import datetime, timedelta
 from datetime import date
+from typing import Any
 
 import requests
 from flask import current_app, render_template
@@ -11,6 +12,15 @@ from flask_login import current_user
 
 from app.controllers import alerts_controller
 from app.extensions import mysql
+
+
+def _coerce_float(value: Any, default: float = 0.0) -> float:
+    try:
+        if value in (None, "", "N/A"):
+            return float(default)
+        return float(value)
+    except (TypeError, ValueError):
+        return float(default)
 
 
 SEVERITY_PALETTE = {
@@ -377,14 +387,7 @@ def _refresh_weather_snapshot(aqi_data: dict) -> dict:
     return aqi_data
 
 
-# ─── Route handlers ───────────────────────────────────────────────────────────
-
-def aqi() -> str:
-    """Alias kept for the bare /environment/ route."""
-    return aqi_live()
-
-
-def aqi_live() -> str:
+def build_aqi_page_context() -> dict[str, Any]:
     token = current_app.config.get("WAQI_TOKEN", "")
     city  = current_app.config.get("WAQI_CITY", "@7096")
 
@@ -476,4 +479,19 @@ def aqi_live() -> str:
         except Exception:
             pass
 
-    return render_template("environment/aqi.html", aqi=aqi_data, aqi_view=_build_aqi_dashboard_view(aqi_data))
+    return {
+        "aqi": aqi_data,
+        "aqi_view": _build_aqi_dashboard_view(aqi_data),
+    }
+
+
+# ─── Route handlers ───────────────────────────────────────────────────────────
+
+def aqi() -> str:
+    """Alias kept for the bare /environment/ route."""
+    return aqi_live()
+
+
+def aqi_live() -> str:
+    context = build_aqi_page_context()
+    return render_template("environment/aqi.html", **context)
