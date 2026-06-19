@@ -34,6 +34,10 @@
         ("AQI (Live)","/environment/aqi","air"),
         ("Alerts","/environment/alerts","notifications"),
       ]),
+      ("Simulation & Goals", [
+        ("Simulate",url_for('simulation.simulate_habit_changes'),"tune"),
+        ("Goals","/simulation/goals","my_location"),
+      ]),
       ("Goals", [
         ("Daily Goal","/goals","flag"),
       ]),
