@@ -277,6 +277,11 @@
   color: #d8ebe0;
 }
 
+.goal-badge-icon .msr {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .goal-badge-tile.is-earned .goal-badge-icon {
   color: #22c55e;
   background: rgba(34, 197, 94, 0.12);
@@ -314,6 +319,10 @@
   color: #0f172a;
 }
 
+[data-theme="light"] .goal-link {
+  color: #16a34a;
+}
+
 [data-theme="light"] .goals-subtitle,
 [data-theme="light"] .goal-note,
 [data-theme="light"] .goal-badge-copy p,
@@ -328,11 +337,43 @@
   background: rgba(15, 23, 42, 0.08);
 }
 
+[data-theme="light"] .goal-target-pill,
+[data-theme="light"] .goal-badge-count {
+  color: #0f172a;
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.14);
+}
+
+[data-theme="light"] .goal-target-pill strong,
+[data-theme="light"] .goal-badge-count strong {
+  color: #0f172a;
+}
+
 [data-theme="light"] .daily-goal-statline > div,
 [data-theme="light"] .hero-summary,
 [data-theme="light"] .goal-badge-tile {
   background: rgba(15, 23, 42, 0.03);
   border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .goal-badge-icon {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.14);
+  color: #16a34a;
+}
+
+[data-theme="light"] .goal-badge-tile.is-earned .goal-badge-icon {
+  background: rgba(34, 197, 94, 0.14);
+  color: #16a34a;
+}
+
+[data-theme="light"] .goal-badge-tile.is-locked .goal-badge-icon {
+  color: #94a3b8;
+}
+
+[data-theme="light"] .goal-status,
+[data-theme="light"] .goal-progress-text {
+  color: #0f172a;
 }
 
 [data-theme="light"] .goal-status-neutral {
