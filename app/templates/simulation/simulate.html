@@ -5,7 +5,8 @@
 <style>
   .sim-page {
     padding: 24px;
-    max-width: 1200px;
+    width: min(100%, 1480px);
+    max-width: 1480px;
     margin: 0 auto;
     font-family: var(--font-sans, sans-serif);
   }
@@ -36,8 +37,8 @@
 
   .sim-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 18px;
   }
 
   .sim-col {
@@ -49,8 +50,8 @@
   .sim-card {
     background: #161b22;
     border: 0.5px solid #2a2f3a;
-    border-radius: 10px;
-    padding: 18px;
+    border-radius: 12px;
+    padding: 20px;
   }
 
   .sim-kicker {
@@ -453,6 +454,17 @@
   html[data-theme="light"] .sim-aqi-stat-value,
   body[data-theme="light"] .sim-aqi-stat-value {
     color: #0f172a;
+  }
+
+  @media (min-width: 1440px) {
+    .sim-page {
+      padding-inline: 32px;
+    }
+
+    .sim-grid {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 20px;
+    }
   }
 
   @media (max-width: 900px) {
