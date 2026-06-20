@@ -10,3 +10,8 @@ engagement_bp = Blueprint(
 def leaderboard_route():
     return leaderboard()
 
+
+@engagement_bp.route('/achievements')
+def achievements_route():
+    return achievements()
+

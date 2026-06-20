@@ -1,9 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoTrack AI Quiz & Achievements</title>
+{% extends "base.html" %}
+{% block title %}EcoTrack AI Quiz & Achievements{% endblock %}
+{% block head_extra %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -183,17 +180,18 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
   .podium-row{grid-template-columns:1fr}
 }
 </style>
-</head>
-<body>
+{% endblock %}
 
+{% block content %}
+{% set active_tab = initial_tab|default('quiz') %}
 <nav class="nav-bar">
   <div class="nav-logo"><i class="ti ti-leaf"></i>EcoTrack AI</div>
-  <button class="nav-tab active" onclick="showTab('quiz')"><i class="ti ti-brain" style="margin-right:5px;vertical-align:-2px"></i>Quiz</button>
-  <button class="nav-tab" onclick="showTab('achievements')"><i class="ti ti-trophy" style="margin-right:5px;vertical-align:-2px"></i>Achievements</button>
+  <button class="nav-tab {% if active_tab == 'quiz' %}active{% endif %}" onclick="showTab('quiz')"><i class="ti ti-brain" style="margin-right:5px;vertical-align:-2px"></i>Quiz</button>
+  <button class="nav-tab {% if active_tab == 'achievements' %}active{% endif %}" onclick="showTab('achievements')"><i class="ti ti-trophy" style="margin-right:5px;vertical-align:-2px"></i>Achievements</button>
 </nav>
 
 <!-- ══════════════ QUIZ PAGE ══════════════ -->
-<div class="page active" id="page-quiz">
+<div class="page {% if active_tab == 'quiz' %}active{% endif %}" id="page-quiz">
   <div class="quiz-header">
     <h1><i class="ti ti-leaf" style="color:var(--green);vertical-align:-2px;margin-right:6px"></i>EcoTrack AI Quiz</h1>
     <p>Test your environmental knowledge · Score saves automatically to Achievements</p>
@@ -238,7 +236,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 </div>
 
 <!-- ══════════════ ACHIEVEMENTS PAGE ══════════════ -->
-<div class="page" id="page-achievements">
+<div class="page {% if active_tab == 'achievements' %}active{% endif %}" id="page-achievements">
 
   <div class="ach-header" style="max-width:780px;margin-left:auto;margin-right:auto">
     <h1>🏆 <span>Achievements</span> &amp; Leaderboard</h1>
@@ -270,6 +268,9 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 
 </div>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
 /* ════════════════════════════════════════════
    SHARED DATA
@@ -675,7 +676,11 @@ function clearScore(){
 }
 
 // Init
-renderQuizLB(null);
+const initialTab = {{ initial_tab|default('quiz')|tojson }};
+if (initialTab === 'achievements') {
+  goAch();
+} else {
+  renderQuizLB(null);
+}
 </script>
-</body>
-</html>
+{% endblock %}

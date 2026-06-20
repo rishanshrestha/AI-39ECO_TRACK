@@ -1,10 +1,10 @@
 from flask import render_template
 
 
-def leaderboard():
-    return render_template("engagement/leaderboard.html")
+def leaderboard(initial_tab: str = "quiz"):
+    return render_template("engagement/leaderboard.html", initial_tab=initial_tab)
 
 
 def achievements():
-    return render_template("engagement/achievements.html")
+    return leaderboard("achievements")
 
