@@ -11,8 +11,87 @@
   --accent-rose:#f43f5e;--accent-purple:#a855f7;
   --text-primary:#e2e8f0;--text-muted:#64748b;--text-sub:#94a3b8;
   --gold:#fbbf24;--silver:#94a3b8;--bronze:#d97706;
+  --header-start:#0f1929;
+  --header-end:#0b1220;
+  --hover-surface:#162030;
+  --hover-border:#2a3f5a;
+  --soft-accent:rgba(29,158,117,.08);
+  --soft-accent-strong:rgba(29,158,117,.25);
+}
+[data-theme="light"], body.light-mode{
+  --bg-page:#f8fafc;--bg-card:#ffffff;--bg-card-alt:#f1f5f9;
+  --border:#dbe3ec;--green:#15803d;--accent-amber:#b45309;
+  --accent-rose:#dc2626;--accent-purple:#7c3aed;
+  --text-primary:#0f172a;--text-muted:#64748b;--text-sub:#475569;
+  --gold:#b45309;--silver:#64748b;--bronze:#c2410c;
+  --header-start:#ffffff;
+  --header-end:#eef7ef;
+  --hover-surface:#eef2f7;
+  --hover-border:#cbd5e1;
+  --soft-accent:rgba(21,128,61,.06);
+  --soft-accent-strong:rgba(21,128,61,.18);
 }
 body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-family:'Inter','Segoe UI',system-ui,sans-serif}
+
+.nav-bar{display:none}
+
+.engagement-header{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:12px;
+  margin:0 0 22px;
+  padding:0 2px;
+  max-width:920px;
+}
+
+.engagement-header h1{
+  font-size:1.9rem;
+  font-weight:800;
+  letter-spacing:-.03em;
+  color:var(--text-primary);
+  margin-bottom:4px;
+}
+
+.engagement-header p{
+  font-size:.92rem;
+  color:var(--text-muted);
+  line-height:1.45;
+}
+
+.view-switch{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--bg-card);
+  box-shadow:0 10px 24px -18px rgba(15,23,42,.25);
+  width:fit-content;
+  flex-wrap:nowrap;
+}
+
+.view-chip{
+  padding:9px 16px;
+  font-size:.82rem;
+  font-weight:700;
+  border:none;
+  border-radius:999px;
+  background:transparent;
+  color:var(--text-muted);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s,color .15s,transform .15s;
+}
+
+.view-chip:hover{color:var(--text-primary);transform:translateY(-1px)}
+
+.view-chip.active{
+  background:var(--soft-accent);
+  color:var(--green);
+  box-shadow:inset 0 0 0 1px var(--soft-accent-strong);
+}
 
 /* ── NAV TABS ── */
 .nav-bar{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100}
@@ -54,7 +133,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 .q-text{font-size:1rem;font-weight:500;line-height:1.55;color:var(--text-primary);margin-bottom:1.25rem}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{background:var(--bg-card-alt);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:.85rem;color:var(--text-primary);cursor:pointer;text-align:left;display:flex;align-items:center;gap:9px;transition:border-color .15s,background .15s}
-.opt:hover:not([disabled]){border-color:#2a4060;background:#162030}
+.opt:hover:not([disabled]){border-color:var(--hover-border);background:var(--hover-surface)}
 .opt-ltr{width:22px;height:22px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600;flex-shrink:0;color:var(--text-muted)}
 .opt.correct{background:rgba(29,158,117,.1);border-color:var(--green);color:#a7f3d0}
 .opt.correct .opt-ltr{background:var(--green);color:#fff}
@@ -89,8 +168,8 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 .qlb-pts{font-size:.88rem;font-weight:700;color:var(--text-primary);min-width:36px;text-align:right}
 
 /* ── ACHIEVEMENTS PAGE ── */
-.ach-header{background:linear-gradient(135deg,#0f1929 0%,#0b1220 60%);border-bottom:1px solid var(--border);padding:32px 32px 24px;position:relative;overflow:hidden;margin:-32px -24px 32px}
-.ach-header::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(29,158,117,.1) 0%,transparent 70%);pointer-events:none}
+.ach-header{background:linear-gradient(135deg,var(--header-start) 0%,var(--header-end) 60%);border-bottom:1px solid var(--border);padding:32px 32px 24px;position:relative;overflow:hidden;margin:-32px -24px 32px}
+.ach-header::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,var(--soft-accent) 0%,transparent 70%);pointer-events:none}
 .ach-header h1{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
 .ach-header h1 span{color:var(--green)}
 .ach-header p{color:var(--text-sub);font-size:.82rem}
@@ -101,7 +180,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 .section-label::before{content:'';display:inline-block;width:3px;height:13px;background:var(--green);border-radius:2px}
 
 /* YOU BANNER */
-.you-banner{background:rgba(29,158,117,.08);border:1px solid rgba(29,158,117,.25);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.you-banner{background:var(--soft-accent);border:1px solid var(--soft-accent-strong);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .you-score-big{font-size:2rem;font-weight:800;color:var(--green);letter-spacing:-.03em}
 .you-divider{width:1px;height:44px;background:var(--border)}
 .you-info{font-size:.78rem;color:var(--text-muted);line-height:1.6}
@@ -119,7 +198,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 /* PODIUM */
 .podium-row{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:14px;margin-bottom:28px;align-items:end}
 .podium-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:24px 16px 18px;text-align:center;position:relative;transition:transform .15s,border-color .15s;overflow:hidden}
-.podium-card:hover{transform:translateY(-2px);border-color:#2a3f5a}
+.podium-card:hover{transform:translateY(-2px);border-color:var(--hover-border)}
 .podium-card.rank-1{border-color:rgba(251,191,36,.25)}
 .podium-card.rank-1::after{content:'';position:absolute;inset:0;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,rgba(251,191,36,.06) 0%,transparent 65%);pointer-events:none}
 .p-badge{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;margin:0 auto 10px;border:2px solid}
@@ -139,7 +218,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 .lb-table thead th{font-size:.65rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted);padding:0 14px 10px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:left}
 .lb-table thead th:first-child{padding-left:18px}
 .lb-table tbody tr{background:var(--bg-card);transition:background .12s}
-.lb-table tbody tr:hover{background:#162030}
+.lb-table tbody tr:hover{background:var(--hover-surface)}
 .lb-table tbody tr.is-you td{border-color:rgba(29,158,117,.3);background:rgba(29,158,117,.04)}
 .lb-table tbody td{padding:12px 14px;font-size:.83rem;color:var(--text-primary);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .lb-table tbody td:first-child{border-left:1px solid var(--border);border-radius:10px 0 0 10px;padding-left:18px}
@@ -158,7 +237,7 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
 /* ACH GRID */
 .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:36px}
 .ach-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:12px;transition:border-color .15s,transform .15s;position:relative;overflow:hidden}
-.ach-card:hover{border-color:#2a3f5a;transform:translateY(-2px)}
+.ach-card:hover{border-color:var(--hover-border);transform:translateY(-2px)}
 .ach-card.locked{opacity:.4;filter:grayscale(.8)}
 .ach-card.unlocked::after{content:'';position:absolute;top:0;right:0;width:55px;height:55px;background:radial-gradient(circle at top right,rgba(29,158,117,.1),transparent 70%);pointer-events:none}
 .ach-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
@@ -175,20 +254,32 @@ body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-f
   .opts{grid-template-columns:1fr}
   .page{padding:20px 14px}
   .ach-header{margin:-20px -14px 24px;padding:24px 16px 20px}
+  .engagement-header h1{font-size:1.55rem}
 }
 @media(max-width:480px){
   .podium-row{grid-template-columns:1fr}
+  .view-switch{width:100%;justify-content:space-between}
+  .view-chip{flex:1;text-align:center}
 }
 </style>
 {% endblock %}
 
 {% block content %}
 {% set active_tab = initial_tab|default('quiz') %}
-<nav class="nav-bar">
-  <div class="nav-logo"><i class="ti ti-leaf"></i>EcoTrack AI</div>
-  <button class="nav-tab {% if active_tab == 'quiz' %}active{% endif %}" onclick="showTab('quiz')"><i class="ti ti-brain" style="margin-right:5px;vertical-align:-2px"></i>Quiz</button>
-  <button class="nav-tab {% if active_tab == 'achievements' %}active{% endif %}" onclick="showTab('achievements')"><i class="ti ti-trophy" style="margin-right:5px;vertical-align:-2px"></i>Achievements</button>
-</nav>
+<section class="engagement-header">
+  <div>
+    <h1>EcoTrack AI Quiz &amp; Achievements</h1>
+    <p>Test your environmental knowledge and track progress without leaving the dashboard shell.</p>
+  </div>
+  <div class="view-switch" role="tablist" aria-label="Engagement views">
+    <button class="view-chip {% if active_tab == 'quiz' %}active{% endif %}" onclick="showTab('quiz')">
+      <i class="ti ti-brain" style="margin-right:5px;vertical-align:-2px"></i>Quiz
+    </button>
+    <button class="view-chip {% if active_tab == 'achievements' %}active{% endif %}" onclick="showTab('achievements')">
+      <i class="ti ti-trophy" style="margin-right:5px;vertical-align:-2px"></i>Achievements
+    </button>
+  </div>
+</section>
 
 <!-- ══════════════ QUIZ PAGE ══════════════ -->
 <div class="page {% if active_tab == 'quiz' %}active{% endif %}" id="page-quiz">
@@ -292,6 +383,31 @@ const DIFF_META = {
 
 const medals = ['🥇','🥈','🥉'];
 const scoreColor = i => ['var(--gold)','var(--silver)','var(--bronze)'][i] ?? 'var(--text-primary)';
+const isLightMode = () => document.documentElement.getAttribute("data-theme") === "light" || document.body.classList.contains("light-mode");
+const avatarPalette = (index, isYou = false) => {
+  const light = [
+    { bg: "#dcfce7", tc: "#166534" },
+    { bg: "#dbeafe", tc: "#1d4ed8" },
+    { bg: "#fce7f3", tc: "#be185d" },
+    { bg: "#ede9fe", tc: "#6d28d9" },
+    { bg: "#fef3c7", tc: "#b45309" },
+    { bg: "#e0f2fe", tc: "#0369a1" },
+  ];
+  const dark = [
+    { bg: "#1a2f1a", tc: "#4ade80" },
+    { bg: "#0f1f30", tc: "#60a5fa" },
+    { bg: "#2a1a25", tc: "#f472b6" },
+    { bg: "#1e1030", tc: "#c084fc" },
+    { bg: "#2a1e0a", tc: "#fbbf24" },
+    { bg: "#0a1e2a", tc: "#38bdf8" },
+  ];
+  if (isYou) {
+    return isLightMode()
+      ? { bg: "#fef3c7", tc: "#92400e" }
+      : { bg: "#1a1205", tc: "#fbbf24" };
+  }
+  return (isLightMode() ? light : dark)[index % 6];
+};
 
 // ── localStorage key ──
 const LS_SCORE = 'ecotrack_quiz_score';
@@ -309,9 +425,13 @@ function buildAllPlayers() {
     name: getSavedName(), initials: getSavedName().slice(0,2).toUpperCase(),
     score: hasScore ? s : null,
     diff: getSavedDiff(),
-    bg:'#1a1205', tc:'#fbbf24', isYou:true
+    ...avatarPalette(0, true),
+    isYou:true
   };
-  return [...LB_STATIC, YOU];
+  return LB_STATIC.map((player, index) => ({
+    ...player,
+    ...avatarPalette(index, false),
+  })).concat(YOU);
 }
 
 /* ════════════════════════════════════════════
@@ -319,7 +439,7 @@ function buildAllPlayers() {
 ════════════════════════════════════════════ */
 function showTab(tab) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view-chip').forEach(t => t.classList.remove('active'));
   document.getElementById('page-' + tab).classList.add('active');
   event.currentTarget.classList.add('active');
   if (tab === 'achievements') renderAchievements();
@@ -527,19 +647,22 @@ function finish(){
 
 function goAch(){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view-chip').forEach(t=>t.classList.remove('active'));
   document.getElementById('page-achievements').classList.add('active');
-  document.querySelectorAll('.nav-tab')[1].classList.add('active');
+  document.querySelectorAll('.view-chip')[1].classList.add('active');
   renderAchievements();
 }
 
 function renderQuizLB(finalScore){
-  const list=[...LB_STATIC.slice(0,3)];
+  const list=LB_STATIC.slice(0,3).map((player, index) => ({
+    ...player,
+    ...avatarPalette(index, false),
+  }));
   const cur=finalScore!==null?finalScore:(started&&score>0?score:null);
-  if(cur!==null) list.push({name:'You',initials:'ME',score:cur,bg:'#1a1205',tc:'#fbbf24',isYou:true});
+  if(cur!==null) list.push({name:'You',initials:'ME',score:cur,...avatarPalette(0, true),isYou:true});
   list.sort((a,b)=>b.score-a.score);
   const top=list[0]?.score||1;
-  const mColors=['#fbbf24','#94a3b8','#d97706'];
+  const mColors=isLightMode()?['#b45309','#64748b','#c2410c']:['#fbbf24','#94a3b8','#d97706'];
   const mLabels=['1st','2nd','3rd'];
   document.getElementById("qlb-body").innerHTML=list.map((p,i)=>`
     <div class="qlb-row${p.isYou?' is-you':''}">

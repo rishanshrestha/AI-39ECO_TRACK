@@ -432,6 +432,45 @@ document.addEventListener("DOMContentLoaded", () => {
   applyDesktopPreference();
 })();
 
+// Keep the sidebar scrolled where the user left it between page loads.
+(function () {
+  const sidebar = document.querySelector(".sidebar-inner");
+  if (!sidebar) return;
+
+  const STORAGE_KEY = "ecotrack_sidebar_scroll_top";
+
+  const restoreScroll = () => {
+    const saved = Number(localStorage.getItem(STORAGE_KEY) || "0");
+    if (Number.isFinite(saved) && saved > 0) {
+      sidebar.scrollTop = saved;
+    }
+  };
+
+  const saveScroll = () => {
+    localStorage.setItem(STORAGE_KEY, String(Math.max(0, Math.round(sidebar.scrollTop || 0))));
+  };
+
+  const centerActiveItem = () => {
+    const activeItem = sidebar.querySelector(".nav-item.active");
+    if (!activeItem) return;
+
+    const targetTop = Math.max(
+      0,
+      activeItem.offsetTop - sidebar.clientHeight / 2 + activeItem.offsetHeight / 2
+    );
+    sidebar.scrollTop = targetTop;
+  };
+
+  sidebar.addEventListener("scroll", saveScroll, { passive: true });
+  window.addEventListener("beforeunload", saveScroll);
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      restoreScroll();
+      centerActiveItem();
+    });
+  });
+})();
+
 // Chatbot demo responder
 function sendChat(form) {
   form.preventDefault?.();
