@@ -407,8 +407,8 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   position:relative;
   display:grid;
   justify-items:center;
-  gap:8px;
-  min-width:210px;
+  gap:10px;
+  min-width:240px;
   padding:8px 0 0;
   border-radius:0;
   background:transparent;
@@ -490,6 +490,40 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
   line-height:1.2;
 }
 
+.score-meta{
+  display:grid;
+  gap:8px;
+  width:min(100%, 260px);
+  text-align:center;
+}
+.score-note{
+  margin:0;
+  font-size:12px;
+  line-height:1.55;
+  color:#a8bbcd;
+}
+.score-badges{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+.score-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:30px;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid rgba(148,163,184,.18);
+  background:rgba(255,255,255,.04);
+  color:#d7e4f1;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.01em;
+  white-space:nowrap;
+}
+
 .metric-grid{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -502,7 +536,15 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 }
 .metric-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .mini-pill{
-
+  display:inline-flex;
+  padding:3px 8px;
+  margin-left:8px;
+  border-radius:999px;
+  border:1px solid transparent;
+  font-size:10px;
+  letter-spacing:.04em;
+  font-weight:700;
+}
 [data-theme="light"] .score-widget,
 body.light-mode .score-widget{
   background:transparent;
@@ -533,14 +575,15 @@ body.light-mode .ring-caption{
 body.light-mode .ring-denom{
   color:#64748b;
 }
-  display:inline-flex;
-  padding:3px 8px;
-  margin-left:8px;
-  border-radius:999px;
-  border:1px solid transparent;
-  font-size:10px;
-  letter-spacing:.04em;
-  font-weight:700;
+[data-theme="light"] .score-note,
+body.light-mode .score-note{
+  color:#5f7186;
+}
+[data-theme="light"] .score-badge,
+body.light-mode .score-badge{
+  border-color:rgba(148,163,184,.22);
+  background:rgba(255,255,255,.65);
+  color:#0f172a;
 }
 .mini-pill.verified{border-color:rgba(34,197,94,.35);color:var(--primary);background:rgba(34,197,94,.1)}
 .mini-pill.estimate{border-color:rgba(56,189,248,.35);color:var(--cyan);background:rgba(56,189,248,.1)}
