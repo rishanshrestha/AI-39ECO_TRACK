@@ -25,11 +25,11 @@
     </div>
     <span class="metric-icon">📉</span>
   </article>
-  <article class="metric-card">
+    <article class="metric-card">
     <div>
       <p class="metric-title">6-mo forecast</p>
-      <p class="metric-value">1,742 kg</p>
-      <p class="metric-delta neutral">AI ESTIMATE · 89% confidence</p>
+      <p class="metric-value" id="forecast-metric-value">-- kg CO2</p>
+      <p class="metric-delta neutral" id="forecast-metric-delta">Loading forecast...</p>
     </div>
     <span class="metric-icon">🔮</span>
   </article>
@@ -74,11 +74,11 @@
         <canvas id="emissionsDonut" width="200" height="200" role="img" aria-label="Emissions by source doughnut chart"></canvas>
         <div id="donutCenter" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;">
           {% if total_kg > 0 %}
-          <span id="donutCenterValue" style="font-size:22px;font-weight:500;color:#e8f5ee;">{{ total_kg|round(1) }} kg</span>
-          <span id="donutCenterLabel" style="font-size:11px;color:#6f8d7b;">total CO₂</span>
+          <span id="donutCenterValue" style="font-size:22px;font-weight:600;color:var(--text-primary);">{{ total_kg|round(1) }} kg</span>
+          <span id="donutCenterLabel" style="font-size:11px;color:var(--text-secondary);">total CO₂</span>
           {% else %}
-          <span id="donutCenterValue" style="font-size:22px;font-weight:500;color:#e8f5ee;">No data</span>
-          <span id="donutCenterLabel" style="font-size:11px;color:#6f8d7b;">today</span>
+          <span id="donutCenterValue" style="font-size:22px;font-weight:600;color:var(--text-primary);">No data</span>
+          <span id="donutCenterLabel" style="font-size:11px;color:var(--text-secondary);">today</span>
           {% endif %}
         </div>
       </div>
@@ -130,6 +130,31 @@
       if (severityEl) {
         severityEl.textContent = `${Number(data.high_count || 0)} high severity`;
       }
+    })
+    .catch(() => {});
+
+  fetch('/api/forecast/summary?period=6m', { credentials: 'same-origin' })
+    .then((response) => response.json())
+    .then((data) => {
+      const valueEl = document.getElementById('forecast-metric-value');
+      const deltaEl = document.getElementById('forecast-metric-delta');
+      if (!valueEl || !deltaEl) return;
+
+      if (data.no_data) {
+        valueEl.textContent = 'No forecast';
+        deltaEl.textContent = 'Add more history for a forecast';
+        deltaEl.className = 'metric-delta neutral';
+        return;
+      }
+
+      const annualProjection = Number(data.annual_projection || 0);
+      const trendPct = Number(data.trend_pct || 0);
+      const trendDirection = data.trend_direction === 'up' ? 'up' : 'down';
+      const trendWord = trendDirection === 'up' ? 'above' : 'below';
+
+      valueEl.textContent = `${annualProjection.toLocaleString(undefined, { maximumFractionDigits: 0 })} kg CO2`;
+      deltaEl.textContent = `AI ESTIMATE � ${trendPct.toFixed(1)}% ${trendWord} current pace`;
+      deltaEl.className = `metric-delta ${trendDirection === 'up' ? 'negative' : 'positive'}`;
     })
     .catch(() => {});
 </script>
@@ -363,3 +388,5 @@
 })();
 </script>
 {% endblock %}
+
+
