@@ -668,14 +668,11 @@ def create_app():
     from app.routes.forecast import forecast_bp
     from app.routes.auth import auth_bp
     from app.routes.weather import weather_bp
-<<<<<<< HEAD
     from app.routes.engagement import engagement_bp
-=======
     from app.routes.goals import goals_bp
     from app.controllers.electricity_controller import electricity_bp
     from app.controllers.carbon_overview_controller import carbon_overview_bp
     from app.controllers.transport_controller import transport_api_bp, transport_bp
->>>>>>> ec33d58105fcb00bbc43a988a6b2cfe9c918965d
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -695,16 +692,11 @@ def create_app():
     app.register_blueprint(chat_api_bp)
     app.register_blueprint(forecast_bp)
     app.register_blueprint(weather_bp)
-<<<<<<< HEAD
-    app.register_blueprint(engagement_bp,url_prefix="/engagement")
-    
-    
+    app.register_blueprint(engagement_bp, url_prefix="/engagement")
+
     mysql.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
-    
-    
-=======
     app.register_blueprint(goals_bp)
     app.register_blueprint(electricity_bp)
     app.register_blueprint(carbon_overview_bp)
@@ -712,8 +704,6 @@ def create_app():
     app.register_blueprint(transport_api_bp)
     csrf.exempt(transport_bp)
     csrf.exempt(transport_api_bp)
-
->>>>>>> ec33d58105fcb00bbc43a988a6b2cfe9c918965d
     @app.before_request
     def prevent_auth_pages_for_logged_in_users():
         if not current_user.is_authenticated:
