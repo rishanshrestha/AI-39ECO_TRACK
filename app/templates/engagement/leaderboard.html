@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoTrack AI Quiz & Achievements</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-page:#0b1220;--bg-card:#111c2e;--bg-card-alt:#0f1929;
+  --border:#1e2f45;--green:#1D9E75;--accent-amber:#f59e0b;
+  --accent-rose:#f43f5e;--accent-purple:#a855f7;
+  --text-primary:#e2e8f0;--text-muted:#64748b;--text-sub:#94a3b8;
+  --gold:#fbbf24;--silver:#94a3b8;--bronze:#d97706;
+}
+body{background:var(--bg-page);min-height:100vh;color:var(--text-primary);font-family:'Inter','Segoe UI',system-ui,sans-serif}
+
+/* ── NAV TABS ── */
+.nav-bar{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100}
+.nav-logo{font-size:.9rem;font-weight:700;color:var(--green);padding:16px 20px 16px 0;border-right:1px solid var(--border);margin-right:8px;letter-spacing:-.01em}
+.nav-logo i{margin-right:6px;vertical-align:-2px}
+.nav-tab{padding:16px 20px;font-size:.82rem;font-weight:600;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none}
+.nav-tab:hover{color:var(--text-primary)}
+.nav-tab.active{color:var(--green);border-bottom-color:var(--green)}
+
+/* ── PAGE SECTIONS ── */
+.page{display:none;padding:32px 24px;max-width:780px;margin:0 auto}
+.page.active{display:block}
+
+/* ── QUIZ PAGE ── */
+.quiz-header{text-align:center;margin-bottom:1.5rem}
+.quiz-header h1{font-size:1.4rem;font-weight:700;color:var(--text-primary);margin-bottom:4px}
+.quiz-header p{font-size:.8rem;color:var(--text-muted)}
+.top-row{display:flex;gap:10px;margin-bottom:1rem}
+.diff-sel{flex:1;padding:9px 14px;font-size:.85rem;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);cursor:pointer;outline:none}
+.diff-sel:focus{border-color:var(--green)}
+.start-btn{padding:9px 22px;font-size:.85rem;font-weight:600;border-radius:8px;border:1px solid var(--green);background:rgba(29,158,117,.12);color:var(--green);cursor:pointer;transition:background .15s}
+.start-btn:hover{background:rgba(29,158,117,.22)}
+.stats-row-quiz{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1rem}
+.sq{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sq-val{font-size:1.3rem;font-weight:700;color:var(--text-primary)}
+.sq-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-top:3px}
+.prog-wrap{height:4px;background:var(--border);border-radius:4px;margin-bottom:.8rem;overflow:hidden}
+.prog-bar{height:100%;width:0%;background:var(--green);transition:width .3s;border-radius:4px}
+.timer-row{display:flex;align-items:center;gap:8px;margin-bottom:1rem}
+.timer-lbl{font-size:.8rem;color:var(--text-muted)}
+.timer-bar-wrap{flex:1;height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.timer-bar{height:100%;width:100%;background:var(--green);transition:width 1s linear,background .3s;border-radius:4px}
+.timer-num{font-size:.8rem;font-weight:600;min-width:28px;text-align:right;color:var(--text-sub)}
+.quiz-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1rem}
+.diff-badge{display:inline-block;font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:6px;margin-bottom:14px}
+.diff-low{background:rgba(34,197,94,.12);color:#22c55e}
+.diff-medium{background:rgba(245,158,11,.12);color:#f59e0b}
+.diff-high{background:rgba(244,63,94,.12);color:#f43f5e}
+.q-text{font-size:1rem;font-weight:500;line-height:1.55;color:var(--text-primary);margin-bottom:1.25rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{background:var(--bg-card-alt);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:.85rem;color:var(--text-primary);cursor:pointer;text-align:left;display:flex;align-items:center;gap:9px;transition:border-color .15s,background .15s}
+.opt:hover:not([disabled]){border-color:#2a4060;background:#162030}
+.opt-ltr{width:22px;height:22px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600;flex-shrink:0;color:var(--text-muted)}
+.opt.correct{background:rgba(29,158,117,.1);border-color:var(--green);color:#a7f3d0}
+.opt.correct .opt-ltr{background:var(--green);color:#fff}
+.opt.wrong{background:rgba(244,63,94,.08);border-color:#f43f5e;color:#fca5a5}
+.opt.wrong .opt-ltr{background:#f43f5e;color:#fff}
+.fb-row{min-height:22px;margin-top:12px;display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:500}
+.fb-ok{color:#34d399}.fb-err{color:#f87171}.fb-time{color:#f59e0b}
+
+/* DONE SCREEN */
+.done{text-align:center;padding:1.5rem .5rem}
+.done-score{font-size:3rem;font-weight:800;color:var(--green);letter-spacing:-.03em}
+.done-sub{font-size:.82rem;color:var(--text-muted);margin-top:6px}
+.done-badge{display:inline-block;margin-top:12px;padding:5px 16px;border-radius:8px;font-size:.82rem;font-weight:600}
+.done-actions{display:flex;gap:10px;justify-content:center;margin-top:1.2rem}
+.done-actions button{padding:9px 20px;font-size:.82rem;font-weight:600;border-radius:8px;cursor:pointer;transition:background .15s}
+.btn-retry{border:1px solid var(--border);background:var(--bg-card-alt);color:var(--text-sub)}
+.btn-retry:hover{background:var(--border)}
+.btn-ach{border:1px solid var(--green);background:rgba(29,158,117,.12);color:var(--green)}
+.btn-ach:hover{background:rgba(29,158,117,.22)}
+
+/* QUIZ LB */
+.qlb-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+.qlb-head{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px}
+.qlb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.qlb-row:last-child{border-bottom:none}
+.qlb-row.is-you{background:rgba(29,158,117,.04);border-radius:6px;padding-left:6px;padding-right:6px}
+.qlb-rank{font-size:.78rem;font-weight:700;width:30px;flex-shrink:0;color:var(--text-muted)}
+.qlb-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;border:1px solid var(--border)}
+.qlb-name{flex:1;font-size:.85rem;font-weight:500;color:var(--text-primary)}
+.qlb-bar-wrap{width:56px;height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.qlb-bar{height:100%;background:var(--green);border-radius:4px}
+.qlb-pts{font-size:.88rem;font-weight:700;color:var(--text-primary);min-width:36px;text-align:right}
+
+/* ── ACHIEVEMENTS PAGE ── */
+.ach-header{background:linear-gradient(135deg,#0f1929 0%,#0b1220 60%);border-bottom:1px solid var(--border);padding:32px 32px 24px;position:relative;overflow:hidden;margin:-32px -24px 32px}
+.ach-header::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(29,158,117,.1) 0%,transparent 70%);pointer-events:none}
+.ach-header h1{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.ach-header h1 span{color:var(--green)}
+.ach-header p{color:var(--text-sub);font-size:.82rem}
+.ach-pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pill{display:flex;align-items:center;gap:7px;background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:.72rem;font-weight:600;color:var(--text-sub)}
+.pill .dot{width:7px;height:7px;border-radius:50%}
+.section-label{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.section-label::before{content:'';display:inline-block;width:3px;height:13px;background:var(--green);border-radius:2px}
+
+/* YOU BANNER */
+.you-banner{background:rgba(29,158,117,.08);border:1px solid rgba(29,158,117,.25);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.you-score-big{font-size:2rem;font-weight:800;color:var(--green);letter-spacing:-.03em}
+.you-divider{width:1px;height:44px;background:var(--border)}
+.you-info{font-size:.78rem;color:var(--text-muted);line-height:1.6}
+.you-info strong{color:var(--text-primary);font-size:.85rem}
+.clear-btn{margin-left:auto;font-size:.72rem;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card-alt);color:var(--text-muted);cursor:pointer}
+.clear-btn:hover{color:var(--text-primary)}
+
+/* STATS ROW ACH */
+.stats-row-ach{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.sa{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.sa-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:var(--text-muted);font-weight:600;margin-bottom:8px}
+.sa-val{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1;margin-bottom:4px}
+.sa-sub{font-size:.7rem;color:var(--text-muted)}
+
+/* PODIUM */
+.podium-row{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:14px;margin-bottom:28px;align-items:end}
+.podium-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:24px 16px 18px;text-align:center;position:relative;transition:transform .15s,border-color .15s;overflow:hidden}
+.podium-card:hover{transform:translateY(-2px);border-color:#2a3f5a}
+.podium-card.rank-1{border-color:rgba(251,191,36,.25)}
+.podium-card.rank-1::after{content:'';position:absolute;inset:0;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,rgba(251,191,36,.06) 0%,transparent 65%);pointer-events:none}
+.p-badge{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;margin:0 auto 10px;border:2px solid}
+.rank-1 .p-badge{border-color:var(--gold);background:rgba(251,191,36,.1);color:var(--gold)}
+.rank-2 .p-badge{border-color:var(--silver);background:rgba(148,163,184,.1);color:var(--silver)}
+.rank-3 .p-badge{border-color:var(--bronze);background:rgba(217,119,6,.1);color:var(--bronze)}
+.p-av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;margin:0 auto 10px;border:2px solid var(--border)}
+.rank-1 .p-av{border-color:rgba(251,191,36,.4)}
+.p-name{font-size:.88rem;font-weight:700;color:var(--text-primary);margin-bottom:3px}
+.p-score{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1;margin-bottom:2px}
+.rank-1 .p-score{color:var(--gold)}.rank-2 .p-score{color:var(--silver)}.rank-3 .p-score{color:var(--bronze)}
+.p-score-lbl{font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+
+/* FULL LEADERBOARD TABLE */
+.lb-table-wrap{overflow-x:auto;margin-bottom:28px}
+.lb-table{width:100%;border-collapse:separate;border-spacing:0 5px}
+.lb-table thead th{font-size:.65rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted);padding:0 14px 10px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:left}
+.lb-table thead th:first-child{padding-left:18px}
+.lb-table tbody tr{background:var(--bg-card);transition:background .12s}
+.lb-table tbody tr:hover{background:#162030}
+.lb-table tbody tr.is-you td{border-color:rgba(29,158,117,.3);background:rgba(29,158,117,.04)}
+.lb-table tbody td{padding:12px 14px;font-size:.83rem;color:var(--text-primary);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.lb-table tbody td:first-child{border-left:1px solid var(--border);border-radius:10px 0 0 10px;padding-left:18px}
+.lb-table tbody td:last-child{border-right:1px solid var(--border);border-radius:0 10px 10px 0}
+.lb-table .lb-table-is-you td{border-color:rgba(29,158,117,.3)}
+.rank-num{font-size:.78rem;font-weight:700;color:var(--text-muted);width:28px;display:inline-block;text-align:center}
+.u-info{display:flex;align-items:center;gap:9px}
+.u-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;border:1px solid var(--border)}
+.u-name{font-weight:600;font-size:.83rem}
+.score-cell{font-weight:700;font-size:.88rem;font-variant-numeric:tabular-nums}
+.pct-cell{font-size:.75rem;color:var(--text-muted)}
+.bar-wrap{background:var(--border);border-radius:999px;height:4px;width:70px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px}
+.diff-chip{font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:999px}
+
+/* ACH GRID */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:36px}
+.ach-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:12px;transition:border-color .15s,transform .15s;position:relative;overflow:hidden}
+.ach-card:hover{border-color:#2a3f5a;transform:translateY(-2px)}
+.ach-card.locked{opacity:.4;filter:grayscale(.8)}
+.ach-card.unlocked::after{content:'';position:absolute;top:0;right:0;width:55px;height:55px;background:radial-gradient(circle at top right,rgba(29,158,117,.1),transparent 70%);pointer-events:none}
+.ach-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.ach-info h4{font-size:.82rem;font-weight:700;color:var(--text-primary);margin:0 0 4px}
+.ach-info p{font-size:.72rem;color:var(--text-muted);margin:0 0 8px;line-height:1.45}
+.ach-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ach-pts{font-size:.68rem;font-weight:700;color:var(--accent-amber);background:rgba(245,158,11,.1);padding:2px 8px;border-radius:999px}
+.ach-date{font-size:.65rem;color:var(--green)}
+.ach-lock{font-size:.65rem;color:var(--text-muted)}
+
+@media(max-width:700px){
+  .stats-row-ach,.stats-row-quiz{grid-template-columns:1fr 1fr}
+  .podium-row{grid-template-columns:1fr 1fr 1fr}
+  .opts{grid-template-columns:1fr}
+  .page{padding:20px 14px}
+  .ach-header{margin:-20px -14px 24px;padding:24px 16px 20px}
+}
+@media(max-width:480px){
+  .podium-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav-bar">
+  <div class="nav-logo"><i class="ti ti-leaf"></i>EcoTrack AI</div>
+  <button class="nav-tab active" onclick="showTab('quiz')"><i class="ti ti-brain" style="margin-right:5px;vertical-align:-2px"></i>Quiz</button>
+  <button class="nav-tab" onclick="showTab('achievements')"><i class="ti ti-trophy" style="margin-right:5px;vertical-align:-2px"></i>Achievements</button>
+</nav>
+
+<!-- ══════════════ QUIZ PAGE ══════════════ -->
+<div class="page active" id="page-quiz">
+  <div class="quiz-header">
+    <h1><i class="ti ti-leaf" style="color:var(--green);vertical-align:-2px;margin-right:6px"></i>EcoTrack AI Quiz</h1>
+    <p>Test your environmental knowledge · Score saves automatically to Achievements</p>
+  </div>
+
+  <div class="top-row">
+    <select class="diff-sel" id="diff-sel" onchange="setDiff(this.value)">
+      <option value="low">Low difficulty</option>
+      <option value="medium" selected>Medium difficulty</option>
+      <option value="high">High difficulty</option>
+    </select>
+    <button class="start-btn" onclick="startQuiz()">
+      <i class="ti ti-player-play" style="vertical-align:-2px;margin-right:4px"></i>Start
+    </button>
+  </div>
+
+  <div class="stats-row-quiz">
+    <div class="sq"><div class="sq-val" id="s-score">0</div><div class="sq-lbl">Score</div></div>
+    <div class="sq"><div class="sq-val" id="s-wrong">0</div><div class="sq-lbl">Wrong</div></div>
+    <div class="sq"><div class="sq-val" id="s-prog">0/20</div><div class="sq-lbl">Progress</div></div>
+    <div class="sq"><div class="sq-val" id="s-streak">0</div><div class="sq-lbl">Streak</div></div>
+  </div>
+
+  <div class="prog-wrap"><div class="prog-bar" id="prog-bar"></div></div>
+  <div class="timer-row">
+    <span class="timer-lbl"><i class="ti ti-clock" style="font-size:14px;vertical-align:-1px"></i></span>
+    <div class="timer-bar-wrap"><div class="timer-bar" id="t-bar"></div></div>
+    <span class="timer-num" id="t-num">15s</span>
+  </div>
+
+  <div class="quiz-card" id="quiz-card">
+    <div class="diff-badge diff-medium">Medium</div>
+    <div class="q-text" style="color:var(--text-muted)">Select a difficulty and press <strong style="color:var(--green)">Start</strong></div>
+    <div class="opts"></div>
+    <div class="fb-row"></div>
+  </div>
+
+  <div class="qlb-card">
+    <div class="qlb-head"><i class="ti ti-medal" style="vertical-align:-2px;margin-right:6px"></i>Leaderboard</div>
+    <div id="qlb-body"></div>
+  </div>
+</div>
+
+<!-- ══════════════ ACHIEVEMENTS PAGE ══════════════ -->
+<div class="page" id="page-achievements">
+
+  <div class="ach-header" style="max-width:780px;margin-left:auto;margin-right:auto">
+    <h1>🏆 <span>Achievements</span> &amp; Leaderboard</h1>
+    <p>EcoTrack AI Quiz · Rankings from live quiz scores</p>
+    <div class="ach-pills" id="header-pills"></div>
+  </div>
+
+  <div id="you-banner-wrap"></div>
+
+  <div class="section-label">Your Stats</div>
+  <div class="stats-row-ach" id="ach-stats-row"></div>
+
+  <div class="section-label">Top 3 Leaders</div>
+  <div class="podium-row" id="podium-row"></div>
+
+  <div class="section-label">Full Leaderboard</div>
+  <div class="lb-table-wrap">
+    <table class="lb-table">
+      <thead><tr>
+        <th>Rank</th><th>Player</th><th>Score</th>
+        <th>Accuracy</th><th>Progress</th><th>Difficulty</th>
+      </tr></thead>
+      <tbody id="lb-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Achievement Badges</div>
+  <div class="ach-grid" id="ach-grid"></div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   SHARED DATA
+════════════════════════════════════════════ */
+const LB_STATIC = [
+  { name:"Sarah Chen",   initials:"SC", score:980, diff:"high",   bg:"#1a2f1a", tc:"#4ade80" },
+  { name:"Marcus Patel", initials:"MP", score:945, diff:"high",   bg:"#0f1f30", tc:"#60a5fa" },
+  { name:"Aiko Tanaka",  initials:"AT", score:910, diff:"medium", bg:"#2a1a25", tc:"#f472b6" },
+  { name:"Dev Sharma",   initials:"DS", score:820, diff:"medium", bg:"#1e1030", tc:"#c084fc" },
+  { name:"Lena Bauer",   initials:"LB", score:760, diff:"medium", bg:"#2a1e0a", tc:"#fbbf24" },
+  { name:"Raj Niroula",  initials:"RN", score:700, diff:"low",    bg:"#0a1e2a", tc:"#38bdf8" },
+];
+
+const DIFF_META = {
+  high:   { label:"High",   style:"background:rgba(244,63,94,.15);color:#f43f5e"  },
+  medium: { label:"Medium", style:"background:rgba(245,158,11,.15);color:#f59e0b" },
+  low:    { label:"Low",    style:"background:rgba(34,197,94,.15);color:#22c55e"  },
+};
+
+const medals = ['🥇','🥈','🥉'];
+const scoreColor = i => ['var(--gold)','var(--silver)','var(--bronze)'][i] ?? 'var(--text-primary)';
+
+// ── localStorage key ──
+const LS_SCORE = 'ecotrack_quiz_score';
+const LS_DIFF  = 'ecotrack_quiz_diff';
+const LS_NAME  = 'ecotrack_quiz_username';
+
+function getSavedScore() { return parseInt(localStorage.getItem(LS_SCORE) ?? '', 10); }
+function getSavedDiff()  { return localStorage.getItem(LS_DIFF) || 'medium'; }
+function getSavedName()  { return localStorage.getItem(LS_NAME) || 'You'; }
+
+function buildAllPlayers() {
+  const s = getSavedScore();
+  const hasScore = !isNaN(s) && s > 0;
+  const YOU = {
+    name: getSavedName(), initials: getSavedName().slice(0,2).toUpperCase(),
+    score: hasScore ? s : null,
+    diff: getSavedDiff(),
+    bg:'#1a1205', tc:'#fbbf24', isYou:true
+  };
+  return [...LB_STATIC, YOU];
+}
+
+/* ════════════════════════════════════════════
+   TAB NAVIGATION
+════════════════════════════════════════════ */
+function showTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (tab === 'achievements') renderAchievements();
+}
+
+/* ════════════════════════════════════════════
+   QUIZ LOGIC
+════════════════════════════════════════════ */
+const BANKS = {
+  low: [
+    {q:"Which gas traps heat in the atmosphere?",opts:["O₂","CO₂","N₂","H₂"],ans:"CO₂"},
+    {q:"Solar energy comes from which source?",opts:["Wind","Sun","Water","Coal"],ans:"Sun"},
+    {q:"What does recycling help us do?",opts:["Burn waste","Reuse materials","Dump trash","Pollute"],ans:"Reuse materials"},
+    {q:"Carbon footprint measures what?",opts:["CO₂ emissions","Heat output","Water use","Noise"],ans:"CO₂ emissions"},
+    {q:"What do trees absorb from the air?",opts:["O₂","CO₂","N₂","He"],ans:"CO₂"},
+    {q:"Wind energy is which type?",opts:["Renewable","Fossil","Nuclear","Coal"],ans:"Renewable"},
+    {q:"Water covers how much of Earth?",opts:["30%","50%","70%","90%"],ans:"70%"},
+    {q:"What color are healthy plant leaves?",opts:["Brown","Yellow","Green","White"],ans:"Green"},
+    {q:"Sun gives us light and what else?",opts:["Coal","Heat","Oil","Gas"],ans:"Heat"},
+    {q:"Fish lives in which environment?",opts:["Land","Sky","Water","Desert"],ans:"Water"},
+    {q:"Which of these is a renewable energy source?",opts:["Coal","Solar","Oil","Natural Gas"],ans:"Solar"},
+    {q:"What is the main cause of global warming?",opts:["Greenhouse gases","Rain","Wind","Snow"],ans:"Greenhouse gases"},
+    {q:"Which bin is used for paper recycling?",opts:["Blue","Red","Black","Brown"],ans:"Blue"},
+    {q:"What should you do with plastic bottles after use?",opts:["Throw in river","Recycle them","Burn them","Bury them"],ans:"Recycle them"},
+    {q:"Which transport method is most eco-friendly?",opts:["Walking","Car","Motorcycle","Airplane"],ans:"Walking"},
+    {q:"What do plants need for photosynthesis?",opts:["Sunlight","Plastic","Metal","Oil"],ans:"Sunlight"},
+    {q:"Which gas do humans breathe in?",opts:["Carbon Dioxide","Oxygen","Nitrogen","Hydrogen"],ans:"Oxygen"},
+    {q:"What is the process of planting trees called?",opts:["Deforestation","Afforestation","Mining","Recycling"],ans:"Afforestation"},
+    {q:"Turning off unused lights helps save what?",opts:["Water","Energy","Plastic","Paper"],ans:"Energy"},
+    {q:"Which of these can decompose naturally?",opts:["Plastic Bag","Glass Bottle","Banana Peel","Aluminum Can"],ans:"Banana Peel"},
+  ],
+  medium: [
+    {q:"Which gas is the main greenhouse gas from human activity?",opts:["O₂","CO₂","N₂","Helium"],ans:"CO₂"},
+    {q:"What does global warming primarily increase?",opts:["Arctic ice","Average temperature","Annual rainfall","Forest cover"],ans:"Average temperature"},
+    {q:"Which is a non-renewable energy source?",opts:["Wind","Coal","Solar","Hydropower"],ans:"Coal"},
+    {q:"Plastic pollution mainly harms which ecosystem?",opts:["Deserts","Mountains","Oceans","Forests"],ans:"Oceans"},
+    {q:"What does deforestation directly reduce?",opts:["Rainfall","Oxygen production","Heat","Noise"],ans:"Oxygen production"},
+    {q:"Which habit best reduces your carbon footprint?",opts:["Drive more","Fly often","Use public transit","Buy new clothes"],ans:"Use public transit"},
+    {q:"What does 'sustainable' mean in environmental terms?",opts:["Fast growth","Long-term balance","Short-term gain","Ignoring nature"],ans:"Long-term balance"},
+    {q:"Air pollution most directly affects which organ?",opts:["Stomach","Lungs","Skin","Eyes"],ans:"Lungs"},
+    {q:"Which process converts sunlight into food in plants?",opts:["Respiration","Photosynthesis","Digestion","Evaporation"],ans:"Photosynthesis"},
+    {q:"What is the best way to handle e-waste?",opts:["Landfill","Burn it","Recycle properly","Dump in ocean"],ans:"Recycle properly"},
+    {q:"Which renewable energy source uses moving air to generate electricity?",opts:["Solar","Wind","Geothermal","Biomass"],ans:"Wind"},
+    {q:"What is the largest source of energy-related CO₂ emissions worldwide?",opts:["Transportation","Industry","Electricity generation","Agriculture"],ans:"Electricity generation"},
+    {q:"Which layer of the atmosphere contains most greenhouse gases?",opts:["Troposphere","Stratosphere","Mesosphere","Thermosphere"],ans:"Troposphere"},
+    {q:"What is the primary purpose of recycling?",opts:["Increase waste","Conserve resources","Create pollution","Reduce biodiversity"],ans:"Conserve resources"},
+    {q:"Which human activity contributes most to deforestation?",opts:["Tree planting","Agriculture expansion","Recycling","Public transport"],ans:"Agriculture expansion"},
+    {q:"What is biodiversity?",opts:["Number of buildings","Variety of living organisms","Amount of rainfall","Energy production"],ans:"Variety of living organisms"},
+    {q:"Which gas is released when fossil fuels are burned?",opts:["Oxygen","Carbon Dioxide","Nitrogen","Hydrogen"],ans:"Carbon Dioxide"},
+    {q:"What can happen if too much fertilizer enters rivers and lakes?",opts:["Cleaner water","More fish","Algal blooms","Less plant growth"],ans:"Algal blooms"},
+    {q:"Which action helps conserve water at home?",opts:["Leaving taps running","Taking shorter showers","Washing cars daily","Overwatering lawns"],ans:"Taking shorter showers"},
+    {q:"Why are forests important in combating climate change?",opts:["They produce plastic","They absorb CO₂","They increase pollution","They reduce rainfall"],ans:"They absorb CO₂"},
+  ],
+  high: [
+    {q:"What was the primary goal of the Kyoto Protocol?",opts:["Reduce greenhouse gases","Expand trade","Promote nuclear energy","Control deforestation"],ans:"Reduce greenhouse gases"},
+    {q:"What is a carbon sink?",opts:["A CO₂ emitter","A CO₂ absorber","A fuel source","A pollutant"],ans:"A CO₂ absorber"},
+    {q:"What is the pH level of typical acid rain?",opts:["7.0","5.6","3.2","9.1"],ans:"5.6"},
+    {q:"Biodiversity loss is mainly caused by what?",opts:["Habitat destruction","Increased rainfall","More sunlight","Cleaner air"],ans:"Habitat destruction"},
+    {q:"Which sector emits the most global CO₂?",opts:["Agriculture","Energy production","Transport","Buildings"],ans:"Energy production"},
+    {q:"What is 'greenwashing'?",opts:["Eco-friendly policy","Misleading eco claims","Water recycling","Solar energy"],ans:"Misleading eco claims"},
+    {q:"The ozone layer primarily protects against what?",opts:["UV radiation","Acid rain","CO₂","Noise pollution"],ans:"UV radiation"},
+    {q:"What does 'net zero' emissions mean?",opts:["No emissions at all","Emissions balanced by removal","Negative emissions","Only renewable energy"],ans:"Emissions balanced by removal"},
+    {q:"Which renewable source generates the most global electricity?",opts:["Solar","Wind","Hydropower","Geothermal"],ans:"Hydropower"},
+    {q:"E-waste is dangerous mainly because it contains?",opts:["Water","Toxic metals","Oxygen","Salt"],ans:"Toxic metals"},
+    {q:"Which international agreement aims to limit global warming to well below 2°C?",opts:["Kyoto Protocol","Montreal Protocol","Paris Agreement","Rio Declaration"],ans:"Paris Agreement"},
+    {q:"What is the main greenhouse gas emitted from livestock farming?",opts:["Methane","Oxygen","Hydrogen","Nitrogen"],ans:"Methane"},
+    {q:"Which process removes carbon dioxide directly from the atmosphere and stores it underground?",opts:["Carbon Capture and Storage","Photosynthesis","Desalination","Composting"],ans:"Carbon Capture and Storage"},
+    {q:"What is the primary cause of ocean acidification?",opts:["Plastic waste","Oil spills","Excess CO₂ absorption","Overfishing"],ans:"Excess CO₂ absorption"},
+    {q:"Which ecosystem stores the most carbon per unit area?",opts:["Grasslands","Wetlands","Deserts","Urban parks"],ans:"Wetlands"},
+    {q:"What is the main purpose of an Environmental Impact Assessment (EIA)?",opts:["Increase profits","Assess environmental effects of projects","Promote tourism","Reduce taxes"],ans:"Assess environmental effects of projects"},
+    {q:"Which gas was primarily responsible for ozone layer depletion?",opts:["Methane","Carbon Dioxide","Chlorofluorocarbons (CFCs)","Nitrogen"],ans:"Chlorofluorocarbons (CFCs)"},
+    {q:"What is the term for species that are at risk of extinction?",opts:["Invasive species","Endangered species","Native species","Keystone species"],ans:"Endangered species"},
+    {q:"Which climate feedback mechanism accelerates Arctic warming?",opts:["Ocean currents","Ice-albedo effect","Photosynthesis","Volcanic activity"],ans:"Ice-albedo effect"},
+    {q:"What is the main objective of a circular economy?",opts:["Increase consumption","Reduce waste and reuse resources","Expand mining","Promote fossil fuels"],ans:"Reduce waste and reuse resources"},
+  ]
+};
+
+const LETTERS = ["A","B","C","D"];
+let diff="medium", bank=BANKS.medium;
+let idx=0, score=0, wrong=0, streak=0, answered=false, timerInt=null, timeLeft=15, started=false;
+
+function setDiff(v){ diff=v; bank=BANKS[v]; }
+
+function startQuiz(){
+  bank = BANKS[diff];
+  idx=0; score=0; wrong=0; streak=0; answered=false; started=true;
+  document.getElementById("s-score").textContent="0";
+  document.getElementById("s-wrong").textContent="0";
+  document.getElementById("s-streak").textContent="0";
+  document.getElementById("prog-bar").style.width="0%";
+  restoreCard();
+  loadQ();
+  renderQuizLB(null);
+}
+
+function restoreCard(){
+  document.getElementById("quiz-card").innerHTML=`
+    <div class="diff-badge ${getDiffCls(diff)}" id="diff-badge">${DIFF_META[diff].label}</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+    <div class="fb-row" id="fb"></div>`;
+}
+
+function getDiffCls(d){ return {low:'diff-low',medium:'diff-medium',high:'diff-high'}[d]; }
+
+function loadQ(){
+  answered=false;
+  const q=bank[idx];
+  document.getElementById("diff-badge").className="diff-badge "+getDiffCls(diff);
+  document.getElementById("diff-badge").textContent=DIFF_META[diff].label;
+  document.getElementById("q-text").textContent=q.q;
+  document.getElementById("s-prog").textContent=(idx+1)+"/"+bank.length;
+  document.getElementById("prog-bar").style.width=Math.round(idx/bank.length*100)+"%";
+  document.getElementById("fb").innerHTML="";
+  const opts=document.getElementById("opts");
+  opts.innerHTML=q.opts.map((o,i)=>`
+    <button class="opt" onclick="pick(this,'${o.replace(/'/g,"\\'")}')">
+      <span class="opt-ltr">${LETTERS[i]}</span>${o}
+    </button>`).join("");
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timerInt); timeLeft=15; updateTBar();
+  document.getElementById("t-num").textContent=timeLeft+"s";
+  timerInt=setInterval(()=>{
+    timeLeft--;
+    document.getElementById("t-num").textContent=timeLeft+"s";
+    updateTBar();
+    if(timeLeft<=0){ clearInterval(timerInt); autoSkip(); }
+  },1000);
+}
+
+function updateTBar(){
+  const pct=Math.round(timeLeft/15*100);
+  const bar=document.getElementById("t-bar");
+  bar.style.width=pct+"%";
+  bar.style.background=pct>50?"#1D9E75":pct>25?"#f59e0b":"#f43f5e";
+}
+
+function pick(btn,val){
+  if(answered||!started) return;
+  answered=true; clearInterval(timerInt);
+  const ans=bank[idx].ans;
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;
+    const bval=b.textContent.trim().slice(1).trim();
+    if(bval===ans) b.classList.add("correct");
+    else if(bval===val&&val!==ans) b.classList.add("wrong");
+  });
+  if(val===ans){ score+=10; streak++; }
+  else{ wrong++; streak=0; }
+  document.getElementById("s-score").textContent=score;
+  document.getElementById("s-wrong").textContent=wrong;
+  document.getElementById("s-streak").textContent=streak;
+  const fb=document.getElementById("fb");
+  fb.innerHTML=val===ans
+    ?`<i class="ti ti-circle-check" style="color:#34d399;font-size:16px;vertical-align:-2px"></i><span class="fb-ok"> Correct! +10 pts</span>`
+    :`<i class="ti ti-circle-x" style="color:#f87171;font-size:16px;vertical-align:-2px"></i><span class="fb-err"> Answer: ${ans}</span>`;
+  renderQuizLB(null);
+  setTimeout(advance,900);
+}
+
+function autoSkip(){
+  if(answered||!started) return;
+  answered=true; streak=0;
+  document.getElementById("s-streak").textContent="0";
+  const ans=bank[idx].ans;
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;
+    if(b.textContent.trim().slice(1).trim()===ans) b.classList.add("correct");
+  });
+  document.getElementById("fb").innerHTML=`<i class="ti ti-clock" style="color:#f59e0b;font-size:16px;vertical-align:-2px"></i><span class="fb-time"> Time's up — answer: ${ans}</span>`;
+  setTimeout(advance,1100);
+}
+
+function advance(){ idx++; idx<bank.length ? loadQ() : finish(); }
+
+function finish(){
+  clearInterval(timerInt);
+  // ── SAVE SCORE TO localStorage ──
+  const prevBest = getSavedScore();
+  if(isNaN(prevBest) || score > prevBest){
+    localStorage.setItem(LS_SCORE, score);
+    localStorage.setItem(LS_DIFF, diff);
+    localStorage.setItem(LS_NAME, 'You');
+  }
+  const pct=Math.round(score/(bank.length*10)*100);
+  const rank=pct>=80?'Expert':pct>=50?'Learner':'Beginner';
+  const rs={Expert:"background:rgba(29,158,117,.15);color:#34d399",Learner:"background:rgba(245,158,11,.15);color:#f59e0b",Beginner:"background:rgba(244,63,94,.15);color:#f87171"};
+  const isBest = isNaN(prevBest) || score >= prevBest;
+  document.getElementById("quiz-card").innerHTML=`
+    <div class="done">
+      <div class="done-score">${score}<span style="font-size:1.1rem;color:var(--text-muted);margin-left:6px">pts</span></div>
+      <div class="done-sub">${pct}% accuracy · ${wrong} wrong · ${bank.length} questions${isBest?' · <span style="color:var(--green)">🏆 New best!</span>':''}</div>
+      <div class="done-badge" style="${rs[rank]}">${rank}</div>
+      <div class="done-actions">
+        <button class="btn-retry" onclick="startQuiz()"><i class="ti ti-refresh" style="vertical-align:-2px;margin-right:4px"></i>Try again</button>
+        <button class="btn-ach" onclick="goAch()"><i class="ti ti-trophy" style="vertical-align:-2px;margin-right:4px"></i>View Achievements</button>
+      </div>
+    </div>`;
+  document.getElementById("prog-bar").style.width="100%";
+  renderQuizLB(score);
+}
+
+function goAch(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-achievements').classList.add('active');
+  document.querySelectorAll('.nav-tab')[1].classList.add('active');
+  renderAchievements();
+}
+
+function renderQuizLB(finalScore){
+  const list=[...LB_STATIC.slice(0,3)];
+  const cur=finalScore!==null?finalScore:(started&&score>0?score:null);
+  if(cur!==null) list.push({name:'You',initials:'ME',score:cur,bg:'#1a1205',tc:'#fbbf24',isYou:true});
+  list.sort((a,b)=>b.score-a.score);
+  const top=list[0]?.score||1;
+  const mColors=['#fbbf24','#94a3b8','#d97706'];
+  const mLabels=['1st','2nd','3rd'];
+  document.getElementById("qlb-body").innerHTML=list.map((p,i)=>`
+    <div class="qlb-row${p.isYou?' is-you':''}">
+      <div class="qlb-rank" style="color:${mColors[i]||'var(--text-muted)'}">
+        ${i<3?mLabels[i]:i+1}
+      </div>
+      <div class="qlb-av" style="background:${p.bg};color:${p.tc}">${p.initials}</div>
+      <div class="qlb-name">${p.name}${p.isYou?' <span style="font-size:.68rem;color:var(--green)">(You)</span>':''}</div>
+      <div class="qlb-bar-wrap"><div class="qlb-bar" style="width:${Math.round(p.score/top*100)}%"></div></div>
+      <div class="qlb-pts">${p.score}</div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════════
+   ACHIEVEMENTS PAGE RENDERER
+════════════════════════════════════════════ */
+function renderAchievements(){
+  const ALL   = buildAllPlayers();
+  const sorted= [...ALL].sort((a,b)=>{
+    if(a.score==null)return 1; if(b.score==null)return -1; return b.score-a.score;
+  });
+  const maxScore  = sorted.find(p=>p.score!=null)?.score||1;
+  const top3      = sorted.filter(p=>p.score!=null).slice(0,3);
+  const youIdx    = sorted.findIndex(p=>p.isYou);
+  const YOU       = sorted.find(p=>p.isYou);
+  const youRanked = YOU?.score!=null;
+  const savedScore= getSavedScore();
+  const savedDiff = getSavedDiff();
+  const hasScore  = !isNaN(savedScore)&&savedScore>0;
+  const acc       = s=>s!=null?Math.round(s/100)+'%':'—';
+  const barPct    = (s,m)=>m&&s?Math.round(s/m*100):0;
+  const barCol    = p=>p>=80?'#1D9E75':p>=50?'#3b82f6':'#64748b';
+
+  // Pills
+  document.getElementById('header-pills').innerHTML=`
+    <div class="pill"><span class="dot" style="background:#1D9E75"></span>${top3[0]?.name??'—'} leads</div>
+    <div class="pill"><span class="dot" style="background:#3b82f6"></span>${sorted.filter(p=>p.score!=null).length} ranked players</div>
+    <div class="pill"><span class="dot" style="background:#f59e0b"></span>Top score: ${maxScore} pts</div>`;
+
+  // You banner
+  document.getElementById('you-banner-wrap').innerHTML=hasScore?`
+    <div class="you-banner">
+      <div><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.09em;color:var(--text-muted);font-weight:600;margin-bottom:4px">Your Best Score</div>
+        <div class="you-score-big">${savedScore} pts</div></div>
+      <div class="you-divider"></div>
+      <div class="you-info">
+        <strong>Rank #${youIdx+1}</strong> of ${sorted.filter(p=>p.score!=null).length} players<br>
+        Accuracy: ${acc(savedScore)} · Difficulty: ${DIFF_META[savedDiff].label}<br>
+        <span style="color:var(--green)">${savedScore>=maxScore?'🏆 You are #1!':maxScore-savedScore+' pts behind first place'}</span>
+      </div>
+      <button class="clear-btn" onclick="clearScore()">Clear Score</button>
+    </div>`:
+    `<div class="you-banner" style="opacity:.6">
+      <div style="font-size:1.4rem">🎯</div>
+      <div class="you-info"><strong style="color:var(--text-primary)">No score yet</strong><br>Complete a quiz to appear on the leaderboard.</div>
+    </div>`;
+
+  // Stats
+  document.getElementById('ach-stats-row').innerHTML=`
+    <div class="sa"><div class="sa-lbl">Your Rank</div><div class="sa-val" style="color:#3b82f6">${youRanked?'#'+(youIdx+1):'—'}</div><div class="sa-sub">of ${sorted.filter(p=>p.score!=null).length} players</div></div>
+    <div class="sa"><div class="sa-lbl">Your Score</div><div class="sa-val" style="color:var(--green)">${YOU?.score??'—'}</div><div class="sa-sub">quiz points earned</div></div>
+    <div class="sa"><div class="sa-lbl">Accuracy</div><div class="sa-val" style="color:#f59e0b">${acc(YOU?.score)}</div><div class="sa-sub">questions correct</div></div>
+    <div class="sa"><div class="sa-lbl">Gap to #1</div><div class="sa-val" style="color:#a855f7">${youRanked?(maxScore-YOU.score===0?'0':'+'+( maxScore-YOU.score)):maxScore}</div><div class="sa-sub">points to first place</div></div>`;
+
+  // Podium [2nd, 1st, 3rd]
+  const podOrd=[top3[1],top3[0],top3[2]];
+  const podCls=['rank-2','rank-1','rank-3'];
+  const podRnk=[2,1,3];
+  document.getElementById('podium-row').innerHTML=podOrd.map((p,i)=>{
+    if(!p)return '<div></div>';
+    const dm=DIFF_META[p.diff];
+    return `<div class="podium-card ${podCls[i]}">
+      <div class="p-badge">${i===1?'👑':podRnk[i]}</div>
+      <div class="p-av" style="background:${p.bg};color:${p.tc}">${p.initials}</div>
+      <div class="p-name">${p.name}${p.isYou?' <span style="font-size:.65rem;color:var(--green)">(You)</span>':''}</div>
+      <div class="p-score">${p.score}</div>
+      <div class="p-score-lbl">Quiz Score</div>
+      <span class="diff-chip" style="${dm.style}">${dm.label}</span>
+    </div>`;
+  }).join('');
+
+  // Full table
+  document.getElementById('lb-tbody').innerHTML=sorted.map((p,i)=>{
+    const dm=DIFF_META[p.diff]; const pct=barPct(p.score,maxScore);
+    return `<tr${p.isYou?' class="lb-table-is-you"':''}>
+      <td>${i<3?`<span style="font-size:.95rem">${medals[i]}</span>`:`<span class="rank-num">${i+1}</span>`}</td>
+      <td><div class="u-info">
+        <div class="u-av" style="background:${p.bg};color:${p.tc}">${p.initials}</div>
+        <div class="u-name">${p.name}${p.isYou?' <span style="font-size:.65rem;color:var(--green);font-weight:700">(You)</span>':''}</div>
+      </div></td>
+      <td><span class="score-cell" style="color:${scoreColor(i)}">${p.score??'—'}</span></td>
+      <td class="pct-cell">${acc(p.score)}</td>
+      <td><div style="display:flex;align-items:center;gap:7px">
+        <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${barCol(pct)}"></div></div>
+        <span style="font-size:.7rem;color:var(--text-muted)">${pct}%</span>
+      </div></td>
+      <td><span class="diff-chip" style="${dm.style}">${dm.label}</span></td>
+    </tr>`;
+  }).join('');
+
+  // Badges
+  const BADGES=[
+    {icon:'🌱',color:'#22c55e',bg:'rgba(34,197,94,.1)',   title:'First Answer',     desc:'Answered your first quiz question.',           pts:10,  threshold:10 },
+    {icon:'🔥',color:'#f59e0b',bg:'rgba(245,158,11,.1)',  title:'On Fire',          desc:'Scored 50+ points in a quiz session.',         pts:50,  threshold:50 },
+    {icon:'⚡',color:'#3b82f6',bg:'rgba(59,130,246,.1)',  title:'Quick Thinker',    desc:'Scored 200+ without skipping.',                pts:80,  threshold:200},
+    {icon:'🌿',color:'#1D9E75',bg:'rgba(29,158,117,.1)',  title:'Eco Scholar',      desc:'Scored 500+ points total.',                    pts:150, threshold:500},
+    {icon:'📈',color:'#a855f7',bg:'rgba(168,85,247,.1)',  title:'High Achiever',    desc:'Scored 700+ in a single session.',             pts:200, threshold:700},
+    {icon:'🏅',color:'#06b6d4',bg:'rgba(6,182,212,.1)',   title:'Elite Performer',  desc:'Scored 900+ — top-tier knowledge.',            pts:300, threshold:900},
+    {icon:'🏆',color:'#fbbf24',bg:'rgba(251,191,36,.1)',  title:'Quiz Champion',    desc:'Reached 980 — highest score on record.',       pts:500, threshold:980},
+    {icon:'🌍',color:'#22c55e',bg:'rgba(34,197,94,.1)',   title:'Carbon Neutral',   desc:'Answered all CO₂ questions correctly.',        pts:250, threshold:null},
+    {icon:'🔬',color:'#a855f7',bg:'rgba(168,85,247,.1)',  title:'Data Scientist',   desc:'Completed a quiz on High difficulty.',         pts:120, threshold:null},
+    {icon:'🚀',color:'#f43f5e',bg:'rgba(244,63,94,.1)',   title:'Benchmark Breaker',desc:'Beat all static leaderboard entries (981+).', pts:400, threshold:981},
+  ];
+  const ref=YOU?.score??0;
+  document.getElementById('ach-grid').innerHTML=BADGES.map(b=>{
+    const unlocked=b.threshold!=null&&ref>=b.threshold;
+    return `<div class="ach-card ${unlocked?'unlocked':'locked'}">
+      <div class="ach-icon" style="background:${b.bg};color:${b.color}">${b.icon}</div>
+      <div class="ach-info">
+        <h4>${b.title}</h4><p>${b.desc}</p>
+        <div class="ach-meta">
+          <span class="ach-pts">+${b.pts} pts</span>
+          ${unlocked?`<span class="ach-date">✓ Unlocked</span>`:`<span class="ach-lock">🔒 Reach ${b.threshold??'?'} pts</span>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearScore(){
+  localStorage.removeItem(LS_SCORE);
+  localStorage.removeItem(LS_DIFF);
+  renderAchievements();
+}
+
+// Init
+renderQuizLB(null);
+</script>
+</body>
+</html>
