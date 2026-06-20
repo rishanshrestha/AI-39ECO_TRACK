@@ -395,44 +395,45 @@ def build_aqi_page_context() -> dict[str, Any]:
 
     aqi_data: dict | None = None
 
-    # 1. Live WAQI fetch first
-    try:
-        resp = requests.get(
-            f"https://api.waqi.info/feed/{city}/?token={token}",
-            timeout=8,
-        )
-        raw = resp.json()
-        if raw.get("status") != "ok":
-            raise ValueError(f"WAQI status: {raw.get('status')}")
-        d = raw["data"]
-        base_aqi = int(d["aqi"])
-        history = _build_live_history(base_aqi)
-        aqi_data = {
-            "aqi":      base_aqi,
-            "pm25":     d["iaqi"].get("pm25", {}).get("v", "N/A"),
-            "pm10":     d["iaqi"].get("pm10", {}).get("v", "N/A"),
-            "o3":       d["iaqi"].get("o3",   {}).get("v", "N/A"),
-            "no2":      d["iaqi"].get("no2",  {}).get("v", "N/A"),
-            "temp":     d["iaqi"].get("t",    {}).get("v", "N/A"),
-            "humidity": d["iaqi"].get("h",    {}).get("v", "N/A"),
-            "wind":     d["iaqi"].get("w",    {}).get("v", "N/A"),
-            "rain":     d["iaqi"].get("r",    {}).get("v", 0),
-            "city":     d["city"]["name"],
-            "updated":  d["time"]["s"],
-            "source":   "live",
-            "history":  history,
-        }
-        _write_cache(city, aqi_data)
-    except Exception as exc:
-        print(f"[AQI] fetch failed: {exc}")
+    # 1. Try WAQI first so the page shows the freshest live reading available.
+    if token:
+        try:
+            resp = requests.get(
+                f"https://api.waqi.info/feed/{city}/?token={token}",
+                timeout=8,
+            )
+            raw = resp.json()
+            if raw.get("status") != "ok":
+                raise ValueError(f"WAQI status: {raw.get('status')}")
+            d = raw["data"]
+            base_aqi = int(d["aqi"])
+            history = _build_live_history(base_aqi)
+            aqi_data = {
+                "aqi":      base_aqi,
+                "pm25":     d["iaqi"].get("pm25", {}).get("v", "N/A"),
+                "pm10":     d["iaqi"].get("pm10", {}).get("v", "N/A"),
+                "o3":       d["iaqi"].get("o3",   {}).get("v", "N/A"),
+                "no2":      d["iaqi"].get("no2",  {}).get("v", "N/A"),
+                "temp":     d["iaqi"].get("t",    {}).get("v", "N/A"),
+                "humidity": d["iaqi"].get("h",    {}).get("v", "N/A"),
+                "wind":     d["iaqi"].get("w",    {}).get("v", "N/A"),
+                "rain":     d["iaqi"].get("r",    {}).get("v", 0),
+                "city":     d["city"]["name"],
+                "updated":  d["time"]["s"],
+                "source":   "live",
+                "history":  history,
+            }
+            _write_cache(city, aqi_data)
+        except Exception as exc:
+            print(f"[AQI] fetch failed: {exc}")
 
-    # 2. Fall back to recent cache only if live fetch fails.
+    # 2. Fall back to the most recent cache if the live fetch failed.
     if not aqi_data:
         aqi_data = _read_cache(city)
         if aqi_data and aqi_data.get("source") == "live":
             aqi_data["history"] = _build_live_history(int(aqi_data.get("aqi", 0)))
 
-    # 3. Fallback mock
+    # 3. Fallback mock data when neither live data nor cache is available.
     if not aqi_data:
         today = date.today()
         fallback_history = [

@@ -12,6 +12,7 @@
     display: grid;
     gap: 1.25rem;
     color: var(--text);
+    text-align: left;
   }
 
   .anomaly-hero,
@@ -29,6 +30,12 @@
     gap: 1rem;
     align-items: stretch;
     padding: 1.5rem;
+  }
+
+  .anomaly-hero > div:first-child {
+    display: grid;
+    gap: 0.15rem;
+    align-content: start;
   }
 
   .anomaly-hero h1 {
@@ -57,6 +64,8 @@
     flex-wrap: wrap;
     gap: 0.6rem;
     margin-top: 1rem;
+    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .hero-stat {
@@ -131,6 +140,8 @@
     border: 1px solid var(--line);
     background: var(--surface-2);
     min-height: 138px;
+    justify-items: start;
+    text-align: left;
   }
 
   .summary-label {
@@ -176,10 +187,14 @@
 
   .section-heading {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 1rem;
+  }
+
+  .section-heading > div {
+    text-align: left;
   }
 
   .section-heading h2 {

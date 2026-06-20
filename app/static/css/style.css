@@ -3762,6 +3762,14 @@ body.light-mode {
     justify-items: center;
   }
 
+  .score-meta {
+    width: min(100%, 280px);
+  }
+
+  .score-badges {
+    justify-content: center;
+  }
+
   .score-ring-wrap,
   .score-ring {
     width: 142px;
