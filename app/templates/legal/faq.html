@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}FAQ{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+{% endblock %}
+
+{% block content %}
+<div id="faqPage" class="min-h-screen bg-fixed bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)] text-gray-100 px-4 py-8 md:px-8 lg:px-12">
+  <div class="mx-auto w-full max-w-5xl space-y-8">
+    <section class="space-y-4">
+      <span class="inline-flex items-center gap-2 rounded-full border border-[#1a5c2e] bg-[#0f1a0f] px-3 py-1 text-sm font-medium text-[#4ade80]">
+        <i class="ti ti-leaf"></i>
+        Help Center
+      </span>
+      <h1 class="text-3xl font-bold tracking-tight md:text-4xl">Frequently asked questions</h1>
+      <p class="text-sm text-gray-400 md:text-base">Everything you need to know about EcoTrack.</p>
+      <div class="relative">
+        <i class="ti ti-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        <input type="text" placeholder="Search questions..." oninput="filterFAQ(this.value)" class="w-full rounded-lg border border-[#1a5c2e] bg-[#0f1a0f] py-3 pl-10 pr-4 text-sm text-gray-100 outline-none transition focus:border-[#16a34a] focus:ring-2 focus:ring-[#16a34a]/30" />
+      </div>
+    </section>
+
+    <section class="overflow-x-auto">
+      <div class="flex min-w-max items-center gap-2 pb-2">
+        <button class="faq-cat-btn rounded-full border border-[#16a34a] bg-green-800 px-4 py-2 text-sm font-medium text-green-300" onclick="filterCat(this, 'all')">All</button>
+        {% for group in faqs %}
+          {% set slug = group.category|lower|replace(' ', '-') %}
+          <button class="faq-cat-btn rounded-full border border-gray-700 bg-transparent px-4 py-2 text-sm font-medium text-gray-300 transition hover:border-[#1a5c2e] hover:text-green-300" onclick="filterCat(this, '{{ slug }}')">{{ group.category }}</button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="faq-container" class="space-y-8">
+      {% for group in faqs %}
+        {% set slug = group.category|lower|replace(' ', '-') %}
+        <div class="faq-group space-y-3" data-cat="{{ slug }}">
+          <div class="faq-group-head flex items-center gap-2 border-b border-[#1a5c2e] pb-2">
+            <i class="ti {{ group.icon }} faq-group-icon text-[#4ade80]"></i>
+            <h2 class="faq-group-title text-lg font-semibold text-[#4ade80]">{{ group.category }}</h2>
+          </div>
+
+          <div class="space-y-3">
+            {% for item in group.questions %}
+              <article class="faq-item overflow-hidden rounded-lg border border-[#1a5c2e] bg-[#0b2412]" data-question="{{ item.q|lower }}">
+                <button type="button" onclick="toggleFAQ(this)" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                  <span class="faq-question-text text-sm font-medium text-gray-100 md:text-base">{{ item.q }}</span>
+                  <i class="ti ti-chevron-down faq-chevron text-lg text-gray-400 transition-transform duration-300"></i>
+                </button>
+                <div class="faq-answer faq-answer-text max-h-0 overflow-hidden px-4 text-sm leading-[1.7] text-gray-400 transition-all duration-300">
+                  <div class="pb-4">{{ item.a }}</div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section id="supportCard" class="rounded-xl border border-[#1a5c2e] bg-[#0a1f10] p-4 md:flex md:items-center md:justify-between md:p-6">
+      <div>
+        <h3 id="supportHeading" class="text-lg font-semibold text-gray-100">Still have questions?</h3>
+        <p id="supportSubtext" class="text-sm text-gray-400">Replies within 24 hours.</p>
+      </div>
+      <a href="mailto:support@ecotrack.com" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#16a34a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-600 md:mt-0">
+        <i class="ti ti-mail"></i>
+        Contact support
+      </a>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleFAQ(btn) {
+    const item = btn.closest('.faq-item');
+    const answer = item.querySelector('.faq-answer');
+    const chevron = item.querySelector('.faq-chevron');
+    const isOpen = answer.style.maxHeight && answer.style.maxHeight !== '0px';
+
+    document.querySelectorAll('.faq-item .faq-answer').forEach((panel) => {
+      panel.style.maxHeight = '0px';
+    });
+    document.querySelectorAll('.faq-item .faq-chevron').forEach((icon) => {
+      icon.classList.remove('rotate-180');
+    });
+
+    if (!isOpen) {
+      answer.style.maxHeight = answer.scrollHeight + 'px';
+      chevron.classList.add('rotate-180');
+    }
+  }
+
+  function filterCat(btn, cat) {
+    document.querySelectorAll('.faq-cat-btn').forEach((pill) => {
+      pill.classList.remove('bg-green-800', 'text-green-300', 'border-[#16a34a]');
+      pill.classList.add('bg-transparent', 'text-gray-300', 'border-gray-700');
+    });
+    btn.classList.remove('bg-transparent', 'text-gray-300', 'border-gray-700');
+    btn.classList.add('bg-green-800', 'text-green-300', 'border-[#16a34a]');
+
+    document.querySelectorAll('.faq-group').forEach((group) => {
+      if (cat === 'all' || group.dataset.cat === cat) {
+        group.style.display = '';
+      } else {
+        group.style.display = 'none';
+      }
+    });
+  }
+
+  function filterFAQ(query) {
+    const q = query.trim().toLowerCase();
+    document.querySelectorAll('.faq-group').forEach((group) => {
+      let hasVisible = false;
+      group.querySelectorAll('.faq-item').forEach((item) => {
+        const matches = item.dataset.question.includes(q);
+        item.style.display = matches ? '' : 'none';
+        if (matches) {
+          hasVisible = true;
+        }
+      });
+      group.style.display = hasVisible ? '' : 'none';
+    });
+  }
+
+  function syncFaqTheme() {
+    const root = document.documentElement;
+    const body = document.body;
+    const light = root.getAttribute('data-theme') === 'light' || body.classList.contains('light-mode');
+    const page = document.getElementById('faqPage');
+    const supportCard = document.getElementById('supportCard');
+
+    if (light) {
+      page.classList.remove('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+      page.classList.add('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+      supportCard.classList.remove('bg-[#0a1f10]');
+      supportCard.classList.add('bg-white/70');
+      document.querySelectorAll('.faq-item').forEach((item) => {
+        item.classList.remove('bg-[#0b2412]', 'border-[#1a5c2e]');
+        item.classList.add('bg-white/80', 'border-emerald-200');
+      });
+      document.querySelectorAll('.faq-question-text').forEach((el) => {
+        el.classList.remove('text-gray-100');
+        el.classList.add('text-slate-800');
+      });
+      document.querySelectorAll('.faq-answer-text').forEach((el) => {
+        el.classList.remove('text-gray-400');
+        el.classList.add('text-slate-600');
+      });
+      document.querySelectorAll('.faq-chevron').forEach((el) => {
+        el.classList.remove('text-gray-400');
+        el.classList.add('text-slate-500');
+      });
+      document.querySelectorAll('.faq-cat-btn').forEach((el) => {
+        if (!el.classList.contains('bg-green-800')) {
+          el.classList.remove('text-gray-300', 'border-gray-700');
+          el.classList.add('text-slate-600', 'border-slate-300');
+        }
+      });
+      document.querySelectorAll('.faq-group-head').forEach((el) => {
+        el.classList.remove('border-[#1a5c2e]');
+        el.classList.add('border-emerald-300');
+      });
+      document.querySelectorAll('.faq-group-title, .faq-group-icon').forEach((el) => {
+        el.classList.remove('text-[#4ade80]');
+        el.classList.add('text-emerald-700');
+      });
+      document.getElementById('supportHeading')?.classList.replace('text-gray-100', 'text-slate-800');
+      document.getElementById('supportSubtext')?.classList.replace('text-gray-400', 'text-slate-600');
+    } else {
+      page.classList.remove('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+      page.classList.add('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+      supportCard.classList.remove('bg-white/70');
+      supportCard.classList.add('bg-[#0a1f10]');
+      document.querySelectorAll('.faq-item').forEach((item) => {
+        item.classList.remove('bg-white/80', 'border-emerald-200');
+        item.classList.add('bg-[#0b2412]', 'border-[#1a5c2e]');
+      });
+      document.querySelectorAll('.faq-question-text').forEach((el) => {
+        el.classList.remove('text-slate-800');
+        el.classList.add('text-gray-100');
+      });
+      document.querySelectorAll('.faq-answer-text').forEach((el) => {
+        el.classList.remove('text-slate-600');
+        el.classList.add('text-gray-400');
+      });
+      document.querySelectorAll('.faq-chevron').forEach((el) => {
+        el.classList.remove('text-slate-500');
+        el.classList.add('text-gray-400');
+      });
+      document.querySelectorAll('.faq-cat-btn').forEach((el) => {
+        if (!el.classList.contains('bg-green-800')) {
+          el.classList.remove('text-slate-600', 'border-slate-300');
+          el.classList.add('text-gray-300', 'border-gray-700');
+        }
+      });
+      document.querySelectorAll('.faq-group-head').forEach((el) => {
+        el.classList.remove('border-emerald-300');
+        el.classList.add('border-[#1a5c2e]');
+      });
+      document.querySelectorAll('.faq-group-title, .faq-group-icon').forEach((el) => {
+        el.classList.remove('text-emerald-700');
+        el.classList.add('text-[#4ade80]');
+      });
+      document.getElementById('supportHeading')?.classList.replace('text-slate-800', 'text-gray-100');
+      document.getElementById('supportSubtext')?.classList.replace('text-slate-600', 'text-gray-400');
+    }
+  }
+
+  syncFaqTheme();
+  new MutationObserver(syncFaqTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncFaqTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+</script>
+{% endblock %}

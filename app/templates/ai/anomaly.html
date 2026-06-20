@@ -1,0 +1,928 @@
+{% extends "base.html" %}
+{% block title %}Anomaly Detection | EcoTrack{% endblock %}
+
+{% block content %}
+<style>
+  .anomaly-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    display: grid;
+    gap: 1.25rem;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .anomaly-hero,
+  .anomaly-card,
+  .anomaly-empty {
+    border-radius: 26px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.18);
+  }
+
+  .anomaly-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(220px, 0.7fr);
+    gap: 1rem;
+    align-items: stretch;
+    padding: 1.5rem;
+  }
+
+  .anomaly-hero > div:first-child {
+    display: grid;
+    gap: 0.15rem;
+    align-content: start;
+  }
+
+  .anomaly-hero h1 {
+    margin: 0.25rem 0 0.5rem;
+    font-size: clamp(2.1rem, 4vw, 3.25rem);
+    line-height: 1.05;
+  }
+
+  .eyebrow {
+    margin: 0;
+    color: var(--green, #22c55e);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .hero-copy {
+    max-width: 66ch;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .hero-stat {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    justify-items: start;
+    padding: 1rem 1.1rem;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .hero-stat-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hero-stat-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .hero-stat-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .source-copy {
+    margin: 0.55rem 0 0;
+    color: var(--green, #22c55e);
+    font-size: 0.9rem;
+  }
+
+  .hero-badge {
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid rgba(34, 197, 94, 0.18);
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .anomaly-empty {
+    padding: 1.5rem;
+  }
+
+  .anomaly-note {
+    padding: 1rem 1.2rem;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .anomaly-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .summary-card {
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    min-height: 138px;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .summary-label {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .summary-value {
+    font-size: 2rem;
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .summary-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    padding: 0.32rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .summary-pill.neutral {
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+  }
+
+  .summary-pill.high {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+  }
+
+  .summary-pill.medium {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+
+  .anomaly-card {
+    padding: 1.25rem;
+  }
+
+  .section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-heading > div {
+    text-align: left;
+  }
+
+  .section-heading h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.3rem;
+  }
+
+  .section-heading p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .section-chip {
+    align-self: flex-start;
+    padding: 0.34rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 197, 94, 0.16);
+    background: rgba(34, 197, 94, 0.08);
+    color: #15803d;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .chart-wrap {
+    min-height: 430px;
+    position: relative;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .anomaly-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+    overflow: hidden;
+    border-radius: 18px;
+  }
+
+  .anomaly-table thead th {
+    text-align: left;
+    padding: 0.9rem 0.85rem;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .anomaly-table tbody td {
+    padding: 0.9rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+  }
+
+  .severity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.34rem 0.58rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .severity-badge.high {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+
+  .severity-badge.medium {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fdba74;
+  }
+
+  .category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.34rem 0.58rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.82rem;
+  }
+
+  .category-chip .msr {
+    font-size: 1rem;
+  }
+
+  .positive-note {
+    color: #15803d;
+    font-weight: 700;
+  }
+
+  .how-card {
+    padding: 1.25rem;
+  }
+
+  .how-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  @media (max-width: 900px) {
+    .anomaly-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .anomaly-summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .section-heading {
+      flex-direction: column;
+    }
+  }
+
+  [data-theme="light"] .anomaly-hero,
+  [data-theme="light"] .anomaly-card,
+  [data-theme="light"] .anomaly-empty,
+  body.light-mode .anomaly-hero,
+  body.light-mode .anomaly-card,
+  body.light-mode .anomaly-empty {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.22);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="light"] .hero-copy,
+  body.light-mode .hero-copy,
+  [data-theme="light"] .hero-stat-label,
+  body.light-mode .hero-stat-label,
+  [data-theme="light"] .hero-stat-sub,
+  body.light-mode .hero-stat-sub,
+  [data-theme="light"] .summary-label,
+  body.light-mode .summary-label,
+  [data-theme="light"] .section-heading p,
+  body.light-mode .section-heading p,
+  [data-theme="light"] .how-card p,
+  body.light-mode .how-card p,
+  [data-theme="light"] .anomaly-note,
+  body.light-mode .anomaly-note {
+    color: #475569;
+  }
+
+  [data-theme="light"] .eyebrow,
+  body.light-mode .eyebrow,
+  [data-theme="light"] .source-copy,
+  body.light-mode .source-copy,
+  [data-theme="light"] .positive-note,
+  body.light-mode .positive-note {
+    color: #15803d;
+  }
+
+  [data-theme="light"] .hero-stat,
+  body.light-mode .hero-stat,
+  [data-theme="light"] .summary-card,
+  body.light-mode .summary-card,
+  [data-theme="light"] .anomaly-note,
+  body.light-mode .anomaly-note {
+    background: linear-gradient(180deg, rgba(248, 251, 255, 0.98), rgba(240, 246, 252, 0.98));
+    border-color: rgba(148, 163, 184, 0.18);
+  }
+
+  [data-theme="light"] .hero-stat-value,
+  body.light-mode .hero-stat-value,
+  [data-theme="light"] .summary-value,
+  body.light-mode .summary-value,
+  [data-theme="light"] .anomaly-table tbody td,
+  body.light-mode .anomaly-table tbody td,
+  [data-theme="light"] .section-heading h2,
+  body.light-mode .section-heading h2,
+  [data-theme="light"] .how-card h2,
+  body.light-mode .how-card h2 {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .hero-badge,
+  body.light-mode .hero-badge,
+  [data-theme="light"] .summary-pill.neutral,
+  body.light-mode .summary-pill.neutral,
+  [data-theme="light"] .section-chip,
+  body.light-mode .section-chip {
+    background: rgba(34, 197, 94, 0.09);
+    border-color: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+  }
+
+  [data-theme="light"] .summary-pill.medium,
+  body.light-mode .summary-pill.medium,
+  [data-theme="light"] .severity-badge.medium,
+  body.light-mode .severity-badge.medium {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+
+  [data-theme="light"] .summary-pill.high,
+  body.light-mode .summary-pill.high,
+  [data-theme="light"] .severity-badge.high,
+  body.light-mode .severity-badge.high {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+  }
+
+  [data-theme="light"] .anomaly-table,
+  body.light-mode .anomaly-table {
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  [data-theme="light"] .anomaly-table thead th,
+  body.light-mode .anomaly-table thead th {
+    color: #64748b;
+    border-bottom-color: rgba(148, 163, 184, 0.22);
+  }
+
+  [data-theme="light"] .anomaly-table tbody td,
+  body.light-mode .anomaly-table tbody td {
+    border-bottom-color: rgba(148, 163, 184, 0.14);
+  }
+
+  [data-theme="light"] .category-chip,
+  body.light-mode .category-chip {
+    background: rgba(15, 23, 42, 0.04);
+    color: #334155;
+  }
+</style>
+
+<div class="page-shell anomaly-page">
+  <section class="anomaly-hero">
+    <div>
+      <p class="eyebrow">ANOMALY DETECTION</p>
+      <h1>Emission Spike Detection</h1>
+      <p class="hero-copy">Live z-score monitoring keeps an eye on your latest 30 days of emissions and flags unusual spikes when they cross the threshold.</p>
+      <div class="hero-meta">
+        <span class="summary-pill neutral" id="dataSourceChip">{{ source_label | default('Live source tables') }}</span>
+        <span class="summary-pill medium">7-day minimum</span>
+        <span class="summary-pill neutral">30-day window</span>
+      </div>
+      {% if not no_data %}
+        <p class="source-copy" id="sourceCopy">Freshly computed from {{ source_label | default(source_table | default('Live source tables')) }}</p>
+      {% endif %}
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-label">Last refreshed</span>
+      <strong class="hero-stat-value" id="updatedAt">{{ today }}</strong>
+      <span class="hero-stat-sub">Auto-syncs on page load and periodically after that</span>
+    </div>
+  </section>
+
+  {% if no_data %}
+    <section class="anomaly-empty">
+      <h2>Not enough data yet</h2>
+      <p class="hero-copy">Log emissions for at least 7 days to activate anomaly detection. {{ days_needed }} more days needed.</p>
+    </section>
+  {% else %}
+    {% set anomaly_count = anomaly_data.anomaly_count | default(0) %}
+    <section class="anomaly-summary-grid">
+      <article class="summary-card">
+        <span class="summary-label">Total anomalies detected</span>
+        <strong class="summary-value" id="summaryTotal">{{ anomaly_summary.total | default(anomaly_count) }}</strong>
+        <span class="summary-pill neutral">Last 30 days</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">High severity</span>
+        <strong class="summary-value" id="summaryHigh">{{ anomaly_summary.high_count | default(0) }}</strong>
+        <span class="summary-pill high">Critical spikes</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Medium severity</span>
+        <strong class="summary-value" id="summaryMedium">{{ anomaly_summary.medium_count | default(0) }}</strong>
+        <span class="summary-pill medium">Moderate spikes</span>
+      </article>
+    </section>
+
+    {% if anomaly_data.status != 'ok' %}
+      <section class="anomaly-note" id="trackingNote">
+        <strong>Tracking your data.</strong> You currently have {{ anomaly_data.current_days | default(0) }} day(s) logged. Anomaly scoring turns on after 7 days, so {{ days_needed | default(0) }} more day(s) are needed before spikes are flagged.
+      </section>
+    {% else %}
+      <section class="anomaly-note" id="trackingNote" style="display:none;"></section>
+    {% endif %}
+
+    <section class="anomaly-card">
+      <div class="section-heading">
+        <div>
+          <h2>Trend Chart with Anomaly Markers</h2>
+          <p id="chartCopy">{% if anomaly_data.status == 'ok' %}Green line shows total emissions, red dots flag anomalies, and the dashed thresholds show the z-score boundaries.{% else %}Green line shows your logged daily total emissions. Z-score markers appear once 7 days are available.{% endif %}</p>
+        </div>
+        <span class="section-chip">Fresh data</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="anomalyChart" aria-label="Emission anomaly detection chart" role="img"></canvas>
+      </div>
+    </section>
+
+    <section class="anomaly-card">
+      <div class="section-heading">
+        <div>
+          <h2>Anomaly List</h2>
+          <p>Only days crossing the z-score threshold are stored and highlighted below.</p>
+        </div>
+        <span class="section-chip" id="listChip">{{ anomaly_data.anomaly_count | default(0) }} flagged</span>
+      </div>
+      <div class="table-wrap">
+        <table class="anomaly-table" id="anomalyTable" {% if not (anomaly_data.anomaly_count and anomaly_data.anomaly_count > 0) %}hidden{% endif %}>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Total kg</th>
+              <th>Z-Score</th>
+              <th>Severity</th>
+              <th>Primary Category</th>
+            </tr>
+          </thead>
+          <tbody id="anomalyTableBody">
+            {% for row in anomaly_data.anomalies %}
+              {% set category_icon = {
+                'transport': 'commute',
+                'electricity': 'bolt',
+                'food': 'restaurant',
+                'other': 'more_horiz'
+              }[row.category] %}
+              <tr>
+                <td>{{ row.date }}</td>
+                <td>{{ '%.2f'|format(row.total_kg) }}</td>
+                <td>{{ '%.2f'|format(row.z_score) }}</td>
+                <td>
+                  <span class="severity-badge {{ row.severity }}">{{ row.severity }}</span>
+                </td>
+                <td>
+                  <span class="category-chip">
+                    <span class="msr" aria-hidden="true">{{ category_icon }}</span>
+                    <span>{{ row.category }}</span>
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="positive-note" id="anomalyEmptyState" {% if anomaly_data.anomaly_count and anomaly_data.anomaly_count > 0 %}hidden{% endif %}>No anomalies detected in the last 30 days</p>
+      </div>
+    </section>
+
+    <section class="how-card">
+      <div class="section-heading">
+        <div>
+          <h2>How It Works</h2>
+        </div>
+      </div>
+      <p>We calculate your average daily emissions over 30 days. Any day more than 2 standard deviations above or below that average is flagged as an anomaly. Higher z-scores mean bigger spikes, and the live refresh keeps the chart aligned with the latest logged data.</p>
+    </section>
+  {% endif %}
+</div>
+
+{% if not no_data %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById("anomalyChart");
+  if (!canvas || !window.Chart) {
+    return;
+  }
+
+  const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+    || document.body?.classList.contains("light-mode");
+
+  const chartPalette = () => (isLightTheme()
+    ? {
+        legend: "#0f172a",
+        ticks: "#475569",
+        grid: "rgba(15, 23, 42, 0.08)",
+        title: "#0f172a",
+      }
+    : {
+        legend: "#d7f3df",
+        ticks: "#a9c7b0",
+        grid: "rgba(255,255,255,0.04)",
+        title: "#d7f3df",
+      });
+
+  const annotationPlugin = window.ChartAnnotation || window["chartjs-plugin-annotation"];
+  if (annotationPlugin) {
+    Chart.register(annotationPlugin);
+  }
+
+  const categoryIcons = {
+    transport: "commute",
+    electricity: "bolt",
+    food: "restaurant",
+    other: "more_horiz",
+  };
+
+  const state = {
+    chart: null,
+    data: null,
+  };
+  let themeObserver = null;
+
+  const initialData = {{ anomaly_data | tojson | safe }};
+  const initialSummary = {{ anomaly_summary | tojson | safe }};
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = value;
+    }
+  };
+
+  const setHidden = (id, hidden) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.hidden = hidden;
+    }
+  };
+
+  const formatCount = (value) => String(Number(value || 0));
+  const formatKg = (value) => Number(value || 0).toFixed(2);
+
+  const renderList = (data) => {
+    const table = document.getElementById("anomalyTable");
+    const body = document.getElementById("anomalyTableBody");
+    const empty = document.getElementById("anomalyEmptyState");
+    const listChip = document.getElementById("listChip");
+    const anomalies = Array.isArray(data.anomalies) ? data.anomalies : [];
+
+    if (listChip) {
+      listChip.textContent = `${formatCount(anomalies.length)} flagged`;
+    }
+
+    if (!body || !table || !empty) {
+      return;
+    }
+
+    body.innerHTML = "";
+    if (!anomalies.length) {
+      table.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+
+    table.hidden = false;
+    empty.hidden = true;
+    anomalies.forEach((row) => {
+      const tr = document.createElement("tr");
+      const severity = String(row.severity || "medium").toLowerCase();
+      const category = String(row.category || "other").toLowerCase();
+      const icon = categoryIcons[category] || "more_horiz";
+      tr.innerHTML = `
+        <td>${String(row.date || "")}</td>
+        <td>${formatKg(row.total_kg)}</td>
+        <td>${formatKg(row.z_score)}</td>
+        <td><span class="severity-badge ${severity}">${severity}</span></td>
+        <td><span class="category-chip"><span class="msr" aria-hidden="true">${icon}</span><span>${category}</span></span></td>
+      `;
+      body.appendChild(tr);
+    });
+  };
+
+  const renderSummary = (data) => {
+    const totalValue = data.total ?? data.anomaly_count ?? 0;
+    setText("summaryTotal", formatCount(totalValue));
+    setText("summaryHigh", formatCount(data.high_count));
+    setText("summaryMedium", formatCount(data.medium_count));
+    setText("updatedAt", new Date().toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }));
+
+    const sourceChip = document.getElementById("dataSourceChip");
+    const sourceCopy = document.getElementById("sourceCopy");
+    if (sourceChip) {
+      sourceChip.textContent = data.source_label || initialData.source_label || "Live source tables";
+    }
+    if (sourceCopy) {
+      sourceCopy.textContent = `Freshly computed from ${data.source_label || initialData.source_label || "Live source tables"}`;
+    }
+  };
+
+  const renderNote = (data) => {
+    const note = document.getElementById("trackingNote");
+    const chartCopy = document.getElementById("chartCopy");
+    const days = Number(data.current_days || 0);
+    const daysNeeded = Number(data.min_days || 7) - days;
+    if (chartCopy) {
+      chartCopy.textContent = data.status === "ok"
+        ? "Green line shows total emissions, red dots flag anomalies, and the dashed thresholds show the z-score boundaries."
+        : "Green line shows your logged daily total emissions. Z-score markers appear once 7 days are available.";
+    }
+    if (!note) {
+      return;
+    }
+    if (data.status === "ok") {
+      note.hidden = true;
+      note.innerHTML = "";
+      return;
+    }
+    note.hidden = false;
+    note.innerHTML = `<strong>Tracking your data.</strong> You currently have ${days} day(s) logged. Anomaly scoring turns on after 7 days, so ${Math.max(0, daysNeeded)} more day(s) are needed before spikes are flagged.`;
+  };
+
+  const buildChart = (data) => {
+    const chartData = Array.isArray(data.chart_data) ? data.chart_data : [];
+    const anomalies = Array.isArray(data.anomalies) ? data.anomalies : [];
+    const meanKg = Number(data.mean_kg || 0);
+    const upperThreshold = Number(data.upper_threshold || 0);
+    const lowerThreshold = Number(data.lower_threshold || 0);
+    const isActive = data.status === "ok";
+    const anomalyLookup = new Map(anomalies.map((row) => [String(row.date || ""), row]));
+    const emissions = chartData.map((row) => ({ x: row.date, y: Number(row.total_kg || 0) }));
+    const upperLine = chartData.map((row) => ({ x: row.date, y: upperThreshold }));
+    const meanLine = chartData.map((row) => ({ x: row.date, y: meanKg }));
+    const anomalyPoints = isActive ? anomalies.map((row) => ({
+      x: row.date,
+      y: Number(row.total_kg || 0),
+      z_score: Number(row.z_score || 0),
+      severity: row.severity || "medium",
+      category: row.category || "",
+    })) : [];
+
+    if (state.chart) {
+      state.chart.destroy();
+    }
+
+    const palette = chartPalette();
+
+    state.chart = new Chart(canvas.getContext("2d"), {
+      type: "line",
+      data: {
+        datasets: [
+          {
+            label: "Emissions",
+            data: emissions,
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34, 197, 94, 0.15)",
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: false,
+          },
+          ...(isActive ? [
+            {
+              label: "Upper Threshold",
+              data: upperLine,
+              borderColor: "#ef4444",
+              borderDash: [8, 6],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              tension: 0,
+              fill: false,
+            },
+            {
+              label: "Mean",
+              data: meanLine,
+              borderColor: "#ffffff",
+              borderDash: [6, 6],
+              borderWidth: 1.2,
+              pointRadius: 0,
+              tension: 0,
+              fill: false,
+            },
+            {
+              label: "Anomaly",
+              data: anomalyPoints,
+              type: "scatter",
+              showLine: false,
+              pointRadius: 8,
+              pointHoverRadius: 10,
+              pointBackgroundColor: "#ef4444",
+              pointBorderColor: "#ffb4b4",
+              pointBorderWidth: 2,
+            },
+          ] : []),
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "nearest",
+          intersect: true,
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: palette.legend,
+            },
+          },
+          tooltip: {
+            callbacks: {
+              title(items) {
+                if (!items.length) return "";
+                return items[0].label || items[0].raw?.x || "";
+              },
+              label(context) {
+                if (context.dataset.label !== "Anomaly") {
+                  const rawValue = context.raw?.y ?? 0;
+                  return `${context.dataset.label}: ${Number(rawValue || 0).toFixed(2)} kg`;
+                }
+                const raw = context.raw || {};
+                const lookup = anomalyLookup.get(String(raw.x || "")) || {};
+                return [
+                  `Total: ${Number(raw.y || 0).toFixed(2)} kg`,
+                  `Z-score: ${Number(raw.z_score || lookup.z_score || 0).toFixed(2)}`,
+                  `Severity: ${raw.severity || lookup.severity || "medium"}`,
+                  `Category: ${raw.category || lookup.category || ""}`,
+                ];
+              },
+            },
+            filter(context) {
+              return context.dataset.label === "Anomaly" || context.dataset.label === "Emissions";
+            },
+            displayColors: false,
+          },
+          ...(isActive ? {
+            annotation: {
+              annotations: {
+                lowerThreshold: {
+                  type: "line",
+                  scaleID: "y",
+                  value: lowerThreshold,
+                  borderColor: "#f59e0b",
+                  borderDash: [8, 6],
+                  borderWidth: 1.5,
+                },
+                upperThreshold: {
+                  type: "line",
+                  scaleID: "y",
+                  value: upperThreshold,
+                  borderColor: "#ef4444",
+                  borderDash: [8, 6],
+                  borderWidth: 1.2,
+                },
+              },
+            },
+          } : {}),
+        },
+        scales: {
+          x: {
+            type: "time",
+            time: {
+              unit: "day",
+            },
+            ticks: {
+              color: palette.ticks,
+            },
+            grid: {
+              color: palette.grid,
+            },
+          },
+          y: {
+            title: {
+              display: true,
+              text: "kg CO₂ / day",
+              color: palette.title,
+            },
+            ticks: {
+              color: palette.ticks,
+            },
+            grid: {
+              color: palette.grid,
+            },
+          },
+        },
+      },
+    });
+  };
+
+  const applyData = (data) => {
+    state.data = data;
+    renderSummary(data);
+    renderNote(data);
+    renderList(data);
+    buildChart(data);
+  };
+
+  const syncTheme = () => {
+    if (!state.data) {
+      return;
+    }
+    buildChart(state.data);
+  };
+
+  const refreshData = async () => {
+    try {
+      const response = await fetch("/api/anomalies", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        return;
+      }
+      const freshData = await response.json();
+      applyData(freshData);
+    } catch (error) {
+      // Keep the already rendered state if the live refresh fails.
+    }
+  };
+
+  applyData({
+    ...initialData,
+    ...initialSummary,
+    source_label: initialData.source_label || initialSummary.source_label || "Live source tables",
+  });
+
+  themeObserver = new MutationObserver(() => {
+    syncTheme();
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme", "class"],
+  });
+  if (document.body) {
+    themeObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+  }
+
+  refreshData();
+  window.setInterval(refreshData, 60000);
+})();
+</script>
+{% endif %}
+{% endblock %}

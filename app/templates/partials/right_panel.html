@@ -1,0 +1,31 @@
+<aside class="right-panel">
+  <div class="panel-section">
+    <div class="panel-title">AI Insights</div>
+    <div class="insight">
+      <h4><span class="badge badge-ai">AI Estimate</span> Spike detected</h4>
+      <p>Tuesday's transport emissions were 38% above your weekly mean. Likely cause: long commute.</p>
+    </div>
+    <div class="insight">
+      <h4><span class="badge badge-verified">Verified</span> Electricity down</h4>
+      <p>Grid mix is greener this week — your kWh footprint dropped 12.4%.</p>
+    </div>
+  </div>
+
+  <div class="panel-section">
+    <div class="panel-title">Live Alerts</div>
+    <div class="insight">
+      <h4>🌫️ AQI Moderate · 124</h4>
+      <p>Sensitive groups should reduce outdoor activity in Sector 14.</p>
+    </div>
+    <div class="insight">
+      <h4>⚠️ Goal at risk</h4>
+      <p>Monthly target 180kg — projected 196kg. Apply 2 recommendations to recover.</p>
+    </div>
+  </div>
+
+  <div class="panel-section">
+    <div class="panel-title">Quick Actions</div>
+    <a href="{{ url_for('goals.goals_page') }}" class="btn btn-primary" style="width:100%;justify-content:center">View Goals</a>
+    <a href="/ai/recommendations" class="btn btn-ghost mt-2" style="width:100%;justify-content:center">Optimize More</a>
+  </div>
+</aside>

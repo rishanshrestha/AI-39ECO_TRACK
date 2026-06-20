@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoTrack - AI Carbon Intel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=static_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/logo.css', v=static_version) }}">
+</head>
+<body class="landing-body">
+  {% include "partials/landing_nav.html" %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash-message flash-{{ category }}">
+          {{ message }}
+          <button onclick="this.parentElement.remove()">✕</button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <section class="landing-hero">
+    <div class="hero-badge">✦ AI-Powered Carbon Intelligence</div>
+    <h1>Your carbon,<br><span class="green-text">intelligently tracked.</span></h1>
+    <p>EcoTrack AI calculates verified emissions, predicts your trajectory, flags anomalies, and recommends actions - for individuals and industries.</p>
+    <div class="hero-stats-bar">
+      <div class="hero-stat">
+        <span class="hero-stat-num">2.4M+</span>
+        <span class="hero-stat-label">Activities Tracked</span>
+      </div>
+      <div class="hero-stat-divider"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">87K+</span>
+        <span class="hero-stat-label">Tons CO2 Saved</span>
+      </div>
+      <div class="hero-stat-divider"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">98%</span>
+        <span class="hero-stat-label">Accuracy Rate</span>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <a href="{{ url_for('auth.signup') }}" class="btn-primary btn-large">Start Tracking Free</a>
+      <a href="{{ url_for('auth.login') }}" class="btn-outline btn-large">Log In</a>
+    </div>
+  </section>
+
+  <section class="landing-features" id="features">
+    <h2>Everything you need to go carbon neutral</h2>
+    <p class="features-subtitle">Powered by AI. Built for real impact.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon-box green" aria-hidden="true">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+          </svg>
+        </div>
+        <h3>AI Emissions Tracking</h3>
+        <p>Automatically calculates and verifies your carbon footprint across transport, food, electricity and more.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box blue" aria-hidden="true">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+          </svg>
+        </div>
+        <h3>6-Month Forecast</h3>
+        <p>AI predicts your emissions trajectory and warns you before you exceed your carbon budget.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box orange" aria-hidden="true">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+          </svg>
+        </div>
+        <h3>Anomaly Detection</h3>
+        <p>Instantly flags unusual spikes in your carbon data and explains what caused them.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-box purple" aria-hidden="true">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+          </svg>
+        </div>
+        <h3>Smart Recommendations</h3>
+        <p>Personalized AI suggestions to reduce your footprint based on your actual lifestyle data.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-how" id="how-it-works" aria-labelledby="how-title">
+    <div class="how-glow" aria-hidden="true"></div>
+    <div class="how-inner">
+      <div class="how-badge">✦ Simple process</div>
+      <h2 id="how-title">Up and running in minutes</h2>
+      <p class="how-subtitle">No manual data entry. AI does the heavy lifting.</p>
+
+      <div class="how-steps" role="list">
+        <article class="how-card" role="listitem">
+          <span class="how-number">01</span>
+          <h3>Connect your data</h3>
+          <p>Link your transport, food, electricity, and lifestyle data. EcoTrack automatically organizes everything for accurate carbon tracking.</p>
+        </article>
+
+        <article class="how-card" role="listitem">
+          <span class="how-number">02</span>
+          <h3>AI calculates impact</h3>
+          <p>Our AI model analyzes your activities using verified emission factors and predicts your future carbon footprint.</p>
+        </article>
+
+        <article class="how-card" role="listitem">
+          <span class="how-number">03</span>
+          <h3>Act on insights</h3>
+          <p>Get smart recommendations, reduce emissions, and track your sustainability progress in real time.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <section class="landing-cta" id="cta">
+    <div class="cta-inner">
+      <div class="cta-badge">🌿 Join the movement</div>
+      <h2>Ready to track smarter?</h2>
+      <p>Join thousands already reducing their carbon footprint with AI.</p>
+      <div class="cta-actions">
+        <a href="{{ url_for('auth.register') }}" class="btn-primary btn-large">Create Free Account</a>
+        <a href="{{ url_for('auth.login') }}" class="btn-outline btn-large">Log In Instead</a>
+      </div>
+      <p class="cta-note">No credit card required · Free forever plan available</p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  {% include "partials/landing_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/main.js', v=static_version) }}"></script>
+</body>
+</html>

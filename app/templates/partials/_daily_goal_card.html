@@ -1,0 +1,35 @@
+<article class="daily-goal-card" data-goal-root="compact">
+  <div class="daily-goal-card__header">
+    <div>
+      <p class="goal-kicker">Daily CO2 target</p>
+      <h3 class="goal-title">Your progress today</h3>
+    </div>
+    <a class="goal-link" href="{{ url_for('goals.goals_page') }}">Open goals</a>
+  </div>
+
+  <div class="daily-goal-statline">
+    <div>
+      <span class="stat-label">Target</span>
+      <strong class="stat-value" data-goal-target-display>{{ goal.target_kg|default(10)|round(1) }} kg</strong>
+    </div>
+    <div>
+      <span class="stat-label">Today</span>
+      <strong class="stat-value" data-goal-actual-display>{{ goal.today_kg|default(0)|round(1) }} kg</strong>
+    </div>
+    <div>
+      <span class="stat-label">Streak</span>
+      <strong class="stat-value" data-goal-streak-display>{{ goal.streak|default(0) }} day{% if goal.streak|default(0) != 1 %}s{% endif %}</strong>
+    </div>
+  </div>
+
+  <div class="daily-goal-progress">
+    <div class="goal-progress-copy">
+      <span data-goal-status-text class="goal-status goal-status-{{ goal.status_tone|default('neutral') }}">{{ goal.status_label|default('No logs yet') }}</span>
+      <span data-goal-progress-text class="goal-progress-text">{{ goal.progress_pct|default(0)|round(0) }}%</span>
+    </div>
+    <div class="goal-progress-track" aria-hidden="true">
+      <span class="goal-progress-fill" data-goal-progress-bar style="width: {{ goal.progress_width|default(0) }}%;"></span>
+    </div>
+    <p class="goal-note">{{ goal.zero_log_note|default('Zero-log days do not count toward streaks.') }}</p>
+  </div>
+</article>

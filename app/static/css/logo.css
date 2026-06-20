@@ -1,0 +1,239 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  place-items: initial;
+}
+
+.brand-logo-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+
+.brand-logo-icon svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.brand-logo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-name {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.brand-name-eco {
+  color: #0f4f66;
+}
+
+.brand-name-track {
+  color: #0f4f66;
+}
+
+.brand-name-o {
+  width: 0.98em;
+  height: 0.98em;
+  margin: 0 0.04em;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #c7f9cc, #16a34a 70%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.69em;
+  font-weight: 900;
+  position: relative;
+  top: 0.05em;
+}
+
+.brand-tag {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #245f73;
+  white-space: nowrap;
+}
+
+.logo-o-ring {
+  fill: #22c55e;
+}
+
+.logo-o-inner {
+  fill: rgba(255, 255, 255, 0.18);
+}
+
+.logo-o-arrow {
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-logo--sidebar {
+  display: flex;
+  width: 100%;
+  padding: 8px 4px 14px;
+  margin-bottom: 8px;
+}
+
+.brand-logo--landing {
+  flex-shrink: 0;
+}
+
+.sidebar .brand-logo {
+  justify-content: flex-start;
+}
+
+.sidebar .brand-logo .brand-name {
+  font-size: 22px;
+}
+
+.sidebar .brand-logo .brand-tag {
+  font-size: 10px;
+}
+
+[data-theme="light"] .brand-name-eco,
+body.light-mode .brand-name-eco {
+  color: #0f4f66;
+}
+
+[data-theme="light"] .brand-name-track,
+body.light-mode .brand-name-track {
+  color: #0f4f66;
+}
+
+[data-theme="light"] .brand-name-o,
+body.light-mode .brand-name-o {
+  color: #ffffff;
+}
+
+[data-theme="light"] .brand-tag,
+body.light-mode .brand-tag {
+  color: #245f73;
+}
+
+.brand-logo svg {
+  overflow: visible;
+}
+
+.app-shell.sidebar-collapsed .sidebar .brand-logo {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.app-shell.sidebar-collapsed .sidebar .brand-logo-text {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .brand-logo--landing .brand-tag {
+    font-size: 9px;
+  }
+}
+
+/* PNG logo overrides */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  text-decoration: none;
+}
+
+.brand-logo-image {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+}
+.brand-logo--sidebar .brand-logo-image {
+  width: 100%;
+  max-width: 188px;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.brand-logo--landing .brand-logo-image {
+  width: 240px;
+}
+
+[data-theme="dark"] .brand-logo-image,
+html:not([data-theme="light"]) .brand-logo-image {
+  background: linear-gradient(180deg, rgba(197, 219, 232, 0.78), rgba(167, 194, 209, 0.72));
+  border: 1px solid rgba(125, 165, 187, 0.55);
+  border-radius: 12px;
+  padding: 6px 8px;
+  box-shadow: 0 10px 22px -14px rgba(5, 12, 22, 0.95);
+  filter: saturate(1.05) contrast(1.03);
+}
+
+[data-theme="light"] .brand-logo-image,
+body.light-mode .brand-logo-image {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  filter: none;
+}
+
+.app-shell.sidebar-collapsed .sidebar .brand-logo .brand-logo-image {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  object-position: left center;
+  border-radius: 10px;
+}
+
+@media (max-width: 860px) {
+  .brand-logo--landing .brand-logo-image {
+    width: 200px;
+  }
+}
+
+.landing-nav .brand-logo-image {
+  max-height: 48px;
+  width: auto;
+}
+
+[data-theme="dark"] .landing-nav .brand-logo-image,
+html:not([data-theme="light"]) .landing-nav .brand-logo-image {
+  background: linear-gradient(180deg, rgba(197, 219, 232, 0.78), rgba(167, 194, 209, 0.72));
+  border: 1px solid rgba(125, 165, 187, 0.55);
+  border-radius: 12px;
+  padding: 6px 8px;
+  box-shadow: 0 10px 22px -14px rgba(5, 12, 22, 0.95);
+  filter: saturate(1.06) contrast(1.05);
+}
+
+[data-theme="light"] .landing-nav .brand-logo-image,
+body.light-mode .landing-nav .brand-logo-image {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  filter: none;
+}

@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-headline">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Personal and industry emissions overview with AI-assisted visibility.</p>
+  </div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Today</p>
+      <p class="metric-value">9.8 kg CO₂</p>
+      <p class="metric-delta positive">VERIFIED · -5.2%</p>
+    </div>
+    <span class="metric-icon">📅</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">This month</p>
+      <p class="metric-value">312 kg CO₂</p>
+      <p class="metric-delta positive">VERIFIED · -2.8%</p>
+    </div>
+    <span class="metric-icon">📉</span>
+  </article>
+    <article class="metric-card">
+    <div>
+      <p class="metric-title">6-mo forecast</p>
+      <p class="metric-value" id="forecast-metric-value">-- kg CO2</p>
+      <p class="metric-delta neutral" id="forecast-metric-delta">Loading forecast...</p>
+    </div>
+    <span class="metric-icon">🔮</span>
+  </article>
+  <article class="metric-card">
+    <div>
+      <p class="metric-title">Active alerts</p>
+      <p class="metric-value" id="alert-count">{{ unread_count | default(0) }}</p>
+      <p class="metric-delta negative" id="alert-severity">Loading anomaly summary...</p>
+    </div>
+    <span class="metric-icon">⚠️</span>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="panel-card panel-wide">
+    <header class="panel-head">
+      <h3>Last 30 days</h3>
+      <span class="chip">VERIFIED</span>
+    </header>
+    <svg class="line-chart" viewBox="0 0 760 240" role="img" aria-label="Last 30 days emissions chart">
+      <path class="grid-line" d="M0 40h760 M0 90h760 M0 140h760 M0 190h760"></path>
+      <path class="line-path" d="M0 172L60 160L120 153L180 149L240 130L300 136L360 118L420 107L480 101L540 93L600 85L660 76L720 70L760 66"></path>
+    </svg>
+  </article>
+
+  <article class="panel-card panel-side" id="cbPanel" style="position:relative;overflow:visible;">
+    <header class="panel-head" style="margin-bottom:20px;">
+      <h3 style="font-size:15px;font-weight:500;color:#e8f5ee;margin:0;">Emissions by source</h3>
+      <span class="chip" style="font-size:10px;letter-spacing:0.06em;padding:4px 10px;background:rgba(29,158,117,0.18);color:#7de2bc;">Today</span>
+    </header>
+
+    {% set total = total_kg if total_kg > 0 else 1 %}
+    {% set categories = [
+      {"name":"Transport","kg":transport_kg,"pct":transport_pct,"color":"#1D9E75"},
+      {"name":"Electricity","kg":electricity_kg,"pct":electricity_pct,"color":"#378ADD"},
+      {"name":"Food","kg":food_kg,"pct":food_pct,"color":"#EF9F27"},
+      {"name":"Other","kg":other_kg,"pct":other_pct,"color":"#E24B4A"}
+    ] %}
+
+    <div style="display:flex;flex-direction:column;gap:18px;align-items:center;">
+      <div style="position:relative;width:200px;height:200px;margin:0 auto;">
+        <canvas id="emissionsDonut" width="200" height="200" role="img" aria-label="Emissions by source doughnut chart"></canvas>
+        <div id="donutCenter" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;">
+          {% if total_kg > 0 %}
+          <span id="donutCenterValue" style="font-size:22px;font-weight:600;color:var(--text-primary);">{{ total_kg|round(1) }} kg</span>
+          <span id="donutCenterLabel" style="font-size:11px;color:var(--text-secondary);">total CO₂</span>
+          {% else %}
+          <span id="donutCenterValue" style="font-size:22px;font-weight:600;color:var(--text-primary);">No data</span>
+          <span id="donutCenterLabel" style="font-size:11px;color:var(--text-secondary);">today</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <ul id="emissionsLegend" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;width:100%;">
+        {% for item in categories %}
+        <li class="legend-row" data-index="{{ loop.index0 }}" data-name="{{ item.name }}" data-kg="{{ item.kg|round(1) }}" data-pct="{{ item.pct|round(1) }}" data-color="{{ item.color }}" style="padding:8px 10px;border-radius:10px;border:0.5px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);cursor:pointer;">
+          <div style="display:grid;grid-template-columns:auto 1fr 60px 54px;gap:10px;align-items:center;">
+            <span style="width:12px;height:12px;border-radius:3px;background:{{ item.color }};"></span>
+            <span style="font-size:13px;color:#91ad9c;">{{ item.name }}</span>
+            <span style="font-size:13px;font-weight:500;color:#e8f5ee;min-width:46px;text-align:right;">{{ item.pct|round(1) }}%</span>
+            <span style="font-size:13px;color:#91ad9c;min-width:54px;text-align:right;">{{ item.kg|round(1) }} kg</span>
+          </div>
+          <div style="margin-top:8px;height:3px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+            <div style="height:100%;width:{{ item.pct|round(1) }}%;background:{{ item.color }};"></div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div id="emissionsTooltip" style="position:fixed;opacity:0;pointer-events:none;z-index:9999;transition:opacity 0.12s;background:#0f1d14;border:0.5px solid rgba(255,255,255,0.15);border-radius:10px;padding:10px 12px;color:#d8ebe0;font-size:12px;"></div>
+
+    <div style="margin-top:16px;padding-top:12px;border-top:0.5px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);">
+        <div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">Biggest source</div>
+        <div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ biggest_source_color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ biggest_source_name }}</div>
+      </div>
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);">
+        <div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">vs daily goal</div>
+        <div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ goal_status_color }};overflow-wrap:anywhere;">{{ goal_status }}</div>
+      </div>
+      <div style="padding:9px 10px;min-height:84px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));border:1px solid rgba(125,226,188,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 10px 20px -16px rgba(29,158,117,0.55);">
+        <div style="font-size:11px;letter-spacing:0.02em;color:#86a698;">Global avg</div>
+        <div style="margin-top:6px;font-size:14px;line-height:1.3;font-weight:700;color:{{ global_status_color }};overflow-wrap:anywhere;">{{ global_status }}</div>
+      </div>
+    </div>
+  </article>
+</section>
+<script>
+  fetch('/api/anomalies/summary', { credentials: 'same-origin' })
+    .then((response) => response.json())
+    .then((data) => {
+      const countEl = document.getElementById('alert-count');
+      const severityEl = document.getElementById('alert-severity');
+      if (countEl) {
+        countEl.textContent = String(Number(data.total || 0));
+      }
+      if (severityEl) {
+        severityEl.textContent = `${Number(data.high_count || 0)} high severity`;
+      }
+    })
+    .catch(() => {});
+
+  fetch('/api/forecast/summary?period=6m', { credentials: 'same-origin' })
+    .then((response) => response.json())
+    .then((data) => {
+      const valueEl = document.getElementById('forecast-metric-value');
+      const deltaEl = document.getElementById('forecast-metric-delta');
+      if (!valueEl || !deltaEl) return;
+
+      if (data.no_data) {
+        valueEl.textContent = 'No forecast';
+        deltaEl.textContent = 'Add more history for a forecast';
+        deltaEl.className = 'metric-delta neutral';
+        return;
+      }
+
+      const annualProjection = Number(data.annual_projection || 0);
+      const trendPct = Number(data.trend_pct || 0);
+      const trendDirection = data.trend_direction === 'up' ? 'up' : 'down';
+      const trendWord = trendDirection === 'up' ? 'above' : 'below';
+
+      valueEl.textContent = `${annualProjection.toLocaleString(undefined, { maximumFractionDigits: 0 })} kg CO2`;
+      deltaEl.textContent = `AI ESTIMATE � ${trendPct.toFixed(1)}% ${trendWord} current pace`;
+      deltaEl.className = `metric-delta ${trendDirection === 'up' ? 'negative' : 'positive'}`;
+    })
+    .catch(() => {});
+</script>
+{% endblock %}
+{% block scripts %}
+<style>
+#categoryBreakdownPanel {
+  border: 0.5px solid rgba(255, 255, 255, 0.07);
+}
+
+#categoryBreakdownPanel .donut-wrap {
+  display: grid;
+  gap: 18px;
+}
+
+#categoryBreakdownPanel .donut-stage {
+  display: flex;
+  justify-content: center;
+}
+
+#categoryBreakdownPanel .donut-canvas {
+  position: relative;
+  width: 190px;
+  height: 190px;
+}
+
+#categoryBreakdownPanel .donut-canvas canvas {
+  width: 100%;
+  height: 100%;
+}
+
+#categoryBreakdownPanel .donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+#categoryBreakdownPanel .donut-center-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #e8f5ee;
+}
+
+#categoryBreakdownPanel .donut-center-label {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5a8a6a;
+}
+
+#categoryBreakdownPanel .donut-legend {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+#categoryBreakdownPanel .cb-legend-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+
+#categoryBreakdownPanel .cb-legend-row:hover,
+#categoryBreakdownPanel .cb-legend-row:focus,
+#categoryBreakdownPanel .cb-legend-row.is-active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#categoryBreakdownPanel .legend-name {
+  color: #8ab89a;
+  font-size: 13px;
+}
+
+#categoryBreakdownPanel .legend-values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+#categoryBreakdownPanel .legend-pct {
+  font-weight: 700;
+  color: #e8f5ee;
+  font-size: 13px;
+}
+
+#categoryBreakdownPanel .legend-kg {
+  font-size: 11px;
+  color: #5a8a6a;
+}
+
+#categoryBreakdownPanel .donut-tooltip {
+  position: fixed;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  padding: 8px 12px;
+  background: #1a2e22;
+  border: 0.5px solid rgba(52, 209, 122, 0.35);
+  border-radius: 10px;
+  color: #e8f5ee;
+  font-size: 12px;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 10;
+}
+#cbPanel .legend-row:hover,
+#cbPanel .legend-row.is-active {
+  background: rgba(255,255,255,0.06) !important;
+  border-color: rgba(255,255,255,0.14) !important;
+}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById("emissionsDonut");
+  const centerValue = document.getElementById("donutCenterValue");
+  const centerLabel = document.getElementById("donutCenterLabel");
+  const legendRows = document.querySelectorAll("#emissionsLegend .legend-row");
+  const tooltipEl = document.getElementById("emissionsTooltip");
+  if (!canvas || !window.Chart || !centerValue || !centerLabel) return;
+
+  const rawValues = [{{ transport_kg }}, {{ electricity_kg }}, {{ food_kg }}, {{ other_kg }}];
+  const totalKg = {{ total_kg }};
+  const labels = ["Transport", "Electricity", "Food", "Other"];
+  const colors = ["#1D9E75", "#378ADD", "#EF9F27", "#E24B4A"];
+  const dataValues = totalKg > 0 ? rawValues : [25, 25, 25, 25];
+
+  const defaultCenterValue = totalKg > 0 ? `${totalKg.toFixed(1)} kg` : "No data";
+  const defaultCenterLabel = totalKg > 0 ? "total CO₂" : "today";
+
+  function setCenter(kgValue, label) {
+    centerValue.textContent = kgValue;
+    centerLabel.textContent = label;
+  }
+
+  function setTooltip(content, x, y) {
+    tooltipEl.innerHTML = content;
+    tooltipEl.style.left = `${x}px`;
+    tooltipEl.style.top = `${y}px`;
+    tooltipEl.style.opacity = "1";
+  }
+
+  function hideTooltip() {
+    tooltipEl.style.opacity = "0";
+  }
+
+  const chart = new Chart(canvas.getContext("2d"), {
+    type: "doughnut",
+    data: {
+      labels,
+      datasets: [{
+        data: dataValues,
+        backgroundColor: [...colors],
+        borderWidth: 0,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: false,
+      cutout: "68%",
+      animation: {
+        easing: "easeInOutQuart",
+        duration: 900
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: false,
+          external({ chart: internalChart, tooltip }) {
+            if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+              hideTooltip();
+              setCenter(defaultCenterValue, defaultCenterLabel);
+              legendRows.forEach((row) => row.classList.remove("is-active"));
+              return;
+            }
+            const idx = tooltip.dataPoints[0].dataIndex;
+            const kg = Number(rawValues[idx] || 0).toFixed(1);
+            const pct = totalKg > 0 ? ((Number(rawValues[idx] || 0) / totalKg) * 100).toFixed(1) : "0.0";
+            const rect = internalChart.canvas.getBoundingClientRect();
+            const x = rect.left + tooltip.caretX + 14;
+            const y = rect.top + tooltip.caretY + window.scrollY - 12;
+            setTooltip(`<div style="font-weight:500;margin-bottom:4px;">${labels[idx]}</div><div>${kg} kg · ${pct}%</div>`, x, y);
+            setCenter(`${kg} kg`, labels[idx]);
+            legendRows.forEach((row, rowIdx) => row.classList.toggle("is-active", rowIdx === idx));
+          }
+        }
+      }
+    }
+  });
+
+  function dimTo(index) {
+    if (totalKg <= 0) return;
+    chart.data.datasets[0].backgroundColor = colors.map((color, idx) => (idx === index ? color : `${color}33`));
+    chart.update("none");
+  }
+
+  function restoreAll() {
+    chart.data.datasets[0].backgroundColor = [...colors];
+    chart.update("none");
+    setCenter(defaultCenterValue, defaultCenterLabel);
+    hideTooltip();
+    legendRows.forEach((row) => row.classList.remove("is-active"));
+  }
+
+  legendRows.forEach((row, idx) => {
+    row.addEventListener("mouseenter", () => {
+      dimTo(idx);
+      const kg = Number(row.dataset.kg || 0).toFixed(1);
+      setCenter(`${kg} kg`, row.dataset.name || "");
+      row.classList.add("is-active");
+    });
+    row.addEventListener("mouseleave", restoreAll);
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    restoreAll();
+  });
+})();
+</script>
+{% endblock %}
+
+

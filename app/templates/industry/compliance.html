@@ -1,0 +1,528 @@
+{% extends "base.html" %}
+
+{% block title %}Industry Compliance Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  .comp-root {
+    --comp-bg: #eef0f8;
+    --comp-card: #ffffff;
+    --comp-border: #dcdef1;
+    --comp-ink: #2b2b45;
+    --comp-muted: #9d9cb8;
+    --comp-line: #eeeef6;
+    --comp-shadow: 0 10px 30px -12px rgba(108,93,211,0.16);
+    --comp-radius-lg: 18px;
+    --comp-radius-md: 12px;
+  }
+
+  html[data-bs-theme="dark"] .comp-root,
+  html[data-theme="dark"] .comp-root,
+  body[data-bs-theme="dark"] .comp-root,
+  body[data-theme="dark"] .comp-root,
+  html.dark .comp-root,
+  body.dark .comp-root,
+  html.dark-mode .comp-root,
+  body.dark-mode .comp-root {
+    --comp-bg: #0b121a;
+    --comp-card: #121c2b;
+    --comp-border: rgba(255,255,255,0.07);
+    --comp-ink: #e8f5e8;
+    --comp-muted: #8ea38e;
+    --comp-line: rgba(255,255,255,0.06);
+    --comp-shadow: none;
+  }
+
+  .comp-root {
+    padding: 8px 4px 16px;
+    color: var(--comp-ink);
+  }
+
+  .comp-header {
+    margin-bottom: 24px;
+  }
+
+  .comp-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    margin: 0 0 6px;
+  }
+
+  .comp-header p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--comp-muted);
+    font-weight: 500;
+  }
+
+  .comp-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .comp-card,
+  .comp-panel,
+  .comp-table-card {
+    background: var(--comp-card);
+    border: 1px solid var(--comp-border);
+    border-radius: var(--comp-radius-lg);
+    box-shadow: var(--comp-shadow);
+  }
+
+  .comp-card {
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .comp-card-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .comp-card-icon svg { width: 22px; height: 22px; }
+  .comp-card-icon.total { background: #f2effd; color: #6c5dd3; }
+  .comp-card-icon.low { background: #e6fbf1; color: #2ecc8e; }
+  .comp-card-icon.medium { background: #fff6e0; color: #e8a317; }
+  .comp-card-icon.high { background: #fdeaec; color: #f2545b; }
+
+  .comp-card-info .value {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--comp-ink);
+  }
+
+  .comp-card-info .label {
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--comp-muted);
+  }
+
+  .comp-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .comp-panel,
+  .comp-table-card {
+    padding: 22px 24px;
+  }
+
+  .comp-panel h3,
+  .comp-table-card h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--comp-ink);
+    margin: 0 0 16px;
+  }
+
+  .comp-chart-wrap {
+    position: relative;
+    height: 260px;
+  }
+
+  .comp-chart-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .comp-item {
+    margin-bottom: 18px;
+  }
+
+  .comp-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .comp-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--comp-ink);
+  }
+
+  .comp-track {
+    width: 100%;
+    height: 10px;
+    background: var(--comp-line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .comp-fill {
+    height: 100%;
+    border-radius: 20px;
+    transition: width .4s ease;
+  }
+
+  .comp-fill.petrol {
+    background: linear-gradient(90deg, #6c5dd3, #8b7cff);
+  }
+
+  .comp-fill.diesel {
+    background: linear-gradient(90deg, #2ecc8e, #6be3b0);
+  }
+
+  .comp-fill.coal {
+    background: linear-gradient(90deg, #f2545b, #ff7a7f);
+  }
+
+  .comp-fill.lpg {
+    background: linear-gradient(90deg, #ffc542, #ffd978);
+  }
+
+  .comp-fill.gas {
+    background: linear-gradient(90deg, #3498db, #6ab8f7);
+  }
+
+  .comp-table-wrap {
+    overflow-x: auto;
+  }
+
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+  }
+
+  .comp-table thead th {
+    background: rgba(108,93,211,0.08);
+    color: #6c5dd3;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    text-align: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--comp-line);
+    white-space: nowrap;
+  }
+
+  .comp-table thead th:first-child { border-radius: var(--comp-radius-md) 0 0 0; }
+  .comp-table thead th:last-child { border-radius: 0 var(--comp-radius-md) 0 0; }
+
+  .comp-table tbody td {
+    text-align: center;
+    padding: 13px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--comp-ink);
+    border-bottom: 1px solid var(--comp-line);
+  }
+
+  .comp-table tbody tr:nth-child(even) {
+    background: rgba(108,93,211,0.02);
+  }
+
+  .comp-table tbody tr:hover {
+    background: rgba(108,93,211,0.06);
+  }
+
+  .risk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .risk-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .risk-pill.low {
+    background: #e6fbf1;
+    color: #1fa86e;
+  }
+
+  .risk-pill.low::before { background: #2ecc8e; }
+
+  .risk-pill.medium {
+    background: #fff6e0;
+    color: #e8a317;
+  }
+
+  .risk-pill.medium::before { background: #ffc542; }
+
+  .risk-pill.high {
+    background: #fdeaec;
+    color: #f2545b;
+  }
+
+  .risk-pill.high::before { background: #f2545b; }
+
+  .comp-empty {
+    padding: 40px 14px;
+    text-align: center;
+    color: var(--comp-muted);
+  }
+
+  .comp-empty span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 1000px) {
+    .comp-charts {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .comp-root {
+      padding: 0;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="comp-root">
+  <header class="comp-header">
+    <h1>Industry Compliance Dashboard</h1>
+    <p>Fuel emissions overview and risk monitoring</p>
+  </header>
+
+  <section class="comp-cards">
+    <div class="comp-card">
+      <div class="comp-card-icon total">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/>
+        </svg>
+      </div>
+      <div class="comp-card-info">
+        <div class="value">{{ records|length }}</div>
+        <div class="label">Total Records</div>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-card-icon low">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <div class="comp-card-info">
+        <div class="value">{{ low_risk or 0 }}</div>
+        <div class="label">Low Risk</div>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-card-icon medium">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <div class="comp-card-info">
+        <div class="value">{{ medium_risk or 0 }}</div>
+        <div class="label">Medium Risk</div>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-card-icon high">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <div class="comp-card-info">
+        <div class="value">{{ high_risk or 0 }}</div>
+        <div class="label">High Risk</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="comp-panel">
+    <h3>Fuel Emission Status</h3>
+
+    <div class="comp-item">
+      <div class="comp-meta"><span>Petrol</span><span>{{ petrol_percentage or 0 }}%</span></div>
+      <div class="comp-track"><div class="comp-fill petrol" style="width:{{ petrol_percentage or 0 }}%"></div></div>
+    </div>
+
+    <div class="comp-item">
+      <div class="comp-meta"><span>Diesel</span><span>{{ diesel_percentage or 0 }}%</span></div>
+      <div class="comp-track"><div class="comp-fill diesel" style="width:{{ diesel_percentage or 0 }}%"></div></div>
+    </div>
+
+    <div class="comp-item">
+      <div class="comp-meta"><span>Coal</span><span>{{ coal_percentage or 0 }}%</span></div>
+      <div class="comp-track"><div class="comp-fill coal" style="width:{{ coal_percentage or 0 }}%"></div></div>
+    </div>
+
+    <div class="comp-item">
+      <div class="comp-meta"><span>LPG</span><span>{{ lpg_percentage or 0 }}%</span></div>
+      <div class="comp-track"><div class="comp-fill lpg" style="width:{{ lpg_percentage or 0 }}%"></div></div>
+    </div>
+
+    <div class="comp-item">
+      <div class="comp-meta"><span>Natural Gas</span><span>{{ natural_gas_percentage or 0 }}%</span></div>
+      <div class="comp-track"><div class="comp-fill gas" style="width:{{ natural_gas_percentage or 0 }}%"></div></div>
+    </div>
+  </section>
+
+  <section class="comp-charts">
+    <div class="comp-panel">
+      <h3>Risk Distribution</h3>
+      <div class="comp-chart-wrap">
+        <canvas id="riskPie"></canvas>
+      </div>
+    </div>
+    <div class="comp-panel">
+      <h3>Emissions Trend</h3>
+      <div class="comp-chart-wrap">
+        <canvas id="emissionLine"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="comp-table-card">
+    <h3>Emission Records</h3>
+    <div class="comp-table-wrap">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Fuel ID</th>
+            <th>Fuel Type</th>
+            <th>Quantity</th>
+            <th>Emission Factor</th>
+            <th>Emissions</th>
+            <th>Risk</th>
+            <th>Created At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if records %}
+            {% for row in records %}
+            <tr>
+              <td>{{ row['id'] }}</td>
+              <td>{{ row['fuel_id'] }}</td>
+              <td>{{ row['fuel_type'] }}</td>
+              <td>{{ row['quantity'] }}</td>
+              <td>{{ row['emission_factor'] }}</td>
+              <td>{{ row['emissions'] }}</td>
+              <td>
+                {% if row['emissions'] < 5 %}
+                  <span class="risk-pill low">Low</span>
+                {% elif row['emissions'] <= 15 %}
+                  <span class="risk-pill medium">Medium</span>
+                {% else %}
+                  <span class="risk-pill high">High</span>
+                {% endif %}
+              </td>
+              <td>{{ row['created_at'] }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8">
+                <div class="comp-empty">
+                  <span>No records found</span>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const records = {{ records | tojson }};
+
+  const labels = records.map(r => r.fuel_type);
+  const emissions = records.map(r => r.emissions);
+
+  const low = records.filter(r => r.emissions < 5).length;
+  const medium = records.filter(r => r.emissions >= 5 && r.emissions <= 15).length;
+  const high = records.filter(r => r.emissions > 15).length;
+
+  new Chart(document.getElementById("riskPie"), {
+    type: "doughnut",
+    data: {
+      labels: ["Low", "Medium", "High"],
+      datasets: [{
+        data: [low, medium, high],
+        backgroundColor: ["#2ECC8E", "#FFC542", "#F2545B"],
+        borderWidth: 0,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "68%",
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            boxWidth: 10,
+            padding: 16,
+            font: { family: "Inter", size: 12 }
+          }
+        }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("emissionLine"), {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Emissions",
+        data: emissions,
+        borderColor: "#6C5DD3",
+        backgroundColor: "rgba(108, 93, 211, 0.12)",
+        borderWidth: 2,
+        tension: 0.35,
+        pointRadius: 3,
+        pointBackgroundColor: "#6C5DD3",
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: "#9D9CB8", font: { family: "Inter", size: 11 } }
+        },
+        y: {
+          grid: { color: "#EEEEF6" },
+          ticks: { color: "#9D9CB8", font: { family: "Inter", size: 11 } },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}

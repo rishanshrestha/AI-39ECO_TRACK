@@ -1,0 +1,682 @@
+{% extends "base.html" %}
+{% block title %}Food Footprint{% endblock %}
+
+{% block head_extra %}
+<style>
+  .food-studio {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    --green: var(--primary);
+    --green-soft: rgba(52, 199, 120, .14);
+    --amber: var(--warning);
+    --blue: var(--accent-cyan);
+    display: grid;
+    gap: 18px;
+    color: var(--text);
+  }
+
+  .food-command {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(360px, .94fr);
+    min-height: 430px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: 0 26px 70px rgba(0,0,0,.28);
+  }
+
+  .food-copy {
+    padding: 34px;
+    display: grid;
+    align-content: space-between;
+    gap: 28px;
+    border-right: 1px solid var(--line);
+  }
+
+  .food-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: rgba(255,255,255,.055);
+    border: 1px solid rgba(255,255,255,.08);
+    color: #8de8b1;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .food-copy h1 {
+    max-width: 760px;
+    margin: 18px 0 12px;
+    font-size: clamp(34px, 4.5vw, 58px);
+    line-height: 1.02;
+    letter-spacing: 0;
+  }
+
+  .food-copy p {
+    max-width: 650px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .food-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .food-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,.14);
+    color: var(--text);
+    background: rgba(255,255,255,.06);
+    text-decoration: none;
+    font-weight: 850;
+    transition: transform .18s ease, border-color .18s ease, background .18s ease;
+  }
+
+  .food-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(52,199,120,.55);
+    background: rgba(255,255,255,.09);
+  }
+
+  .food-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #04140c;
+  }
+
+  .food-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .food-metric {
+    min-height: 92px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255,255,255,.045);
+  }
+
+  .food-metric strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 22px;
+  }
+
+  .food-metric span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .food-visual {
+    padding: 28px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 18px;
+    background:
+      linear-gradient(160deg, rgba(56,189,248,.08), transparent 50%),
+      rgba(15, 23, 32, .72);
+  }
+
+  .visual-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+  }
+
+  .visual-head h2 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+
+  .visual-head p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .budget-badge {
+    text-align: right;
+  }
+
+  .budget-badge strong {
+    display: block;
+    color: var(--green);
+    font-size: 34px;
+    line-height: 1;
+  }
+
+  .budget-badge span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .plate-stage {
+    display: grid;
+    place-items: center;
+    min-height: 230px;
+  }
+
+  .meal-plate {
+    position: relative;
+    width: min(100%, 315px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      conic-gradient(from -20deg, var(--green) 0 34%, var(--amber) 34% 58%, #e46666 58% 79%, var(--blue) 79% 100%);
+    box-shadow:
+      inset 0 0 0 22px rgba(255,255,255,.08),
+      inset 0 0 0 44px rgba(6,18,12,.94),
+      0 28px 70px rgba(0,0,0,.36);
+  }
+
+  .meal-plate::after {
+    content: "";
+    position: absolute;
+    inset: 72px;
+    border-radius: 50%;
+    background: #0f2017;
+    border: 1px solid var(--line);
+  }
+
+  .plate-label {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+
+  .plate-label strong {
+    display: block;
+    font-size: 42px;
+    line-height: 1;
+    color: var(--green);
+  }
+
+  .plate-label span {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .visual-legend {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .legend-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  .legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .legend-dot.amber { background: var(--amber); }
+  .legend-dot.red { background: #e46666; }
+  .legend-dot.blue { background: var(--blue); }
+
+  .food-section-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 18px;
+  }
+
+  .food-panel {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 20px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.22);
+  }
+
+  [data-theme="light"] .food-command {
+    background: var(--surface);
+    box-shadow: 0 24px 60px rgba(15, 23, 32, .08);
+  }
+
+  [data-theme="light"] .food-visual {
+    background:
+      linear-gradient(160deg, rgba(56,189,248,.08), transparent 55%),
+      rgba(241, 245, 249, .9);
+  }
+
+  [data-theme="light"] .meal-plate {
+    box-shadow:
+      inset 0 0 0 20px rgba(15,23,32,.08),
+      inset 0 0 0 42px rgba(248,250,252,.9),
+      0 26px 60px rgba(15,23,32,.12);
+  }
+
+  [data-theme="light"] .meal-plate::after {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 32, .1);
+  }
+
+  .food-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .food-panel h2 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+
+  .food-panel p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .workflow-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .workflow-step {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 12px;
+    align-items: start;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.04);
+  }
+
+  .step-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    color: #052013;
+    background: linear-gradient(180deg, #4ade80, #22c55e);
+    border: 1px solid rgba(5, 32, 19, .35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 12px 26px rgba(0,0,0,.3);
+    font-size: 25px;
+    font-variation-settings: "FILL" 1, "wght" 900, "GRAD" 0, "opsz" 24;
+  }
+
+  .workflow-step strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .workflow-step span,
+  .food-history-empty {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .start-meal-card {
+    display: grid;
+    grid-template-columns: 54px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    min-height: 112px;
+    padding: 18px;
+    margin-top: 16px;
+    border: 1px solid rgba(52,199,120,.25);
+    border-radius: 8px;
+    color: var(--text);
+    background: linear-gradient(135deg, rgba(52,199,120,.16), rgba(255,255,255,.04));
+    text-decoration: none;
+  }
+
+  .start-meal-card .msr:first-child {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #35df82, #1a9b59);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 12px 24px rgba(0,0,0,.22);
+    font-size: 30px;
+    font-variation-settings: "FILL" 1, "wght" 800, "GRAD" 0, "opsz" 24;
+  }
+
+  .start-meal-card h3 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+
+  .start-meal-card p {
+    font-size: 14px;
+  }
+
+  .history-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .history-row strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .history-row span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .history-row em {
+    color: var(--green);
+    font-style: normal;
+    font-weight: 900;
+  }
+
+  @media (max-width: 1120px) {
+    .food-command,
+    .food-section-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .food-copy {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+
+  @media (max-width: 700px) {
+    .food-copy,
+    .food-visual,
+    .food-panel {
+      padding: 18px;
+    }
+
+    .food-metrics,
+    .visual-legend {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .start-meal-card {
+      grid-template-columns: 46px 1fr;
+    }
+
+    .start-meal-card .msr:last-child {
+      display: none;
+    }
+  }
+
+  @media (max-width: 460px) {
+    .food-metrics,
+    .visual-legend {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="food-studio">
+  <section class="food-command">
+    <div class="food-copy">
+      <div>
+        <span class="food-kicker"><span class="msr" aria-hidden="true">restaurant</span> Food footprint</span>
+        <h1>Build a meal log that feels as precise as the rest of EcoTrack.</h1>
+        <p>Choose foods, enter grams, filter plant-based meals, and save the calculated CO2 directly into your daily footprint.</p>
+        <div class="food-actions">
+          <a class="food-btn primary" href="{{ url_for('food.log_meal') }}" data-start-meal><span class="msr" aria-hidden="true">add_circle</span>Log a meal</a>
+          <a class="food-btn" href="{{ url_for('dashboard.dashboard') }}"><span class="msr" aria-hidden="true">dashboard</span>Dashboard</a>
+        </div>
+      </div>
+
+      <div class="food-metrics">
+        <div class="food-metric">
+          <strong>12</strong>
+          <span>ingredient factors ready for quick meal building</span>
+        </div>
+        <div class="food-metric">
+          <strong>4</strong>
+          <span>meal types: breakfast, lunch, dinner, snack</span>
+        </div>
+        <div class="food-metric">
+          <strong>30d</strong>
+          <span>recent meal history available from this page</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="food-visual">
+      <div class="visual-head">
+        <div>
+          <h2>Daily food budget guide</h2>
+          <p>Use the logger to keep each meal inside today&apos;s carbon target.</p>
+        </div>
+        <div class="budget-badge">
+          <strong>9.8</strong>
+          <span>kg CO2/day</span>
+        </div>
+      </div>
+
+      <div class="plate-stage" aria-hidden="true">
+        <div class="meal-plate">
+          <div class="plate-label">
+            <div>
+              <strong>CO2</strong>
+              <span>meal mix preview</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="visual-legend" aria-label="Food impact legend">
+        <div class="legend-chip"><span class="legend-dot"></span>Plants</div>
+        <div class="legend-chip"><span class="legend-dot amber"></span>Dairy</div>
+        <div class="legend-chip"><span class="legend-dot red"></span>Meat</div>
+        <div class="legend-chip"><span class="legend-dot blue"></span>Fish</div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="food-section-grid">
+    <article class="food-panel">
+      <div class="food-panel-head">
+        <h2>How meal logging works</h2>
+        <span class="food-kicker">live math</span>
+      </div>
+      <div class="workflow-list">
+        <div class="workflow-step">
+          <span class="step-icon msr" aria-hidden="true">checklist</span>
+          <div>
+            <strong>Select foods</strong>
+            <span>Tap ingredient cards and EcoTrack opens gram inputs only for selected items.</span>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="step-icon msr" aria-hidden="true">monitor_weight</span>
+          <div>
+            <strong>Enter grams</strong>
+            <span>Every quantity recalculates total CO2, budget left, and the itemized summary instantly.</span>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <span class="step-icon msr" aria-hidden="true">task_alt</span>
+          <div>
+            <strong>Save to daily log</strong>
+            <span>The meal updates today&apos;s food emissions, dashboard totals, and monthly summaries.</span>
+          </div>
+        </div>
+      </div>
+
+      <a class="start-meal-card" href="{{ url_for('food.log_meal') }}" data-start-meal>
+        <span class="msr" aria-hidden="true">restaurant</span>
+        <div>
+          <h3>Start a new meal</h3>
+          <p>Open the full logger and add your next plate.</p>
+        </div>
+        <span class="msr" aria-hidden="true">arrow_forward</span>
+      </a>
+    </article>
+
+    <article class="food-panel">
+      <div class="food-panel-head">
+        <h2>Recent meal logs</h2>
+        <span class="food-kicker">last 30 days</span>
+      </div>
+      <p class="food-history-empty" id="foodHistoryEmpty">Loading your latest meals...</p>
+      <div class="history-list" id="foodHistoryList"></div>
+    </article>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const logMealUrl = "{{ url_for('food.log_meal') }}";
+  document.querySelectorAll("[data-start-meal]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      window.location.assign(logMealUrl);
+    });
+  });
+
+  const list = document.getElementById("foodHistoryList");
+  const empty = document.getElementById("foodHistoryEmpty");
+  if (!list || !empty) return;
+
+  fetch("{{ url_for('food.history') }}")
+    .then((response) => response.ok ? response.json() : [])
+    .then((rows) => {
+      list.innerHTML = "";
+      if (!rows.length) {
+        empty.textContent = "No meals logged yet. Your latest meals will appear here after you save one.";
+        return;
+      }
+      empty.remove();
+      rows.slice(0, 6).forEach((row) => {
+        const item = document.createElement("div");
+        item.className = "history-row";
+        item.innerHTML = `<div><strong>${row.meal_type}</strong><span>${row.log_date}${row.is_vegan ? " · vegan" : ""}</span></div><em>${Number(row.total_co2 || 0).toFixed(2)} kg</em>`;
+        list.appendChild(item);
+      });
+    })
+    .catch(() => {
+      empty.textContent = "Recent meals could not be loaded right now.";
+    });
+
+  const plate = document.querySelector(".meal-plate");
+  const plateStrong = document.querySelector(".plate-label strong");
+  const plateSpan = document.querySelector(".plate-label span");
+  const legendDots = Array.from(document.querySelectorAll(".legend-dot"));
+  const defaultPlateStrong = plateStrong ? plateStrong.textContent : "";
+  const defaultPlateSpan = plateSpan ? plateSpan.textContent : "";
+
+  function updateLegend(totals) {
+    if (!legendDots.length) return;
+    const order = ["plants", "dairy", "meat", "fish"];
+    order.forEach((key, index) => {
+      const dot = legendDots[index];
+      if (!dot) return;
+      dot.style.opacity = totals[key] > 0 ? "1" : "0.35";
+    });
+  }
+
+  function updateBudgetProgress(total, dailyBudget) {
+    const pctFill = document.getElementById("pctFill");
+    const pctNum = document.getElementById("pctNum");
+    if (!pctFill || !pctNum || !dailyBudget) return;
+    const pct = Math.min((total / dailyBudget) * 100, 100);
+    pctFill.style.width = pct.toFixed(1) + "%";
+    pctNum.textContent = pct.toFixed(1) + "%";
+  }
+
+  function updateMealPlate(totals, total) {
+    if (!plate || !plateStrong || !plateSpan) return;
+    if (!total) {
+      plate.style.background = "";
+      plateStrong.textContent = defaultPlateStrong || "CO2";
+      plateSpan.textContent = defaultPlateSpan || "meal mix preview";
+      updateLegend(totals);
+      return;
+    }
+
+    const parts = ["plants", "dairy", "meat", "fish"].map((key) => totals[key] || 0);
+    const totalSum = parts.reduce((acc, value) => acc + value, 0) || 1;
+    const percents = parts.map((value) => (value / totalSum) * 100);
+    const stops = [];
+    let current = 0;
+    const colors = ["var(--green)", "var(--amber)", "#e46666", "var(--blue)"];
+    percents.forEach((percent, index) => {
+      const start = current;
+      current += percent;
+      stops.push(`${colors[index]} ${start.toFixed(2)}% ${current.toFixed(2)}%`);
+    });
+    plate.style.background = `conic-gradient(from -20deg, ${stops.join(", ")})`;
+    plateStrong.textContent = `${total.toFixed(1)} kg`;
+    plateSpan.textContent = "kg CO2 today";
+    updateLegend(totals);
+  }
+
+  fetch("{{ url_for('food.summary') }}")
+    .then((response) => response.ok ? response.json() : null)
+    .then((data) => {
+      if (!data) return;
+      const totals = data.totals || { plants: 0, dairy: 0, meat: 0, fish: 0 };
+      const total = Number(data.total_co2 || 0);
+      updateMealPlate(totals, total);
+      updateBudgetProgress(total, Number(data.daily_budget || 0));
+    })
+    .catch(() => {
+      updateLegend({ plants: 0, dairy: 0, meat: 0, fish: 0 });
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{% block title %}Simulate Habit Changes - EcoTrack{% endblock %}
+
+{% block head_extra %}
+<style>
+  .sim-page {
+    padding: 24px;
+    width: min(100%, 1480px);
+    max-width: 1480px;
+    margin: 0 auto;
+    font-family: var(--font-sans, sans-serif);
+  }
+
+  .sim-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .sim-badge {
+    background: #1a3a2a;
+    color: #4ade80;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid #2a5a3a;
+    letter-spacing: 0.05em;
+  }
+
+  .sim-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .sim-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .sim-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sim-card {
+    background: #161b22;
+    border: 0.5px solid #2a2f3a;
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .sim-kicker {
+    font-size: 11px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 14px;
+  }
+
+  .sim-row {
+    margin-bottom: 14px;
+  }
+
+  .sim-row-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 6px;
+  }
+
+  .sim-value {
+    color: #4ade80;
+    font-weight: 500;
+  }
+
+  .sim-slider {
+    width: 100%;
+    accent-color: #4ade80;
+    cursor: pointer;
+  }
+
+  .sim-step-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #4b5563;
+    margin-top: 4px;
+  }
+
+  .sim-comparison {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sim-comparison-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 12px;
+  }
+
+  .sim-tile {
+    flex: 1;
+    background: #1a1f2a;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .sim-tile-label {
+    font-size: 10px;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+
+  .sim-tile-meta {
+    margin-top: 4px;
+    font-size: 10px;
+    color: #94a3b8;
+  }
+
+  .sim-tile-current {
+    font-size: 26px;
+    font-weight: 600;
+    color: #f87171;
+  }
+
+  .sim-tile-projected {
+    font-size: 26px;
+    font-weight: 600;
+    color: #4ade80;
+  }
+
+  .sim-arrow {
+    color: #4ade80;
+    font-size: 22px;
+  }
+
+  .sim-savings {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .sim-stat {
+    background: #1a1f2a;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .sim-stat-icon {
+    font-size: 20px;
+    color: #4ade80;
+    margin-bottom: 4px;
+  }
+
+  .sim-stat-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .sim-stat-sub {
+    font-size: 10px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+
+  .sim-chart-legend {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .sim-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+
+  .sim-legend-before,
+  .sim-legend-after {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .sim-legend-before { background: #f87171; }
+  .sim-legend-after { background: #4ade80; }
+
+  .sim-score-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .sim-score-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #12171f;
+  }
+
+  .sim-score-circle.current {
+    border: 3px solid #f87171;
+  }
+
+  .sim-score-circle.goal {
+    border: 3px solid #4ade80;
+  }
+
+  .sim-score-num {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .sim-score-caption {
+    font-size: 9px;
+    color: #6b7280;
+  }
+
+  .sim-score-delta {
+    background: #1a3a2a;
+    color: #4ade80;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 20px;
+  }
+
+  .sim-aqi-card {
+    border-left: 3px solid #4ade80;
+  }
+
+  .sim-aqi-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .sim-aqi-label {
+    font-size: 11px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .sim-aqi-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .sim-aqi-value {
+    font-size: 36px;
+    font-weight: 700;
+    color: #4ade80;
+    line-height: 1;
+  }
+
+  .sim-aqi-chip {
+    font-size: 11px;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.2);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  .sim-aqi-subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 8px;
+  }
+
+  .sim-aqi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .sim-aqi-stat {
+    background: #1a1f2a;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .sim-aqi-stat-label {
+    font-size: 10px;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+
+  .sim-aqi-stat-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .sim-aqi-note {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 12px;
+  }
+
+  html[data-theme="light"] .sim-page,
+  body[data-theme="light"] .sim-page {
+    color: #1f2937;
+  }
+
+  html[data-theme="light"] .sim-title,
+  body[data-theme="light"] .sim-title {
+    color: #0f172a;
+  }
+
+  html[data-theme="light"] .sim-badge,
+  body[data-theme="light"] .sim-badge {
+    background: rgba(34, 197, 94, 0.12);
+    color: #166534;
+    border-color: rgba(34, 197, 94, 0.22);
+  }
+
+  html[data-theme="light"] .sim-card,
+  body[data-theme="light"] .sim-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-color: #dbe4ee;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  html[data-theme="light"] .sim-kicker,
+  body[data-theme="light"] .sim-kicker,
+  html[data-theme="light"] .sim-row-head,
+  body[data-theme="light"] .sim-row-head,
+  html[data-theme="light"] .sim-step-labels,
+  body[data-theme="light"] .sim-step-labels,
+  html[data-theme="light"] .sim-comparison-meta,
+  body[data-theme="light"] .sim-comparison-meta,
+  html[data-theme="light"] .sim-tile-label,
+  body[data-theme="light"] .sim-tile-label,
+  html[data-theme="light"] .sim-tile-meta,
+  body[data-theme="light"] .sim-tile-meta,
+  html[data-theme="light"] .sim-stat-sub,
+  body[data-theme="light"] .sim-stat-sub,
+  html[data-theme="light"] .sim-legend-item,
+  body[data-theme="light"] .sim-legend-item,
+  html[data-theme="light"] .sim-score-caption,
+  body[data-theme="light"] .sim-score-caption {
+    color: #64748b;
+  }
+
+  html[data-theme="light"] .sim-value,
+  body[data-theme="light"] .sim-value {
+    color: #16a34a;
+  }
+
+  html[data-theme="light"] .sim-tile,
+  body[data-theme="light"] .sim-tile,
+  html[data-theme="light"] .sim-stat,
+  body[data-theme="light"] .sim-stat,
+  html[data-theme="light"] .sim-score-circle,
+  body[data-theme="light"] .sim-score-circle {
+    background: #ffffff;
+  }
+
+  html[data-theme="light"] .sim-stat,
+  body[data-theme="light"] .sim-stat {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  html[data-theme="light"] .sim-stat-value,
+  body[data-theme="light"] .sim-stat-value,
+  html[data-theme="light"] .sim-score-num,
+  body[data-theme="light"] .sim-score-num {
+    color: #0f172a;
+  }
+
+  html[data-theme="light"] .sim-stat-icon,
+  body[data-theme="light"] .sim-stat-icon {
+    color: #16a34a;
+  }
+
+  html[data-theme="light"] .sim-score-circle,
+  body[data-theme="light"] .sim-score-circle {
+    border-width: 3px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  html[data-theme="light"] .sim-score-circle.current,
+  body[data-theme="light"] .sim-score-circle.current {
+    border-color: #f87171;
+  }
+
+  html[data-theme="light"] .sim-score-circle.goal,
+  body[data-theme="light"] .sim-score-circle.goal {
+    border-color: #22c55e;
+  }
+
+  html[data-theme="light"] .sim-arrow,
+  body[data-theme="light"] .sim-arrow {
+    color: #16a34a;
+  }
+
+  html[data-theme="light"] .sim-score-delta,
+  body[data-theme="light"] .sim-score-delta {
+    background: rgba(34, 197, 94, 0.12);
+    color: #15803d;
+  }
+
+  html[data-theme="light"] .sim-aqi-value,
+  body[data-theme="light"] .sim-aqi-value {
+    color: #16a34a;
+  }
+
+  html[data-theme="light"] .sim-aqi-chip,
+  body[data-theme="light"] .sim-aqi-chip {
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.16);
+    color: #166534;
+  }
+
+  html[data-theme="light"] .sim-aqi-stat,
+  body[data-theme="light"] .sim-aqi-stat {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  html[data-theme="light"] .sim-aqi-stat-value,
+  body[data-theme="light"] .sim-aqi-stat-value {
+    color: #0f172a;
+  }
+
+  @media (min-width: 1440px) {
+    .sim-page {
+      padding-inline: 32px;
+    }
+
+    .sim-grid {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .sim-grid {
+      grid-template-columns: 1fr;
+    }
+    .sim-savings {
+      grid-template-columns: 1fr;
+    }
+    .sim-aqi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set baseline_data = baseline|default({}) %}
+{% set breakdown_data = baseline_breakdown|default({}) %}
+{% set score_info = current_score_info|default({}) %}
+{% set aqi_data = aqi|default({}) %}
+{% set aqi_view_data = aqi_view|default({}) %}
+<div class="sim-page">
+  <div class="sim-header">
+    <span class="sim-badge">SIMULATION</span>
+    <h1 class="sim-title">Simulate Habit Changes</h1>
+  </div>
+
+  <div class="sim-grid">
+    <div class="sim-col">
+      <div class="sim-card">
+        <div class="sim-kicker">Adjust your habits</div>
+
+        <div class="sim-row">
+          <div class="sim-row-head"><span>Car use reduction</span><span class="sim-value" id="v-car">0%</span></div>
+          <input class="sim-slider" type="range" min="0" max="100" value="0" step="1" id="s-car">
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-row-head"><span>Diet type</span><span class="sim-value" id="v-diet">Meat-heavy</span></div>
+          <input class="sim-slider" type="range" min="0" max="3" value="0" step="1" id="s-diet">
+          <div class="sim-step-labels"><span>Meat-heavy</span><span>Omnivore</span><span>Vegetarian</span><span>Vegan</span></div>
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-row-head"><span>Green electricity mix</span><span class="sim-value" id="v-elec">0%</span></div>
+          <input class="sim-slider" type="range" min="0" max="100" value="0" step="1" id="s-elec">
+        </div>
+
+        <div class="sim-row" style="margin-bottom:0;">
+          <div class="sim-row-head"><span>Transit days per week</span><span class="sim-value" id="v-transit">0 days</span></div>
+          <input class="sim-slider" type="range" min="0" max="7" value="0" step="1" id="s-transit">
+        </div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-kicker">CO2 per day comparison</div>
+        <div class="sim-comparison-meta">
+          <span>Today: {{ "%.1f"|format(score_info.get('today_kg', baseline_data.get('total_kg', 0))) }} kg/day</span>
+          <span>Daily goal: {{ "%.1f"|format(score_info.get('daily_goal_kg', score_info.get('target_kg', 10))) }} kg/day</span>
+        </div>
+        <div class="sim-comparison">
+          <div class="sim-tile">
+            <div class="sim-tile-label">Today</div>
+            <div class="sim-tile-current" id="c-current">{{ "%.1f"|format(score_info.get('today_kg', baseline_data.get('total_kg', 0))) }} kg</div>
+            <div class="sim-tile-meta">Current daily footprint</div>
+          </div>
+          <div class="sim-arrow">-></div>
+          <div class="sim-tile">
+            <div class="sim-tile-label">Projected</div>
+            <div class="sim-tile-projected" id="c-projected">{{ "%.1f"|format(baseline_data.get('total_kg', 0)) }} kg</div>
+            <div class="sim-tile-meta">After selected changes</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-kicker">Savings equivalent</div>
+        <div class="sim-savings">
+          <div class="sim-stat">
+            <div class="sim-stat-icon"><i class="ti ti-leaf" aria-hidden="true"></i></div>
+            <div class="sim-stat-value" id="sav-kg">0 kg</div>
+            <div class="sim-stat-sub">CO2 saved/month</div>
+          </div>
+          <div class="sim-stat">
+            <div class="sim-stat-icon"><i class="ti ti-trees" aria-hidden="true"></i></div>
+            <div class="sim-stat-value" id="sav-trees">0</div>
+            <div class="sim-stat-sub">Trees saved</div>
+          </div>
+          <div class="sim-stat">
+            <div class="sim-stat-icon"><i class="ti ti-currency-dollar" aria-hidden="true"></i></div>
+            <div class="sim-stat-value" id="sav-fuel">NPR 0</div>
+            <div class="sim-stat-sub">Fuel cost saved</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-col">
+      <div class="sim-card" style="flex:1;">
+        <div class="sim-kicker">Before vs after - by emission source</div>
+        <div class="sim-chart-legend">
+          <div class="sim-legend-item"><span class="sim-legend-before"></span>Before</div>
+          <div class="sim-legend-item"><span class="sim-legend-after"></span>After</div>
+        </div>
+        <canvas id="barChart" height="220"></canvas>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-kicker">Sustainability score impact</div>
+        <div class="sim-score-row">
+          <div class="sim-score-circle current">
+            <span class="sim-score-num" id="sc-current">{{ current_score }}</span>
+            <span class="sim-score-caption">Now</span>
+          </div>
+          <div style="color:#4ade80;font-size:24px;">-></div>
+          <div class="sim-score-circle goal">
+            <span class="sim-score-num" id="sc-projected">{{ current_score }}</span>
+            <span class="sim-score-caption">Goal</span>
+          </div>
+          <div class="sim-score-delta" id="sc-delta">+0 pts</div>
+        </div>
+      </div>
+
+      <div class="sim-card sim-aqi-card" data-severity="{{ aqi_view_data.aqi.severity_key if aqi_view_data.get('aqi') else 'good' }}">
+        <div class="sim-aqi-label">Air Quality Index</div>
+        <div class="sim-aqi-head">
+          <div>
+            <div class="sim-aqi-title">
+              <span class="sim-aqi-value">{{ aqi_view_data.aqi.value if aqi_view_data.get('aqi') else 0 }}</span>
+              <span class="sim-aqi-chip">{{ aqi_view_data.aqi.severity_chip if aqi_view_data.get('aqi') else 'Good' }}</span>
+            </div>
+            <div class="sim-aqi-subtitle">
+              {{ aqi_view_data.location if aqi_view_data.get('location') else 'Kathmandu, Nepal' }}
+            </div>
+          </div>
+          <div class="sim-score-delta" style="white-space:nowrap;">{{ aqi_view_data.live_badge if aqi_view_data.get('live_badge') else 'AQI live' }}</div>
+        </div>
+        <div class="sim-aqi-grid">
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">PM2.5</div>
+            <div class="sim-aqi-stat-value">{{ aqi_data.pm25 if aqi_data.get('pm25') is not none else 'N/A' }}</div>
+          </div>
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">PM10</div>
+            <div class="sim-aqi-stat-value">{{ aqi_data.pm10 if aqi_data.get('pm10') is not none else 'N/A' }}</div>
+          </div>
+          <div class="sim-aqi-stat">
+            <div class="sim-aqi-stat-label">Updated</div>
+            <div class="sim-aqi-stat-value">{{ aqi_view_data.weather.updated if aqi_view_data.get('weather') else 'N/A' }}</div>
+          </div>
+        </div>
+        <div class="sim-aqi-note">
+          {{ aqi_view_data.weather.note if aqi_view_data.get('weather') else 'AQI snapshot not available right now.' }}
+          · {{ aqi_view_data.weather.source if aqi_view_data.get('weather') else 'AQI' }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const BASE = {{ {
+    "transport": breakdown_data.get("transport", 0),
+    "electricity": breakdown_data.get("electricity", 0),
+    "food": breakdown_data.get("food", 0),
+    "other": breakdown_data.get("other", 0),
+    "total": baseline_data.get("total_kg", 0)
+  } | tojson }};
+  const SCORE_INFO = {{ score_info | tojson }};
+  const CURRENT_SCORE = {{ current_score }};
+  const DIET_LABELS = ['Meat-heavy', 'Omnivore', 'Vegetarian', 'Vegan'];
+  const DIET_FACTORS = [1.0, 0.75, 0.45, 0.25];
+  const THEME_ATTRS = ['data-theme', 'data-bs-theme', 'class'];
+  const formatNpr = (value) => {
+    const amount = Number(value || 0);
+    const formatted = Number.isFinite(amount) ? amount.toLocaleString('en-NP', { maximumFractionDigits: 0 }) : '0';
+    return `NPR ${formatted}`;
+  };
+  const getThemeMode = () => {
+    const htmlTheme = document.documentElement.getAttribute('data-theme');
+    const bodyTheme = document.body.getAttribute('data-theme');
+    const htmlBs = document.documentElement.getAttribute('data-bs-theme');
+    const bodyBs = document.body.getAttribute('data-bs-theme');
+    const htmlClass = document.documentElement.className || '';
+    const bodyClass = document.body.className || '';
+    if (htmlTheme === 'light' || bodyTheme === 'light' || htmlBs === 'light' || bodyBs === 'light') {
+      return 'light';
+    }
+    if (htmlClass.includes('light') || bodyClass.includes('light')) {
+      return 'light';
+    }
+    return 'dark';
+  };
+  const getChartPalette = () => {
+    const isLight = getThemeMode() === 'light';
+    return {
+      tick: isLight ? '#64748b' : '#9ca3af',
+      grid: isLight ? '#e2e8f0' : '#1f2937',
+    };
+  };
+
+  const ctx = document.getElementById('barChart').getContext('2d');
+  const barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Transport', 'Electricity', 'Food', 'Other'],
+      datasets: [
+        {
+          label: 'Before',
+          data: [BASE.transport, BASE.electricity, BASE.food, BASE.other],
+          backgroundColor: '#f87171',
+          borderRadius: 4,
+          barPercentage: 0.6
+        },
+        {
+          label: 'After',
+          data: [BASE.transport, BASE.electricity, BASE.food, BASE.other],
+          backgroundColor: '#4ade80',
+          borderRadius: 4,
+          barPercentage: 0.6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 200 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.parsed.y.toFixed(2) + ' kg/day'
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: getChartPalette().tick, font: { size: 11 } },
+          grid: { color: getChartPalette().grid }
+        },
+        y: {
+          ticks: {
+            color: getChartPalette().tick,
+            font: { size: 11 },
+            callback: val => Number(val).toFixed(1) + ' kg'
+          },
+          grid: { color: getChartPalette().grid },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+
+  const applyChartTheme = () => {
+    const palette = getChartPalette();
+    barChart.options.scales.x.ticks.color = palette.tick;
+    barChart.options.scales.x.grid.color = palette.grid;
+    barChart.options.scales.y.ticks.color = palette.tick;
+    barChart.options.scales.y.grid.color = palette.grid;
+    barChart.update('none');
+  };
+
+  function recalculate() {
+    const carPct = parseInt(document.getElementById('s-car').value, 10);
+    const dietIdx = parseInt(document.getElementById('s-diet').value, 10);
+    const elecPct = parseInt(document.getElementById('s-elec').value, 10);
+    const transitDays = parseInt(document.getElementById('s-transit').value, 10);
+    const todayTotal = Number(SCORE_INFO.today_kg ?? BASE.total ?? 0);
+    const dailyGoal = Number(SCORE_INFO.daily_goal_kg ?? SCORE_INFO.target_kg ?? 10);
+
+    document.getElementById('v-car').textContent = carPct + '%';
+    document.getElementById('v-diet').textContent = DIET_LABELS[dietIdx];
+    document.getElementById('v-elec').textContent = elecPct + '%';
+    document.getElementById('v-transit').textContent = transitDays + ' days';
+
+    const tFactor = (1 - carPct / 100) * (1 - (transitDays / 7) * 0.4);
+    const eFactor = 1 - (elecPct / 100) * 0.7;
+    const fFactor = DIET_FACTORS[dietIdx];
+
+    const projTransport = Number((BASE.transport * tFactor).toFixed(2));
+    const projElectricity = Number((BASE.electricity * eFactor).toFixed(2));
+    const projFood = Number((BASE.food * fFactor).toFixed(2));
+    const projOther = Number(BASE.other.toFixed(2));
+    const projTotal = Number((projTransport + projElectricity + projFood + projOther).toFixed(2));
+
+    document.getElementById('c-current').textContent = todayTotal.toFixed(1) + ' kg';
+    document.getElementById('c-projected').textContent = projTotal.toFixed(1) + ' kg';
+
+    const savMonth = Math.max(0, Math.round((todayTotal - projTotal) * 30));
+    document.getElementById('sav-kg').textContent = savMonth + ' kg';
+    document.getElementById('sav-trees').textContent = (savMonth / 21.8).toFixed(1);
+    document.getElementById('sav-fuel').textContent = formatNpr(savMonth * 0.4 * 133);
+
+    barChart.data.datasets[1].data = [projTransport, projElectricity, projFood, projOther];
+    barChart.update();
+
+    const delta = Math.max(0, Math.round(((todayTotal - projTotal) / Math.max(todayTotal, dailyGoal || 1)) * 30));
+    const projScore = Math.min(100, CURRENT_SCORE + delta);
+    document.getElementById('sc-projected').textContent = projScore;
+    document.getElementById('sc-delta').textContent = '+' + delta + ' pts';
+  }
+
+  ['s-car', 's-diet', 's-elec', 's-transit'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', recalculate);
+  });
+
+  const themeObserver = new MutationObserver(() => {
+    applyChartTheme();
+  });
+
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: THEME_ATTRS });
+  themeObserver.observe(document.body, { attributes: true, attributeFilter: THEME_ATTRS });
+  applyChartTheme();
+</script>
+{% endblock %}

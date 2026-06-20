@@ -1,0 +1,854 @@
+{% extends "base.html" %}
+
+{% block title %}EcoTrack AI Chatbot{% endblock %}
+
+{% block head_extra %}
+<style>
+  .chatbot-page {
+    --surface: var(--bg-card);
+    --surface-2: var(--surface-elev);
+    --line: var(--border-color);
+    --line-strong: rgba(52, 199, 120, 0.38);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    --accent: var(--primary);
+    --accent-2: var(--accent-cyan);
+    --warning-color: var(--warning);
+    color: var(--text);
+  }
+
+  .chatbot-layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 1rem;
+    min-height: calc(100vh - 150px);
+  }
+
+  .chatbot-sidebar,
+  .chatbot-main {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(15, 23, 32, 0.10);
+    overflow: hidden;
+  }
+
+  .chatbot-sidebar {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .chatbot-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .chatbot-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, rgba(52, 199, 120, 0.18), rgba(56, 138, 221, 0.16));
+    border: 1px solid rgba(52, 199, 120, 0.18);
+    color: var(--text);
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+
+  .chatbot-brand h1,
+  .chatbot-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  .chatbot-brand p,
+  .chatbot-note,
+  .chatbot-subtitle,
+  .chatbot-meta,
+  .chatbot-card small {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .chatbot-note {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .chatbot-section {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .chatbot-sidebar .chatbot-section:last-of-type {
+    position: sticky;
+    bottom: 0;
+    padding-top: 0.5rem;
+    background: linear-gradient(180deg, rgba(13, 17, 24, 0), rgba(13, 17, 24, 0.96) 20%);
+  }
+
+  .chatbot-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .chatbot-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 0.95rem;
+  }
+
+  .chatbot-card strong {
+    display: block;
+    font-size: 1.05rem;
+    margin-top: 0.25rem;
+  }
+
+  .chatbot-source {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .chatbot-source-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+
+  .chatbot-source-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+
+  .chatbot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: flex-end;
+  }
+
+  .chatbot-chip,
+  .chatbot-button,
+  .chatbot-clear,
+  .chatbot-toggle {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.72rem 1rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .chatbot-chip:hover,
+  .chatbot-button:hover,
+  .chatbot-clear:hover,
+  .chatbot-toggle:hover {
+    transform: translateY(-1px);
+    border-color: var(--line-strong);
+    background: color-mix(in srgb, var(--surface-2) 70%, white 30%);
+  }
+
+  .chatbot-chip {
+    text-align: left;
+    border-radius: 16px;
+    width: 100%;
+  }
+
+  .chatbot-main {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 0;
+  }
+
+  .chatbot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.2rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .chatbot-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .chatbot-toggle {
+    display: none;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 14px;
+  }
+
+  .chatbot-body {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: 0;
+  }
+
+  .chatbot-message-list {
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .chatbot-message {
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-start;
+    max-width: 90%;
+  }
+
+  .chatbot-message.user {
+    margin-left: auto;
+    flex-direction: row-reverse;
+  }
+
+  .chatbot-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 0.82rem;
+  }
+
+  .chatbot-message.user .chatbot-avatar {
+    background: linear-gradient(135deg, rgba(52, 199, 120, 0.24), rgba(56, 138, 221, 0.20));
+  }
+
+  .chatbot-bubble {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    box-shadow: 0 12px 30px rgba(15, 23, 32, 0.06);
+  }
+
+  .chatbot-message.user .chatbot-bubble {
+    background: linear-gradient(135deg, rgba(52, 199, 120, 0.16), rgba(56, 138, 221, 0.14));
+    border-color: rgba(52, 199, 120, 0.24);
+  }
+
+  .chatbot-meta {
+    font-size: 0.82rem;
+    margin-top: 0.4rem;
+  }
+
+  .chatbot-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.75rem;
+  }
+
+  .chatbot-suggestions .chatbot-chip {
+    width: auto;
+    background: var(--surface-2);
+  }
+
+  .chatbot-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    min-width: 42px;
+  }
+
+  .chatbot-typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    animation: chatbotBounce 1.05s infinite ease-in-out;
+  }
+
+  .chatbot-typing span:nth-child(2) { animation-delay: 0.12s; }
+  .chatbot-typing span:nth-child(3) { animation-delay: 0.24s; }
+
+  @keyframes chatbotBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.55; }
+    40% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  .chatbot-composer {
+    padding: 1rem 1.2rem 1.2rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    bottom: 0;
+  }
+
+  .chatbot-composer form {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-end;
+  }
+
+  .chatbot-input {
+    flex: 1;
+    min-height: 54px;
+    max-height: 160px;
+    resize: none;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 0.95rem 1rem;
+    outline: none;
+    line-height: 1.5;
+  }
+
+  .chatbot-input:focus {
+    border-color: rgba(52, 199, 120, 0.45);
+    box-shadow: 0 0 0 3px rgba(52, 199, 120, 0.12);
+  }
+
+  .chatbot-send {
+    min-width: 110px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+    font-weight: 700;
+    padding: 0.95rem 1.2rem;
+    border-radius: 16px;
+    cursor: pointer;
+  }
+
+  .chatbot-send:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .chatbot-empty {
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    padding: 1.2rem;
+    margin: 1rem 0;
+  }
+
+  [data-theme="light"] .chatbot-page,
+  [data-theme="light"] .chatbot-sidebar,
+  [data-theme="light"] .chatbot-main,
+  [data-theme="light"] .chatbot-card,
+  [data-theme="light"] .chatbot-header,
+  [data-theme="light"] .chatbot-composer,
+  [data-theme="light"] .chatbot-bubble,
+  [data-theme="light"] .chatbot-input,
+  [data-theme="light"] .chatbot-chip,
+  [data-theme="light"] .chatbot-button,
+  [data-theme="light"] .chatbot-clear,
+  [data-theme="light"] .chatbot-toggle {
+    box-shadow: none;
+  }
+
+  [data-theme="light"] .chatbot-page {
+    background: transparent;
+  }
+
+  [data-theme="light"] .chatbot-sidebar,
+  [data-theme="light"] .chatbot-main {
+    box-shadow: 0 18px 44px rgba(15, 23, 32, 0.08);
+  }
+
+  [data-theme="light"] .chatbot-sidebar .chatbot-section:last-of-type,
+  body.light-mode .chatbot-sidebar .chatbot-section:last-of-type {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(248, 250, 252, 0.98) 20%);
+  }
+
+  @media (max-width: 1100px) {
+    .chatbot-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .chatbot-sidebar {
+      position: fixed;
+      z-index: 25;
+      top: 96px;
+      left: 1rem;
+      right: 1rem;
+      max-height: calc(100vh - 120px);
+      transform: translateX(-120%);
+      transition: transform 0.22s ease;
+      width: auto;
+    }
+
+    .chatbot-layout.sidebar-open .chatbot-sidebar {
+      transform: translateX(0);
+    }
+
+    .chatbot-toggle {
+      display: inline-flex;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .chatbot-header,
+    .chatbot-composer {
+      padding-inline: 0.9rem;
+    }
+
+    .chatbot-actions {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .chatbot-message-list {
+      padding: 0.9rem;
+    }
+
+    .chatbot-message {
+      max-width: 100%;
+    }
+
+    .chatbot-composer form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .chatbot-send {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chatbot-page">
+  <div class="chatbot-layout" id="chatbotLayout">
+    <aside class="chatbot-sidebar" id="chatbotSidebar" aria-label="EcoTrack insights">
+      <div class="chatbot-brand">
+        <div class="chatbot-badge">AI</div>
+        <div>
+          <h1>EcoTrack AI</h1>
+          <p>{{ month_label }} in Kathmandu</p>
+        </div>
+      </div>
+
+      <div class="chatbot-section">
+        <div class="chatbot-card">
+          <small>Monthly footprint</small>
+          <strong>{{ "%.2f"|format(total_kg) }} kg CO2</strong>
+          <div class="chatbot-source-bar" aria-hidden="true">
+            <span style="width: {{ month_progress_pct if month_progress_pct < 100 else 100 }}%; background: linear-gradient(90deg, {{ biggest_source_color }}, #378add);"></span>
+          </div>
+          <p class="chatbot-meta">{{ month_progress_pct }}% of monthly goal</p>
+        </div>
+
+        <div class="chatbot-stat-grid">
+          <div class="chatbot-card">
+            <small>Transport</small>
+            <strong>{{ "%.2f"|format(transport_kg) }}</strong>
+          </div>
+          <div class="chatbot-card">
+            <small>Electricity</small>
+            <strong>{{ "%.2f"|format(electricity_kg) }}</strong>
+          </div>
+          <div class="chatbot-card">
+            <small>Food</small>
+            <strong>{{ "%.2f"|format(food_kg) }}</strong>
+          </div>
+          <div class="chatbot-card">
+            <small>Daily avg</small>
+            <strong>{{ "%.2f"|format(daily_average) }}</strong>
+          </div>
+        </div>
+
+        <div class="chatbot-card">
+          <div class="chatbot-source">
+            <div>
+              <small>Biggest source</small>
+              <strong>{{ biggest_source_name }}</strong>
+            </div>
+            <div style="color: {{ biggest_source_color }}; font-weight: 800;">{{ "%.2f"|format(biggest_source_kg) }} kg</div>
+          </div>
+          <p class="chatbot-meta">{{ days_on_target }} of {{ days_elapsed }} days on target</p>
+        </div>
+
+        <div class="chatbot-card">
+          <small>Goal</small>
+          <strong>{{ "%.2f"|format(daily_goal) }} kg/day</strong>
+          <p class="chatbot-meta">Monthly target: {{ "%.2f"|format(monthly_goal) }} kg across {{ days_in_month }} days.</p>
+        </div>
+      </div>
+
+      <div class="chatbot-section">
+        <div>
+          <small class="chatbot-meta">Quick actions</small>
+        </div>
+        <button type="button" class="chatbot-chip" data-prompt="What's my biggest emission source this month?">What's my biggest emission source this month?</button>
+        <button type="button" class="chatbot-chip" data-prompt="Give me 3 practical ways to reduce my transport emissions in Kathmandu.">Give me 3 transport tips for Kathmandu.</button>
+        <button type="button" class="chatbot-chip" data-prompt="How am I doing against my daily goal?">How am I doing against my daily goal?</button>
+        <button type="button" class="chatbot-chip" data-prompt="What should I focus on first to lower my footprint?">What should I focus on first?</button>
+      </div>
+
+      <div class="chatbot-section">
+        <button type="button" class="chatbot-clear" id="chatbotClear" data-clear-chat>Clear chat</button>
+      </div>
+    </aside>
+
+    <section class="chatbot-main">
+      <header class="chatbot-header">
+        <div class="chatbot-heading">
+          <button type="button" class="chatbot-toggle" id="chatbotToggle" aria-label="Toggle insights panel">☰</button>
+          <div>
+            <h2>Chat with EcoTrack AI</h2>
+            <p class="chatbot-subtitle">Ask about your footprint, trends, and next best steps.</p>
+          </div>
+        </div>
+        <div class="chatbot-actions">
+          <button type="button" class="chatbot-button" data-prompt="Summarize my carbon footprint in one paragraph.">Summary</button>
+          <button type="button" class="chatbot-button" data-prompt="What can I do today to reduce emissions?">Today’s actions</button>
+        </div>
+      </header>
+
+      <div class="chatbot-body">
+        <div class="chatbot-message-list" id="chatbotMessages" aria-live="polite" aria-label="Chat messages"></div>
+
+        <div class="chatbot-composer" id="message-section">
+          <form id="chatbotForm" autocomplete="off">
+            <textarea
+              id="chatbotInput"
+              class="chatbot-input"
+              rows="1"
+              placeholder="Ask EcoTrack AI anything about your footprint..."
+              aria-label="Type your message"
+            ></textarea>
+            <button type="submit" class="chatbot-send" id="chatbotSend">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const layout = document.getElementById("chatbotLayout");
+  const sidebar = document.getElementById("chatbotSidebar");
+  const toggle = document.getElementById("chatbotToggle");
+  const clearButtons = Array.from(document.querySelectorAll("[data-clear-chat]"));
+  const form = document.getElementById("chatbotForm");
+  const input = document.getElementById("chatbotInput");
+  const sendButton = document.getElementById("chatbotSend");
+  const messages = document.getElementById("chatbotMessages");
+
+  if (!layout || !sidebar || !form || !input || !sendButton || !messages) {
+    return;
+  }
+
+  const STORAGE_KEY = "ecotrack-chatbot-history";
+  const state = {
+    history: [],
+    suggestions: [],
+    busy: false,
+  };
+
+  const loadHistory = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  };
+
+  const saveHistory = () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(-60)));
+  };
+
+  const formatTime = () => {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const scrollToBottom = () => {
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  const clearSuggestions = () => {
+    state.suggestions = [];
+    const existing = messages.querySelectorAll("[data-suggestion-group]");
+    existing.forEach((node) => node.remove());
+  };
+
+  const createTypingBubble = () => {
+    const wrap = document.createElement("div");
+    wrap.className = "chatbot-message assistant";
+    wrap.dataset.typing = "true";
+
+    const avatar = document.createElement("div");
+    avatar.className = "chatbot-avatar";
+    avatar.textContent = "AI";
+
+    const bubble = document.createElement("div");
+    bubble.className = "chatbot-bubble";
+    bubble.innerHTML = "<span class=\"chatbot-typing\"><span></span><span></span><span></span></span>";
+
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    messages.appendChild(wrap);
+    scrollToBottom();
+    return wrap;
+  };
+
+  const renderSuggestionChips = (items) => {
+    if (!items || !items.length) {
+      return null;
+    }
+    const group = document.createElement("div");
+    group.className = "chatbot-suggestions";
+    group.dataset.suggestionGroup = "true";
+    items.forEach((text) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chatbot-chip";
+      chip.textContent = text;
+      chip.addEventListener("click", () => sendMessage(text));
+      group.appendChild(chip);
+    });
+    messages.appendChild(group);
+    scrollToBottom();
+    return group;
+  };
+
+  const addMessage = (role, content, options = {}) => {
+    const message = document.createElement("div");
+    message.className = `chatbot-message ${role}`;
+
+    const avatar = document.createElement("div");
+    avatar.className = "chatbot-avatar";
+    avatar.textContent = role === "assistant" ? "AI" : "ME";
+
+    const body = document.createElement("div");
+    const bubble = document.createElement("div");
+    bubble.className = "chatbot-bubble";
+    bubble.textContent = content;
+
+    const meta = document.createElement("div");
+    meta.className = "chatbot-meta";
+    meta.textContent = formatTime();
+
+    body.appendChild(bubble);
+    body.appendChild(meta);
+    if (Array.isArray(options.suggestions) && options.suggestions.length) {
+      const suggestionWrap = document.createElement("div");
+      suggestionWrap.className = "chatbot-suggestions";
+      suggestionWrap.dataset.suggestionGroup = "true";
+      options.suggestions.forEach((text) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chatbot-chip";
+        chip.textContent = text;
+        chip.addEventListener("click", () => sendMessage(text));
+        suggestionWrap.appendChild(chip);
+      });
+      body.appendChild(suggestionWrap);
+    }
+
+    message.appendChild(avatar);
+    message.appendChild(body);
+    messages.appendChild(message);
+    scrollToBottom();
+    return message;
+  };
+
+  const renderWelcome = () => {
+    messages.innerHTML = "";
+    addMessage(
+      "assistant",
+      "Hi, I’m EcoTrack AI. I can help you understand your transport, electricity, and food emissions for this month.\n\nAsk me for a summary, a quick win, or a plan to lower your footprint in Kathmandu.",
+      {
+        suggestions: [
+          "Summarize my footprint",
+          "What is my biggest source?",
+          "Give me quick wins",
+        ],
+      }
+    );
+  };
+
+  const renderStoredHistory = () => {
+    messages.innerHTML = "";
+    if (!state.history.length) {
+      renderWelcome();
+      return;
+    }
+
+    state.history.forEach((item) => {
+      addMessage(item.role, item.content, item.role === "assistant" ? { suggestions: [] } : {});
+    });
+    scrollToBottom();
+  };
+
+  const setBusy = (value) => {
+    state.busy = value;
+    sendButton.disabled = value;
+    input.disabled = value;
+  };
+
+  const sendMessage = async (presetText) => {
+    if (state.busy) {
+      return;
+    }
+
+    const text = (presetText ?? input.value).trim();
+    if (!text) {
+      return;
+    }
+
+    clearSuggestions();
+    const priorHistory = state.history.slice(-10);
+    addMessage("user", text);
+    state.history.push({ role: "user", content: text });
+    saveHistory();
+    input.value = "";
+    resizeInput();
+
+    setBusy(true);
+    const typingNode = createTypingBubble();
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify({
+          message: text,
+          history: priorHistory,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      typingNode.remove();
+
+      if (!response.ok) {
+        const errorText = payload.error || "EcoTrack AI could not answer right now.";
+        addMessage("assistant", errorText);
+        state.history.push({ role: "assistant", content: errorText });
+        saveHistory();
+        return;
+      }
+
+      const reply = (payload.reply || "").trim() || "I’m here. Ask me another question about your footprint.";
+      const suggestions = Array.isArray(payload.suggestions) ? payload.suggestions.filter(Boolean).slice(0, 5) : [];
+      addMessage("assistant", reply, { suggestions });
+      state.history.push({ role: "assistant", content: reply });
+      state.suggestions = suggestions;
+      saveHistory();
+    } catch (error) {
+      typingNode.remove();
+      const errorText = "Sorry, I couldn’t reach EcoTrack AI just now.";
+      addMessage("assistant", errorText);
+      state.history.push({ role: "assistant", content: errorText });
+      saveHistory();
+    } finally {
+      setBusy(false);
+      input.focus();
+    }
+  };
+
+  const resizeInput = () => {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(Math.max(input.scrollHeight, 54), 160)}px`;
+  };
+
+  const toggleSidebar = () => {
+    layout.classList.toggle("sidebar-open");
+  };
+
+  const clearChat = () => {
+    state.history = [];
+    state.suggestions = [];
+    localStorage.removeItem(STORAGE_KEY);
+    renderWelcome();
+    input.focus();
+  };
+
+  const focusComposer = () => {
+    const messageSection = document.getElementById("message-section");
+    if (messageSection) {
+      messageSection.scrollIntoView({ block: "end", behavior: "smooth" });
+    }
+    input.focus({ preventScroll: true });
+  };
+
+  state.history = loadHistory();
+  renderStoredHistory();
+
+  toggle?.addEventListener("click", toggleSidebar);
+  clearButtons.forEach((button) => {
+    button.addEventListener("click", clearChat);
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      input.value = button.getAttribute("data-prompt") || "";
+      resizeInput();
+      input.focus();
+    });
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendMessage();
+  });
+
+  input.addEventListener("input", resizeInput);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey) {
+      return;
+    }
+    event.preventDefault();
+    sendMessage();
+  });
+
+  resizeInput();
+  if (window.location.hash === "#message-section") {
+    window.addEventListener("load", focusComposer, { once: true });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+     {% extends "base.html" %}
+
+{% block title %}Cookie Policy{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+{% endblock %}
+
+{% block content %}
+<div id="legalPage" class="min-h-screen bg-fixed bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)] px-4 py-8 text-gray-100 md:px-8 lg:px-12">
+  <div class="mx-auto max-w-6xl space-y-8">
+    <section class="space-y-3">
+      <span class="inline-flex items-center gap-2 rounded-full border border-[#1a5c2e] bg-[#0f1a0f] px-3 py-1 text-sm font-medium text-[#4ade80]"><i class="ti ti-scale"></i>Legal</span>
+      <h1 class="text-3xl font-bold md:text-4xl">Cookie Policy</h1>
+      <p class="text-sm text-gray-400">Last updated: May 2026</p>
+    </section>
+
+    <section class="grid gap-6 md:grid-cols-4">
+      <aside class="md:col-span-1">
+        <nav class="sticky top-6 rounded-lg border-l-4 border-[#16a34a] border border-[#1a5c2e] bg-[#0f1a0f] p-4">
+          <ul class="space-y-2 text-sm">
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#what-are-cookies">What are cookies</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#cookies-we-use">Cookies we use</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#third-party-cookies">Third-party cookies</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#managing-cookies">Managing cookies</a></li>
+            <li><a class="policy-link block rounded px-2 py-1 text-gray-300" href="#updates-to-this-policy">Updates to this policy</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <div class="space-y-8 md:col-span-3">
+        <section id="what-are-cookies" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">What are cookies</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">Cookies are small text files stored on your device when you visit a website. They help applications remember session state, preferences, and security context.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">At EcoTrack, cookies are used to keep your account secure and improve your experience across visits.</p></section>
+
+        <section id="cookies-we-use" class="policy-section space-y-3">
+          <h2 class="text-lg font-semibold text-[#4ade80]">Cookies we use</h2>
+          <div class="overflow-x-auto rounded-lg border border-[#1a5c2e]">
+            <table class="min-w-full divide-y divide-[#1a5c2e] bg-[#0f1a0f] text-left text-sm">
+              <thead class="bg-[#102414] text-[#4ade80]"><tr><th class="px-4 py-3 font-semibold">Name</th><th class="px-4 py-3 font-semibold">Type</th><th class="px-4 py-3 font-semibold">Purpose</th><th class="px-4 py-3 font-semibold">Expires</th></tr></thead>
+              <tbody class="divide-y divide-[#1a5c2e] text-gray-300">
+                <tr><td class="px-4 py-3">session_id</td><td class="px-4 py-3">Essential</td><td class="px-4 py-3">User authentication</td><td class="px-4 py-3">Session</td></tr>
+                <tr><td class="px-4 py-3">eco_prefs</td><td class="px-4 py-3">Preference</td><td class="px-4 py-3">UI preferences &amp; dark mode</td><td class="px-4 py-3">1 year</td></tr>
+                <tr><td class="px-4 py-3">_ph_...</td><td class="px-4 py-3">Analytics (optional)</td><td class="px-4 py-3">PostHog usage analytics</td><td class="px-4 py-3">1 year</td></tr>
+                <tr><td class="px-4 py-3">csrf_token</td><td class="px-4 py-3">Essential</td><td class="px-4 py-3">Security / CSRF protection</td><td class="px-4 py-3">Session</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="third-party-cookies" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Third-party cookies</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">When enabled by consent, third-party services such as PostHog may set analytics cookies to help us understand feature usage and improve product quality.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">These providers process data under contractual safeguards and privacy commitments aligned with our legal obligations.</p></section>
+        <section id="managing-cookies" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Managing cookies</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">You can manage cookies through browser settings and, where available, in-app consent controls. Blocking essential cookies may prevent login and key functionality.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">For account-level preferences, update your settings inside EcoTrack.</p></section>
+        <section id="updates-to-this-policy" class="policy-section space-y-3"><h2 class="text-lg font-semibold text-[#4ade80]">Updates to this policy</h2><p class="text-sm leading-7 text-gray-400 md:text-[15px]">We may update this Cookie Policy periodically to reflect legal, technical, or product changes. Material updates will be highlighted in the app.</p><p class="text-sm leading-7 text-gray-400 md:text-[15px]">Continued use of EcoTrack after updates means you acknowledge the revised policy.</p></section>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const id = entry.target.getAttribute('id');
+      document.querySelectorAll('.policy-link').forEach((link) => {
+        link.classList.remove('bg-[#16321d]', 'text-[#4ade80]');
+        if (link.getAttribute('href') === '#' + id) {
+          link.classList.add('bg-[#16321d]', 'text-[#4ade80]');
+        }
+      });
+    });
+  }, { rootMargin: '-40% 0px -45% 0px', threshold: 0.01 });
+
+  document.querySelectorAll('.policy-section').forEach((section) => observer.observe(section));
+
+  function syncLegalTheme() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light' || document.body.classList.contains('light-mode');
+    const page = document.getElementById('legalPage');
+    if (!page) return;
+    if (light) {
+      page.classList.remove('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+      page.classList.add('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+    } else {
+      page.classList.remove('text-slate-900', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.11),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.09),transparent_64%),linear-gradient(180deg,#eef4fb_0%,#e8f0f8_48%,#e2ebf5_100%)]');
+      page.classList.add('text-gray-100', 'bg-[radial-gradient(900px_560px_at_14%_-8%,rgba(34,197,94,0.12),transparent_62%),radial-gradient(780px_500px_at_88%_12%,rgba(14,165,233,0.08),transparent_64%),radial-gradient(720px_520px_at_48%_58%,rgba(16,185,129,0.055),transparent_72%),linear-gradient(180deg,#020617_0%,#030712_42%,#07111f_100%)]');
+    }
+  }
+  syncLegalTheme();
+  new MutationObserver(syncLegalTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(syncLegalTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+</script>
+{% endblock %}
