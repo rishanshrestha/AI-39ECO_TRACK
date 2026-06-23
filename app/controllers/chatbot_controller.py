@@ -43,11 +43,15 @@ RULES:
 """.strip()
 
 
-def _normalize_session_history(raw_history) -> list[dict[str, list[str]]]:
+def _text_part(content: object) -> dict[str, str]:
+    return {"text": str(content)}
+
+
+def _normalize_session_history(raw_history) -> list[dict[str, list[dict[str, str]]]]:
     if not isinstance(raw_history, list):
         return []
 
-    normalized: list[dict[str, list[str]]] = []
+    normalized: list[dict[str, list[dict[str, str]]]] = []
     for item in raw_history:
         if not isinstance(item, dict):
             continue
@@ -61,7 +65,7 @@ def _normalize_session_history(raw_history) -> list[dict[str, list[str]]]:
             content = str(parts).strip()
         if not content:
             continue
-        normalized.append({"role": role, "parts": [content]})
+        normalized.append({"role": role, "parts": [_text_part(content)]})
     return normalized
 
 
@@ -155,8 +159,8 @@ def get_ai_response(user_message: str, user_id: int) -> tuple[str, list[str]]:
 
         reply, suggestions = _parse_gemini_reply(getattr(response, "text", "") or "", stats)
 
-        history.append({"role": "user", "parts": [user_message]})
-        history.append({"role": "model", "parts": [reply]})
+        history.append({"role": "user", "parts": [_text_part(user_message)]})
+        history.append({"role": "model", "parts": [_text_part(reply)]})
         session["chat_history"] = history
         session.modified = True
 

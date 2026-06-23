@@ -568,6 +568,10 @@ def _normalize_history(history: Any) -> list[dict[str, str]]:
     return normalized
 
 
+def _text_part(content: Any) -> dict[str, str]:
+    return {"text": str(content)}
+
+
 def _fallback_suggestions(stats: dict[str, Any]) -> list[str]:
     source = str(stats.get("biggest_source_name") or "").lower()
     if source == "transport":
@@ -767,7 +771,7 @@ def chat():
 
     if not session.get("chat_history") and isinstance(payload.get("history"), list):
         session["chat_history"] = [
-            {"role": item["role"], "parts": [item["content"]]}
+            {"role": item["role"], "parts": [_text_part(item["content"])]}
             for item in _normalize_history(payload.get("history"))
         ]
         session.modified = True
@@ -809,7 +813,7 @@ def ask_ai():
         gemini_history = [
             {
                 "role": "model" if item["role"] == "assistant" else "user",
-                "parts": [item["content"]],
+                "parts": [_text_part(item["content"])],
             }
             for item in history[:-1]
             if item.get("content")
